@@ -1215,7 +1215,7 @@ fi
     }
   });
 
-  it("reads a command inside a translated sentence as its first package only (ai-assistant-for-zotero, zotero-scholium)", async () => {
+  it("doesn't read a package command inside a translated sentence as a command line (ai-assistant-for-zotero, zotero-scholium)", async () => {
     const run = `Subprocess.call({ command: "/bin/sh", arguments: ["-c", "echo hi"] });`;
     const prose = await scanFiles({
       "content/a.js": run,
@@ -1232,6 +1232,7 @@ fi
       ["pip install -U requests numpy", ["numpy", "requests"]],
       ["cd /tmp && npm install left-pad is-odd", ["is-odd", "left-pad"]],
       ["sudo python3 -m pip install requests numpy", ["numpy", "requests"]],
+      ["/usr/bin/env python3 -m pip install requests numpy", ["numpy", "requests"]],
     ] as const) {
       const real = await scanFiles({
         "content/a.js": run,
@@ -1239,6 +1240,12 @@ fi
       });
       expect([...(capIn(real, "package-run")?.details?.packages ?? [])].sort(), cmd).toEqual(names);
     }
+    // A launcher and its flag's value before the command aren't prose.
+    const conda = await scanFiles({
+      "content/a.js": run,
+      "content/setup.js": `const cmd = "conda run -n tools pip install requests numpy";`,
+    });
+    expect(capIn(conda, "package-run")).toBeDefined();
   });
 
   it("doesn't count an XMLHttpRequest that only reads the plugin's own files (zotero-ner)", async () => {

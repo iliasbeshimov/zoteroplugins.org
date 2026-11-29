@@ -8346,7 +8346,8 @@ const commandWords = (text: string) =>
  * "请安装 Codex（npm i …". That is a message to the user, not a command line the plugin runs, and
  * its words aren't packages (ai-assistant-for-zotero's and zotero-scholium's translated messages).
  * What stands before the command on its own line is prose when it holds a word or any non-ASCII
- * letter; `sudo`, `python -m` and a `cd x &&` before it are not.
+ * letter; launchers before it (`sudo`, `python -m`, `conda run -n x`, `powershell -Command`) and a
+ * `cd x &&` are not.
  */
 function inSentence(text: string): boolean {
   const at = Math.max(text.search(PACKAGE_RUN), 0);
@@ -8355,12 +8356,17 @@ function inSentence(text: string): boolean {
       .slice(0, at)
       .split(/&&|\|\||[;|`]|\$\(/)
       .at(-1) ?? "";
-  return lead.split(/\s+/).some((w) => {
+  const words = lead.split(/\s+/);
+  return words.some((w, i) => {
+    // A flag's value (`conda run -n tools`) isn't prose.
+    if (words[i - 1]?.startsWith("-")) return false;
     const bare = w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
     return (
       /[^\p{ASCII}]/u.test(bare) ||
       (/^\p{L}{3,}$/u.test(bare) &&
-        !/^(?:sudo|python3?|env|run|exec|bash|zsh|sh|cmd|call|time)$/i.test(bare))
+        !/^(?:sudo|doas|python3?|env|run|exec|bash|zsh|sh|cmd|call|time|nohup|nice|start|conda|mamba|micromamba|pixi|powershell|pwsh|command|wsl|xvfb)$/i.test(
+          bare,
+        ))
     );
   });
 }
