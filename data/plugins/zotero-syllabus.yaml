@@ -9,4 +9,11 @@ responses:
     text: |-
       This plugin includes an optional, manual "Share via URL" function, which uploads your items to a unique URL at read.zotero-syllabus.workers.dev. You can delete these shared items and syllabi at any time.
     url: https://github.com/iliasbeshimov/zoteroplugins.org/issues/26
-    status: open
+    status: noted
+    reply: |-
+      Thanks for explaining this.
+
+      We checked it in the 1.17.0 release, and it works as you describe. Items and syllabi go to read.zotero-syllabus.workers.dev only when someone uses Share via URL or publishes a collection. That runs from a menu command or a button, shows a confirm or share dialog that says what will be uploaded (bibliographic details, attached files and, optionally, annotations), and needs a sign-in first (`shareItemViaUrl` and `runCollectionPublish` in content/scripts/syllabus.js). Apart from that, the plugin reads storage use from the server only in its settings pane, and only once you're signed in. We found nothing that contacts it at startup or in the background.
+
+      The data sharing finding stays at its level, though. Our rules rate any server run by the developer or on a hosting platform as medium, whether the feature is optional or not, because what happens to data on a server is outside what we can check. Your explanation is published next to the finding on the plugin's page, so anyone reading the card can see the upload happens only when they choose to share.
+    repliedAt: "2026-11-29"
