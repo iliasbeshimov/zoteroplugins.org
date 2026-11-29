@@ -1,5 +1,5 @@
 import { fork } from "node:child_process";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { PluginProfile } from "@atlas/schema";
@@ -172,6 +172,13 @@ export async function runRegress(
     const dir = join(paths.generated, c.slug);
     try {
       const existing = JSON.parse(await readFile(join(dir, "profile.json"), "utf8")) as Profile;
+      // Without the file the live card was built from, the rebuild falls back to another file (or
+      // none) and reads as a changed card (paper-mind, zotero-plugins--mr-k13): count it as not rebuilt.
+      const missing = await uncachedRelease(existing, config.cacheDir);
+      if (missing) {
+        results.push({ slug: c.slug, error: missing });
+        return;
+      }
       const known = await loadReleaseDocs(dir);
       const listing = prep.listing.get(c.row.repo.toLowerCase());
       const built = assemble(c, ctx, listing, existing, await gather(c, ctx, existing, known));
@@ -216,6 +223,28 @@ export async function runRegress(
     return results;
   }
   return finish(results, prep.table.version, outDir, log);
+}
+
+/** Why the file a profile's card was built from can't be read offline, or null when it can. */
+export async function uncachedRelease(p: Profile, cacheDir: string): Promise<string | null> {
+  const file = p.install?.releaseFile;
+  if (!file) return null;
+  let sha: string | null | undefined;
+  try {
+    const doc = JSON.parse(await readFile(join(paths.generated, file), "utf8")) as {
+      asset?: { sha256?: string | null };
+    };
+    sha = doc.asset?.sha256;
+  } catch {
+    return `release document ${file} is missing`;
+  }
+  if (!sha) return null;
+  try {
+    await access(join(cacheDir, "blobs", "sha256", sha.slice(0, 2), `${sha}.xpi`));
+    return null;
+  } catch {
+    return `the release file of ${file} isn't in the local cache (sha256 ${sha.slice(0, 12)}…); fetch it first`;
+  }
 }
 
 async function finish(

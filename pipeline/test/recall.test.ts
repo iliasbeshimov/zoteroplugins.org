@@ -1248,6 +1248,35 @@ fi
     expect(capIn(conda, "package-run")).toBeDefined();
   });
 
+  it("reads a setup step shown with a Copy button as text, wherever its key is read (ai-assistant-for-zotero 1.0.30)", async () => {
+    const shell = `Subprocess.call({ command: "/bin/sh", arguments: ["-c", script] });`;
+    const table = `const GUIDES = { codex: [{ k: "s1", url: "https://nodejs.org/" }, { k: "s2", cmd: "npm install -g @openai/codex" }] };
+function guideCmds(step) { return step.cmd ? [{ label: "", cmd: step.cmd }] : []; }`;
+    const shown = await scanFiles({
+      "content/a.js": shell,
+      "content/preferences.js": `${table}
+for (const s of GUIDES.codex) for (const c of guideCmds(s)) {
+  const code = this.html("code", c.cmd);
+  btn.addEventListener("click", () => this._copy(c.cmd, done));
+}`,
+    });
+    expect(capIn(shown, "package-run")).toBeUndefined();
+    // The same table, but one read runs the step: a command line.
+    const run = await scanFiles({
+      "content/a.js": shell,
+      "content/preferences.js": `${table}
+for (const s of GUIDES.codex) { this.html("code", s.cmd); runShell(s.cmd); }`,
+    });
+    expect(capIn(run, "package-run")).toBeDefined();
+    // Read by destructuring, where it goes isn't followed: a command line.
+    const destructured = await scanFiles({
+      "content/a.js": shell,
+      "content/preferences.js": `${table}
+for (const s of GUIDES.codex) { this.html("code", s.cmd); const { cmd } = s; go(cmd); }`,
+    });
+    expect(capIn(destructured, "package-run")).toBeDefined();
+  });
+
   it("doesn't count an XMLHttpRequest that only reads the plugin's own files (zotero-ner)", async () => {
     const r = await scanFiles({
       "bootstrap.js": `function readTextFromURI(uri) { const x = new XMLHttpRequest(); x.open("GET", uri, false); x.send(null); return x.responseText; }

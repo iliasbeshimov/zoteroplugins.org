@@ -958,6 +958,12 @@ class Collector {
   /** Where each named function's result goes: shown, returned from another function, or used. */
   callSites = new Map<string, TextContext[]>();
   /**
+   * Where each read of an object key goes (`c.cmd`), for a command line held under that key in a
+   * table (`{ k: "s2", cmd: "npm install -g …" }`). Past 30 reads, or read by destructuring, a key
+   * counts as used.
+   */
+  keyReads = new Map<string, TextContext[]>();
+  /**
    * Package tools named where a command goes (`command: "uv"`), by file, and argument lists: `run`
    * when it's held where a launch takes its arguments (`args: […]`, `const runArgs = […]`, a call).
    */
@@ -3111,7 +3117,7 @@ function rateOwnServers(col: Collector, runner: Hit | null) {
 /** The innermost function around the node at the end of `anc`, or null at module level. */
 /** Calls and properties that show or copy text rather than run it. */
 const DISPLAY_CALL =
-  /^(alert|confirm|prompt|log|warn|error|info|debug|trace|dump|setText|createTextNode|insertAdjacentHTML|writeText|copyToClipboard|copyText|copy|addNotification|setL10nArgs|t|i18n|localize|getString|formatString|(show|render|make|create|add|build|set)\w*(Message|Text|Hint|Help|Code|Block|Notice|Error|Warning|Label|Tip|Snippet|Instructions?|Toast|Alert|Status|Description))$/;
+  /^(alert|confirm|prompt|log|warn|error|info|debug|trace|dump|setText|createTextNode|insertAdjacentHTML|writeText|copyToClipboard|copyText|copy|html|text|addNotification|setL10nArgs|t|i18n|localize|getString|formatString|(show|render|make|create|add|build|set)\w*(Message|Text|Hint|Help|Code|Block|Notice|Error|Warning|Label|Tip|Snippet|Instructions?|Toast|Alert|Status|Description))$/;
 const DISPLAY_KEY =
   /^(message|msg|text|label|title|hint|help|helpText|description|desc|placeholder|tooltip|tooltiptext|html|innerHTML|textContent|body|detail|note|tip|instructions?|example|snippet|markdown)$/i;
 const DISPLAY_PROP =
@@ -3133,9 +3139,11 @@ const ASSEMBLY = new Set([
  * message, a log line, an alert, a Copy button's code block, a label), `{ fn }` when a function
  * returns it (resolved through that function's call sites after the walk), else "used".
  */
-type TextContext = "shown" | "used" | { fn: string };
+type FnContext = "shown" | "used" | { fn: string };
+/** …or `{ key }`: a command line held under an object key, followed through that key's reads. */
+type TextContext = FnContext | { key: string };
 
-export function textContext(anc: AstNode[]): TextContext {
+export function textContext(anc: AstNode[]): FnContext {
   let i = anc.length - 2;
   let child = anc.at(-1);
   while (i >= 0) {
@@ -3155,7 +3163,7 @@ export function textContext(anc: AstNode[]): TextContext {
     if (a.type === "ThrowStatement") return "shown";
     if (a.type === "NewExpression" && /Error$/.test(chain(node(a.callee)) ?? "")) return "shown";
     if (a.type === "CallExpression" && node(a.callee) !== child) {
-      const name = (chain(node(a.callee)) ?? "").split(".").at(-1) ?? "";
+      const name = ((chain(node(a.callee)) ?? "").split(".").at(-1) ?? "").replace(/^_+/, "");
       return DISPLAY_CALL.test(name) ? "shown" : "used";
     }
     if (a.type === "Property" && node(a.value) === child)
@@ -3189,9 +3197,24 @@ export function textContext(anc: AstNode[]): TextContext {
   return "used";
 }
 
+/** `{ key }` for a string that is the value of an object key (`cmd: "npm install -g …"`), else null. */
+function keyContext(anc: AstNode[]): TextContext | null {
+  const child = anc.at(-1);
+  const prop = anc.at(-2);
+  if (prop?.type !== "Property" || prop.computed || node(prop.value) !== child) return null;
+  const key = (node(prop.key)?.name as string) ?? str(node(prop.key));
+  return key ? { key } : null;
+}
+
 /** Follows `{ fn }` through the function's call sites: shown only if every use is shown. */
 function resolveContext(col: Collector, ctx: TextContext, depth = 0): "shown" | "used" {
   if (typeof ctx === "string") return ctx;
+  if ("key" in ctx) {
+    // A command line held under a key: shown only if every read of that key is shown.
+    const reads = col.keyReads.get(ctx.key);
+    if (!reads?.length || depth > 4) return "used";
+    return reads.every((r) => resolveContext(col, r, depth + 1) === "shown") ? "shown" : "used";
+  }
   const sites = col.callSites.get(ctx.fn);
   if (!sites?.length || depth > 4) return "used";
   return sites.every((s) => resolveContext(col, s, depth + 1) === "shown") ? "shown" : "used";
@@ -4467,7 +4490,9 @@ function analyzeJs(
                   : [];
             if (commandish && !inMcpConfig(anc)) col.packageRuns.push(runAt([text, ...rest]));
           } else if (PACKAGE_RUN.test(text) && !LABEL_NOTE.test(text) && !inSentence(text)) {
-            const ctx = textContext(anc);
+            const shown = textContext(anc);
+            // A step in a setup table, shown with a Copy button wherever its key is read.
+            const ctx = shown === "used" ? (keyContext(anc) ?? shown) : shown;
             if (ctx !== "shown" && !inDisplayFn(anc))
               col.commandLines.push({ hit: runAt(commandWords(text)), kind: "package", ctx });
           }
@@ -5239,6 +5264,15 @@ function analyzeJs(
         if (/FilePicker/.test(c)) fsHint(col, "user-chosen");
         break;
       }
+      case "ObjectPattern": {
+        // Keys read by destructuring (`const { cmd } = step`): where their values go isn't followed.
+        for (const q of nodes(n.properties)) {
+          const k =
+            q.type === "Property" ? ((node(q.key)?.name as string) ?? str(node(q.key))) : null;
+          if (k) col.keyReads.set(k, [...(col.keyReads.get(k) ?? []), "used" as const].slice(-31));
+        }
+        break;
+      }
       case "Property": {
         // A launch's program held in a name for a tool's path (`{ command: hermesPath }`).
         if (/^(?:command|cmd|executable|program)$/.test(nameOf(n) ?? "") && own(base + n.start)) {
@@ -5271,6 +5305,34 @@ function analyzeJs(
         break;
       }
       case "MemberExpression": {
+        {
+          // Where an object key's value goes (keyReads), for command lines held under a key.
+          const prop = node(n.property);
+          const parent = anc.at(-2);
+          const key = n.computed
+            ? str(prop)
+            : prop?.type === "Identifier"
+              ? (prop.name as string)
+              : null;
+          const skip =
+            !key ||
+            ((parent?.type === "CallExpression" || parent?.type === "NewExpression") &&
+              node(parent.callee) === n) ||
+            (parent?.type === "AssignmentExpression" && node(parent.left) === n) ||
+            ((parent?.type === "ConditionalExpression" || parent?.type === "IfStatement") &&
+              node(parent.test) === n) ||
+            parent?.type === "UnaryExpression" ||
+            // Copied under the same key (`{ cmd: step.cmd }`): that key's own reads decide.
+            (parent?.type === "Property" &&
+              node(parent.value) === n &&
+              ((node(parent.key)?.name as string) ?? str(node(parent.key))) === key);
+          if (!skip && key && (col.keyReads.has(key) || col.keyReads.size < 5000)) {
+            const reads = col.keyReads.get(key) ?? [];
+            if (reads.length < 30) reads.push(textContext(anc));
+            else if (reads.at(-1) !== "used") reads.push("used");
+            col.keyReads.set(key, reads);
+          }
+        }
         {
           const obj = node(n.object);
           const prop = node(n.property);
