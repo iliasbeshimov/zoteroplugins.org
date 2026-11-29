@@ -374,7 +374,7 @@
  "analysis": {
   "schemaVersion": 1,
   "analyzerVersion": "0.13.1",
-  "analyzedAt": "2026-11-17T12:13:10.449Z",
+  "analyzedAt": "2026-11-29T03:39:39.948Z",
   "input": {
    "slug": "zotero-scholium",
    "version": "0.2.3",
@@ -931,48 +931,24 @@
    },
    {
     "id": "package-run",
-    "occurrences": 5,
+    "occurrences": 2,
     "inVendoredCodeOnly": false,
-    "codeKey": "759723a55dfb",
+    "codeKey": "3a9202f8b16c",
     "evidence": [
      {
       "kind": "code",
-      "file": "content/i18n/de.js",
-      "line": 31,
-      "column": 20,
-      "snippet": "pymupdfMissing: `PyMuPDF fehlt: Installieren Sie uv (führen Sie ${h.uvInstall} in einem Terminal aus) oder führen Sie pip install -U pymupdf aus, und versuchen Sie es dann erneut.`,",
-      "inVendoredCode": false
-     },
-     {
-      "kind": "code",
-      "file": "content/i18n/de.js",
-      "line": 32,
+      "file": "modules/prompts.js",
+      "line": 120,
       "column": 14,
-      "snippet": "noPython: `Python wurde nicht gefunden: Installieren Sie uv (führen Sie ${h.uvInstall} in einem Terminal aus) oder installieren Sie Python 3.9 oder neuer und führen Sie pip install -U pymupdf aus,",
+      "snippet": "if (s === \"uv run\") return [zh ? \"这台电脑装了 uv：用 uv run 运行 scholium.py。\" : \"uv is installed here: run scholium.py with uv run.\"];",
       "inVendoredCode": false
      },
      {
       "kind": "code",
-      "file": "content/i18n/de.js",
-      "line": 69,
-      "column": 19,
-      "snippet": "checkNoPython: \"Scholium findet kein Python: Installieren Sie Python 3.9 oder neuer und führen Sie dann pip install -U pymupdf aus (die Shell eines Agenten hat womöglich ein anderes Python).\",",
-      "inVendoredCode": false
-     },
-     {
-      "kind": "code",
-      "file": "content/i18n/de.js",
-      "line": 71,
-      "column": 25,
-      "snippet": "checkPymupdfMissing: \"Nicht installiert: Führen Sie pip install -U pymupdf in einem Terminal aus.\",",
-      "inVendoredCode": false
-     },
-     {
-      "kind": "code",
-      "file": "content/i18n/es-ES.js",
-      "line": 29,
-      "column": 20,
-      "snippet": "pymupdfMissing: `Falta PyMuPDF: instale uv (ejecute ${h.uvInstall} en una terminal) o ejecute pip install -U pymupdf, e inténtelo de nuevo.`,",
+      "file": "modules/setup.js",
+      "line": 583,
+      "column": 27,
+      "snippet": "if (uv) return { name: \"uv run\", command: uv, prefix: [\"run\"] };",
       "inVendoredCode": false
      }
     ],
@@ -980,14 +956,7 @@
      "apis": [
       "npx / pip / uv"
      ],
-     "pinning": "unpinned",
-     "packages": [
-      "Terminal",
-      "a",
-      "aus.",
-      "dans",
-      "einem"
-     ]
+     "pinning": "unpinned"
     }
    },
    {
@@ -1051,7 +1020,7 @@
  "trustCard": {
   "schemaVersion": 1,
   "rulesVersion": "0.9.1-preview",
-  "computedAt": "2026-11-26T12:57:56.434Z",
+  "computedAt": "2026-11-29T03:39:39.948Z",
   "appliesTo": {
    "slug": "zotero-scholium",
    "version": "0.2.3",
@@ -1122,7 +1091,7 @@
       "id": "package-run",
       "label": "Installs and runs npm or PyPI packages without a fixed version",
       "concern": "high",
-      "detail": "Terminal, a, aus. and 2 more: installs the newest version each time"
+      "detail": "Installs packages without a fixed version"
      },
      {
       "id": "process-launch",
