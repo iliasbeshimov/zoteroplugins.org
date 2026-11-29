@@ -1,0 +1,311 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-auto-citation-insertion",
+ "repo": "w-apoint/zotero-auto-citation-insertion",
+ "version": "1.2.0",
+ "tag": "v1.2.0",
+ "releaseAuthor": "W-aPoint",
+ "publishedAt": "2026-11-26T00:42:09Z",
+ "prerelease": false,
+ "asset": {
+  "name": "WordZoteroScan.xpi",
+  "url": "https://github.com/W-aPoint/zotero-auto-citation-insertion/releases/download/v1.2.0/WordZoteroScan.xpi",
+  "size": 3854,
+  "sha256": "0fa1bdaf9f24de87ce835d6cd7f8ea2b02a1d397ac8332d6422a2eccd44ba2e7",
+  "githubAssetId": 793738226,
+  "uploader": "W-aPoint",
+  "uploadedAt": "2026-11-26T00:42:07Z",
+  "fetchedAt": "2026-11-29T16:28:17.558Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "word-zotero-scan@wordscan.local",
+  "name": "Auto Citation Insertion for Zotero",
+  "version": "1.2.0",
+  "description": "Convert Scannable Cite markers from Word with ODF/DOCX Scan and file the cited items in a Zotero collection.",
+  "homepageUrl": "https://github.com/W-aPoint/zotero-auto-citation-insertion",
+  "updateUrl": "https://raw.githubusercontent.com/W-aPoint/zotero-auto-citation-insertion/main/updates.json",
+  "strictMinVersion": "7.0",
+  "strictMaxVersion": "10.0.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 8317,
+   "sha256": "85de06cdb0fc95219bf18e81b5f01d8d804420d13cfd195a4ff7ebfefb699583"
+  },
+  {
+   "path": "manifest.json",
+   "size": 612,
+   "sha256": "9767d68ce06e82ac18ee9b3500e8eaaff4bd4d569f60643ed6f7a824ec4ad483"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.1",
+  "analyzedAt": "2026-11-29T16:28:17.558Z",
+  "input": {
+   "slug": "zotero-auto-citation-insertion",
+   "version": "1.2.0",
+   "sha256": "0fa1bdaf9f24de87ce835d6cd7f8ea2b02a1d397ac8332d6422a2eccd44ba2e7"
+  },
+  "coverage": {
+   "filesTotal": 2,
+   "filesAnalyzed": 1,
+   "filesSkipped": [
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 8317,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [],
+   "hosts": [],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.11.25"
+  },
+  "capabilities": [
+   {
+    "id": "filesystem",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "codeKey": "0f2d9024ad02",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 170,
+      "column": 20,
+      "snippet": "secret = (await IOUtils.readUTF8(path)).trim();",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "IOUtils"
+     ]
+    }
+   },
+   {
+    "id": "local-http-server",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "codeKey": "091343143eeb",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 172,
+      "column": 4,
+      "snippet": "Zotero.Server.Endpoints[route] = Endpoint;",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "endpoints": [
+      "/word-zotero-scan/v1"
+     ],
+     "apis": [
+      "Zotero.Server.Endpoints"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 10,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://raw.githubusercontent.com/W-aPoint/zotero-auto-citation-insertion/main/updates.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://raw.githubusercontent.com/W-aPoint/zotero-auto-citation-insertion/main/updates.json"
+    }
+   },
+   {
+    "id": "server-edits-library",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "2f62f6846e11",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 136,
+      "column": 10,
+      "snippet": "await Zotero.DB.executeTransaction(async () => {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 172,
+      "column": 4,
+      "snippet": "Zotero.Server.Endpoints[route] = Endpoint;",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "endpoints": [
+      "/word-zotero-scan/v1"
+     ]
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-11-29T16:28:17.558Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the W-aPoint account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-11-29T16:28:17.558Z",
+  "appliesTo": {
+   "slug": "zotero-auto-citation-insertion",
+   "version": "1.2.0",
+   "sha256": "0fa1bdaf9f24de87ce835d6cd7f8ea2b02a1d397ac8332d6422a2eccd44ba2e7"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.1",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.11.25",
+   "currentZotero": "10.0.9",
+   "inputHash": "130be60f2ccf32dd905021429ee000533c9bece252fe417e77ff13a0258ce161"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers this version"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "no-network-found",
+    "hosts": [],
+    "concern": "none",
+    "label": "No web requests found",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NONE"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     },
+     {
+      "id": "server-edits-library",
+      "label": "Other programs on this computer can change your library through it",
+      "concern": "low"
+     },
+     {
+      "id": "local-http-server",
+      "label": "Lets programs on this computer connect through Zotero's built-in server",
+      "concern": "none"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-11-26T00:42:09Z",
+    "lastCommitAt": "2026-11-26T00:41:37Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "10.0.9",
+     "major": 10,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "9.0.6",
+     "major": 9,
+     "status": "compatible"
+    },
+    "next": {
+     "zoteroVersion": "11.0-dev.5+dac1ad489",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "blockedByZotero": null,
+    "label": "Works with Zotero 10",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "low-concern",
+   "ruleId": "OV-LOW",
+   "drivers": []
+  }
+ }
+}

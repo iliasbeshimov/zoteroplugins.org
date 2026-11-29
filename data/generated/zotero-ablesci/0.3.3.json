@@ -1,0 +1,512 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-ablesci",
+ "repo": "waytruedeng/zotero-ablesci",
+ "version": "0.3.3",
+ "tag": "v0.3.3",
+ "releaseAuthor": "WaytrueDeng",
+ "publishedAt": "2026-11-28T13:24:05Z",
+ "prerelease": false,
+ "asset": {
+  "name": "zotero-ablesci-0.3.3.xpi",
+  "url": "https://github.com/WaytrueDeng/zotero-ablesci/releases/download/v0.3.3/zotero-ablesci-0.3.3.xpi",
+  "size": 19512,
+  "sha256": "10b8448d3658e833d0190151367f320e43203e9c42e2e3067c7abbfb23eb63a0",
+  "githubAssetId": 804656064,
+  "uploader": "github-actions[bot]",
+  "uploadedAt": "2026-11-28T13:24:19Z",
+  "fetchedAt": "2026-11-29T16:28:17.558Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "zotero-ablesci@waytrue",
+  "name": "Zotero AbleSci",
+  "version": "0.3.3",
+  "description": "Zotero 内确认文献信息、自动求助、监测与智能通道下载",
+  "updateUrl": "https://raw.githubusercontent.com/WaytrueDeng/zotero-ablesci/main/updates.json",
+  "strictMinVersion": "10.0",
+  "strictMaxVersion": "10.0.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 10579,
+   "sha256": "1ac99705d315271384e34789256786d14262f9f732f3b3490c89c7829c1beee3"
+  },
+  {
+   "path": "content/login-actor-child.mjs",
+   "size": 1078,
+   "sha256": "67edf223a2693bf653811353bd25370d2b1f924d0d4f0c1d70f8c44d7524584b"
+  },
+  {
+   "path": "content/login-window.js",
+   "size": 3639,
+   "sha256": "c9389e0badc92b2ef8605618d5b571eb171119f208d098817954409874886454"
+  },
+  {
+   "path": "content/login-window.xhtml",
+   "size": 1062,
+   "sha256": "3147efa44e067a8d503241ce4703dcfabff7cea21df2f608106e6f7a5034e559"
+  },
+  {
+   "path": "content/preferences.xhtml",
+   "size": 1226,
+   "sha256": "ef757a8f62e1392c50ff8142e5b40c6de0ff8d7c93a49c903785306d9b5cddad"
+  },
+  {
+   "path": "content/task-window.js",
+   "size": 4262,
+   "sha256": "005eac52c3ef885f397d7db92776469cc0186fbf80effad576995c760f4464f1"
+  },
+  {
+   "path": "content/task-window.xhtml",
+   "size": 3643,
+   "sha256": "b2319b2069e88b3eb59cacb0fcc7b8cda6a23e30bf92722d9f70dde4c14e8d40"
+  },
+  {
+   "path": "content/tasks.js",
+   "size": 25840,
+   "sha256": "86cdb736df99a112fdd65edaf6f32949fb353a127db1fd9ce8ec49279c538fe7"
+  },
+  {
+   "path": "manifest.json",
+   "size": 432,
+   "sha256": "5c47af4f9de53b0348722344d7a64b356e8dd6f1848c5f78e432e85752b3e79b"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.1",
+  "analyzedAt": "2026-11-29T16:28:17.558Z",
+  "input": {
+   "slug": "zotero-ablesci",
+   "version": "0.3.3",
+   "sha256": "10b8448d3658e833d0190151367f320e43203e9c42e2e3067c7abbfb23eb63a0"
+  },
+  "coverage": {
+   "filesTotal": 9,
+   "filesAnalyzed": 8,
+   "filesSkipped": [
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 51329,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "xhr",
+     "occurrences": 1,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 120,
+       "column": 20,
+       "snippet": "const xhr = new (Zotero.getMainWindow().XMLHttpRequest)();",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "api": "zotero-http",
+     "occurrences": 3,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/tasks.js",
+       "line": 229,
+       "column": 22,
+       "snippet": "const xhr = await Zotero.HTTP.request('GET', 'https://www.ablesci.com' + path, {",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/tasks.js",
+       "line": 240,
+       "column": 22,
+       "snippet": "const xhr = await Zotero.HTTP.request('POST', 'https://www.ablesci.com' + path, {",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/tasks.js",
+       "line": 369,
+       "column": 33,
+       "snippet": "const response = await Zotero.HTTP.download(url.href, cache.path, {",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [
+    {
+     "host": "www.ablesci.com",
+     "category": "developer-server",
+     "provider": "Plugin developer (name match)",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 8,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 5,
+       "column": 14,
+       "snippet": "const LOGIN = 'https://www.ablesci.com/site/login';",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 117,
+       "column": 57,
+       "snippet": "const url = new (Zotero.getMainWindow().URL)(path, 'https://www.ablesci.com');",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/tasks.js",
+       "line": 20,
+       "column": 31,
+       "snippet": "const url = new URL(value, 'https://www.ablesci.com');",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/tasks.js",
+       "line": 28,
+       "column": 35,
+       "snippet": "const url = new URL(data.host, 'https://www.ablesci.com');",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/tasks.js",
+       "line": 229,
+       "column": 49,
+       "snippet": "const xhr = await Zotero.HTTP.request('GET', 'https://www.ablesci.com' + path, {",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/tasks.js",
+       "line": 240,
+       "column": 50,
+       "snippet": "const xhr = await Zotero.HTTP.request('POST', 'https://www.ablesci.com' + path, {",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/tasks.js",
+       "line": 371,
+       "column": 30,
+       "snippet": "headers:{ Referer:'https://www.ablesci.com' + task.downloadEntry },",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/tasks.js",
+       "line": 412,
+       "column": 33,
+       "snippet": "attachment.setField('url', 'https://www.ablesci.com' + task.requestPath);",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [
+    {
+     "pattern": "https://www.ablesci.com<expr>",
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/tasks.js",
+       "line": 229,
+       "column": 22,
+       "snippet": "const xhr = await Zotero.HTTP.request('GET', 'https://www.ablesci.com' + path, {",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/tasks.js",
+       "line": 240,
+       "column": 22,
+       "snippet": "const xhr = await Zotero.HTTP.request('POST', 'https://www.ablesci.com' + path, {",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.11.25"
+  },
+  "capabilities": [
+   {
+    "id": "filesystem",
+    "occurrences": 14,
+    "inVendoredCodeOnly": false,
+    "codeKey": "7325a0c891fd",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "content/tasks.js",
+      "line": 37,
+      "column": 10,
+      "snippet": "await IOUtils.makeDirectory(this.directory, { ignoreExisting: true, permissions: 0o700 });",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/tasks.js",
+      "line": 38,
+      "column": 14,
+      "snippet": "if (await IOUtils.exists(this.statePath)) {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/tasks.js",
+      "line": 39,
+      "column": 36,
+      "snippet": "const data = JSON.parse(await IOUtils.readUTF8(this.statePath));",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/tasks.js",
+      "line": 55,
+      "column": 12,
+      "snippet": "await IOUtils.writeUTF8(this.statePath, content, { tmpPath: this.statePath + '.tmp' });",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/tasks.js",
+      "line": 56,
+      "column": 12,
+      "snippet": "await IOUtils.setPermissions(this.statePath, 0o600);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/tasks.js",
+      "line": 305,
+      "column": 23,
+      "snippet": "const stat = await IOUtils.stat(path);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/tasks.js",
+      "line": 307,
+      "column": 23,
+      "snippet": "const head = await IOUtils.read(path, { maxBytes: 1024 });",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/tasks.js",
+      "line": 313,
+      "column": 10,
+      "snippet": "await IOUtils.makeDirectory(folder.path, { ignoreExisting: true });",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/tasks.js",
+      "line": 316,
+      "column": 30,
+      "snippet": "if (task.fileMD5 && await IOUtils.exists(cache.path)) {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/tasks.js",
+      "line": 383,
+      "column": 21,
+      "snippet": "filename = Zotero.File.getValidFileName(String(data.output_filename || '全文.pdf'));",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "IOUtils",
+      "Zotero.File"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 11,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://raw.githubusercontent.com/WaytrueDeng/zotero-ablesci/main/updates.json\"",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://raw.githubusercontent.com/WaytrueDeng/zotero-ablesci/main/updates.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-11-29T16:28:17.558Z",
+  "level": "plausible",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The release file was uploaded by the project's automated GitHub build. We haven't yet rebuilt it from the source to compare."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-11-29T16:28:17.558Z",
+  "appliesTo": {
+   "slug": "zotero-ablesci",
+   "version": "0.3.3",
+   "sha256": "10b8448d3658e833d0190151367f320e43203e9c42e2e3067c7abbfb23eb63a0"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.1",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.11.25",
+   "currentZotero": "10.0.9",
+   "inputHash": "1e6b0c28975b84131e6e817548e4e6e529f19147549f4844af886a38ba223661"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "plausible",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers this version"
+    },
+    "partialAnalysis": null,
+    "concern": "low",
+    "label": "Readable code, uploaded by the project's automated GitHub build",
+    "drivers": [
+     "ST-PLAUSIBLE"
+    ]
+   },
+   "dataSharing": {
+    "value": "developer-servers",
+    "hosts": [
+     {
+      "category": "developer-server",
+      "hosts": [
+       "www.ablesci.com"
+      ]
+     }
+    ],
+    "concern": "medium",
+    "label": "Contacts the developer's server: www.ablesci.com",
+    "legalRisk": false,
+    "drivers": [
+     "DS-DEVELOPER"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-11-28T13:24:05Z",
+    "lastCommitAt": "2026-11-28T13:24:19Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "10.0.9",
+     "major": 10,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "9.0.6",
+     "major": 9,
+     "status": "incompatible"
+    },
+    "next": {
+     "zoteroVersion": "11.0-dev.5+dac1ad489",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "blockedByZotero": null,
+    "label": "Works with Zotero 10",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "review-details",
+   "ruleId": "OV-REVIEW",
+   "drivers": [
+    "dataSharing"
+   ],
+   "reasons": [
+    "Contacts the developer's server: www.ablesci.com"
+   ]
+  }
+ }
+}

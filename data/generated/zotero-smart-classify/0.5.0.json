@@ -1,0 +1,418 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-smart-classify",
+ "repo": "mrbear9/zotero-smart-classify",
+ "version": "0.5.0",
+ "tag": "release",
+ "releaseAuthor": "MrBear9",
+ "publishedAt": "2026-11-24T03:13:31Z",
+ "prerelease": false,
+ "asset": {
+  "name": "zotero-smart-classify-0.5.0.xpi",
+  "url": "https://github.com/MrBear9/zotero-smart-classify/releases/download/release/zotero-smart-classify-0.5.0.xpi",
+  "size": 39911,
+  "sha256": "7edcbc2fcf9e2187cb6cbe8f489f4bb4bac20067dc40663819f428fe5a95e858",
+  "githubAssetId": 785502126,
+  "uploader": "MrBear9",
+  "uploadedAt": "2026-11-24T03:14:03Z",
+  "fetchedAt": "2026-11-29T16:28:17.558Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "smart-classify@mrbear.dev",
+  "name": "Zotero Smart Classify",
+  "version": "0.5.0",
+  "description": "按标题和摘要把文献归入已有分类，支持本地关键词、LLM 和导入后自动分类。",
+  "homepageUrl": "https://github.com/MrBear9/zotero-smart-classify",
+  "updateUrl": "https://github.com/MrBear9/zotero-smart-classify/releases/download/release/update.json",
+  "strictMinVersion": "8.0",
+  "strictMaxVersion": "10.9.9"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 18006,
+   "sha256": "411ee072eee848d9f40373eb0a00be2e939df2516e3c11a1091fe93bec89a7ab"
+  },
+  {
+   "path": "content/classifier.js",
+   "size": 8403,
+   "sha256": "eb122cd76e5db15cc336d03199be440289390b08eeeed2d624f10a8b59a8e7a1"
+  },
+  {
+   "path": "content/codex.js",
+   "size": 6205,
+   "sha256": "f5ded7d18e2a14fd579ad91044b5935a507d0eeca7b741fe38d07ade686cc87e"
+  },
+  {
+   "path": "content/library.js",
+   "size": 6979,
+   "sha256": "4c11aaa6474956e6b58457d57c113652f6257afa3f8bce4675a7a298d55b31e0"
+  },
+  {
+   "path": "content/panel.css",
+   "size": 4706,
+   "sha256": "2e1f5ebf34041a9642e53273e6ba9a69eb9a3c29a16d35033919849951b5f14a"
+  },
+  {
+   "path": "content/panel.js",
+   "size": 17641,
+   "sha256": "98cabf48cfdd992311b79a8b10898bed5ef8f2578fe8ca32b0da33989e7c6aaf"
+  },
+  {
+   "path": "content/panel.xhtml",
+   "size": 8164,
+   "sha256": "e71a121e1495a38a76912bea1012f38f6a02e5ba674eb7139ce48625870f4e6f"
+  },
+  {
+   "path": "content/planner.js",
+   "size": 7118,
+   "sha256": "f8a5c4e64f117525286bef2b5058984ebae84223e94f3e29bebe3fe9155147d4"
+  },
+  {
+   "path": "LICENSE",
+   "size": 34528,
+   "sha256": "f240ea9fc5a5f600facd2f35c005c8c133c91a687e0d30c1e8932e8df86100bb"
+  },
+  {
+   "path": "manifest.json",
+   "size": 588,
+   "sha256": "07bf1718589ff4bfb819e8072b1fde9dfbf48d52fa4a6185a9e5a3ee881e5a05"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.1",
+  "analyzedAt": "2026-11-29T16:28:17.558Z",
+  "input": {
+   "slug": "zotero-smart-classify",
+   "version": "0.5.0",
+   "sha256": "7edcbc2fcf9e2187cb6cbe8f489f4bb4bac20067dc40663819f428fe5a95e858"
+  },
+  "coverage": {
+   "filesTotal": 10,
+   "filesAnalyzed": 7,
+   "filesSkipped": [
+    {
+     "path": "content/panel.css",
+     "reason": "not-code"
+    },
+    {
+     "path": "LICENSE",
+     "reason": "not-code"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 72516,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "zotero-http",
+     "occurrences": 1,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 257,
+       "column": 23,
+       "snippet": "response = await Zotero.HTTP.request(\"POST\", settings.endpoint, {",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [],
+   "dynamicUrls": [],
+   "configurableEndpoints": [
+    {
+     "prefKey": "endpoint",
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/panel.xhtml",
+       "line": 69,
+       "column": 34,
+       "snippet": "<html:label>模型 API 地址 <html:input id=\"endpoint\" type=\"url\" placeholder=\"http://127.0.0.1:11434/v1\"/></html:label>",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "programs": [
+    {
+     "program": "Codex CLI",
+     "provider": "OpenAI",
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/codex.js",
+       "line": 23,
+       "column": 98,
+       "snippet": "path = PathUtils.join(vendor, pkg, \"vendor\", arch + \"-pc-windows-msvc\", folder, \"codex.exe\");",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hostsTableVersion": "2026.11.25"
+  },
+  "capabilities": [
+   {
+    "id": "filesystem",
+    "occurrences": 3,
+    "inVendoredCodeOnly": false,
+    "codeKey": "7fc9aa0fe00a",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "content/codex.js",
+      "line": 6,
+      "column": 51,
+      "snippet": "PathUtils.join(Services.dirsvc.get(\"Home\", Components.interfaces.nsIFile).path, \".codex\");",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/codex.js",
+      "line": 7,
+      "column": 28,
+      "snippet": "const catalog = await IOUtils.readJSON(PathUtils.join(home, \"models_cache.json\"));",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/codex.js",
+      "line": 24,
+      "column": 22,
+      "snippet": "if (await IOUtils.exists(path)) return path;",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "IOUtils",
+      "nsIFile"
+     ]
+    }
+   },
+   {
+    "id": "process-launch",
+    "occurrences": 3,
+    "inVendoredCodeOnly": false,
+    "codeKey": "335c3bfd727f",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "content/codex.js",
+      "line": 29,
+      "column": 23,
+      "snippet": "try { return await Subprocess.pathSearch(Zotero.isWin ? \"codex.exe\" : \"codex\"); }",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/codex.js",
+      "line": 34,
+      "column": 54,
+      "snippet": "const { Subprocess } = ChromeUtils.importESModule(\"resource://gre/modules/Subprocess.sys.mjs\");",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/codex.js",
+      "line": 56,
+      "column": 23,
+      "snippet": "const proc = await Subprocess.call({ command, arguments: [\"exec\", \"--ephemeral\", \"--ignore-user-config\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "Subprocess"
+     ],
+     "programs": [
+      "codex"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 11,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://github.com/MrBear9/zotero-smart-classify/releases/download/release/update.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://github.com/MrBear9/zotero-smart-classify/releases/download/release/update.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-11-29T16:28:17.558Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the MrBear9 account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-11-29T16:28:17.558Z",
+  "appliesTo": {
+   "slug": "zotero-smart-classify",
+   "version": "0.5.0",
+   "sha256": "7edcbc2fcf9e2187cb6cbe8f489f4bb4bac20067dc40663819f428fe5a95e858"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.1",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.11.25",
+   "currentZotero": "10.0.9",
+   "inputHash": "5a2644891d74dfd9192839b21a98ec9a6738394966dc0ab8c56f8414440e5fd2"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers this version"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "named-third-parties",
+    "hosts": [
+     {
+      "category": "llm-provider",
+      "hosts": [
+       "Codex CLI (OpenAI)"
+      ]
+     }
+    ],
+    "concern": "low",
+    "label": "Only contacts services we could identify",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NAMED"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "process-launch",
+      "label": "Launches programs on your computer",
+      "concern": "medium",
+      "detail": "Programs it names include codex"
+     },
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     }
+    ],
+    "concern": "medium",
+    "drivers": [
+     "CAP-MINOR",
+     "CAP-PROCESS"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-11-24T03:13:31Z",
+    "lastCommitAt": "2026-11-29T08:38:38Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "10.0.9",
+     "major": 10,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "9.0.6",
+     "major": 9,
+     "status": "compatible"
+    },
+    "next": {
+     "zoteroVersion": "11.0-dev.5+dac1ad489",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "blockedByZotero": null,
+    "label": "Works with Zotero 10",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "review-details",
+   "ruleId": "OV-REVIEW",
+   "drivers": [
+    "capabilities"
+   ],
+   "reasons": [
+    "Launches programs on your computer"
+   ]
+  }
+ }
+}

@@ -1,0 +1,461 @@
+{
+ "schemaVersion": 1,
+ "slug": "hau-fulltext",
+ "repo": "edwinaze/hau-fulltext",
+ "version": "0.2.2",
+ "tag": "1.0",
+ "releaseAuthor": "edwinaze",
+ "publishedAt": "2026-11-24T00:27:28Z",
+ "prerelease": false,
+ "asset": {
+  "name": "hau-fulltext.xpi",
+  "url": "https://github.com/edwinaze/hau-fulltext/releases/download/1.0/hau-fulltext.xpi",
+  "size": 27437,
+  "sha256": "4de5953a203e66627fa9e4c31ae957706938e17d591374317216d4ad1511ab38",
+  "githubAssetId": 785094922,
+  "uploader": "edwinaze",
+  "uploadedAt": "2026-11-24T00:27:27Z",
+  "fetchedAt": "2026-11-29T16:28:17.558Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "hau-fulltext@local",
+  "name": "淮安大学馆藏全文",
+  "version": "0.2.2",
+  "description": "在 Zotero 中通过学校 WebVPN 检索外文期刊与会议论文，下载匹配的全文。",
+  "updateUrl": "https://hau-fulltext.invalid/updates.json",
+  "strictMinVersion": "10.0",
+  "strictMaxVersion": "10.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 18656,
+   "sha256": "335c5d06a8ee40ba3852ae73690ddd68f4dd1c966103ba84cee4ed7d8eb0733a"
+  },
+  {
+   "path": "manifest.json",
+   "size": 420,
+   "sha256": "521908e36513f4d57008eb796d56a691fbce68d33e914636b3696b71c0c43b93"
+  },
+  {
+   "path": "vendor/jsencrypt.min.js",
+   "size": 57479,
+   "sha256": "53f2831ab8814f84f3d22b8cd8687f4aa3cf8d34c82ab7cd2ca67c4b7d7adc6f"
+  },
+  {
+   "path": "vendor/jsencrypt.min.js.LICENSE.txt",
+   "size": 239,
+   "sha256": "9a846a6d5cc7d128647b42a8fbf0d2f5dc50d8db5dd40c2062059bfb326d470e"
+  },
+  {
+   "path": "vendor/LICENSE.txt",
+   "size": 4702,
+   "sha256": "a90724b4807f3d518313f8780404f881410ec0450dc1168ed0c3e8388d45de4a"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.1",
+  "analyzedAt": "2026-11-29T16:28:17.558Z",
+  "input": {
+   "slug": "hau-fulltext",
+   "version": "0.2.2",
+   "sha256": "4de5953a203e66627fa9e4c31ae957706938e17d591374317216d4ad1511ab38"
+  },
+  "coverage": {
+   "filesTotal": 5,
+   "filesAnalyzed": 2,
+   "filesSkipped": [
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    },
+    {
+     "path": "vendor/jsencrypt.min.js.LICENSE.txt",
+     "reason": "not-code"
+    },
+    {
+     "path": "vendor/LICENSE.txt",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 76135,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": [
+    {
+     "name": "jsencrypt",
+     "files": [
+      "vendor/jsencrypt.min.js"
+     ],
+     "identifiedBy": "file-name",
+     "match": "not-in-catalogue"
+    }
+   ]
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "zotero-http",
+     "occurrences": 2,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 144,
+       "column": 23,
+       "snippet": "response = await Zotero.HTTP.request(body ? 'POST' : 'GET', current, {",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 210,
+       "column": 20,
+       "snippet": "const r = await Zotero.HTTP.request('GET', url, {anon:true, followRedirects:false, successCodes:false,",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [
+    {
+     "host": "arxiv.org",
+     "category": "scholarly-api",
+     "provider": "arXiv",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 205,
+       "column": 14,
+       "snippet": "const ARXIV = 'https://arxiv.org';",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "cas-new.hau.edu.cn",
+     "category": "unknown",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 2,
+       "column": 12,
+       "snippet": "const CAS = 'https://cas-new.hau.edu.cn';",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "openaccess.thecvf.com",
+     "category": "unknown",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 204,
+       "column": 12,
+       "snippet": "const CVF = 'https://openaccess.thecvf.com';",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "vpn.hau.edu.cn",
+     "category": "unknown",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 1,
+       "column": 12,
+       "snippet": "const VPN = 'https://vpn.hau.edu.cn';",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.11.25"
+  },
+  "capabilities": [
+   {
+    "id": "filesystem",
+    "occurrences": 6,
+    "inVendoredCodeOnly": false,
+    "codeKey": "cf5af992b9f4",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 81,
+      "column": 10,
+      "snippet": "await IOUtils.writeJSON(file.path, {plugin:pluginVersion, zotero:Zotero.version, events:events.slice()});",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 83,
+      "column": 10,
+      "snippet": "await IOUtils.remove(file.path, {ignoreAbsent:true});",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 325,
+      "column": 15,
+      "snippet": "const name = Zotero.File.getValidFileName(item.getField('DOI') || item.getField('title')).slice(0,120);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 329,
+      "column": 14,
+      "snippet": "try { await IOUtils.write(file.path, bytes, {tmpPath:file.path + '.part'}); }",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 330,
+      "column": 20,
+      "snippet": "catch (e) { await IOUtils.remove(file.path, {ignoreAbsent:true}); throw e; }",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "IOUtils",
+      "Zotero.File"
+     ]
+    }
+   },
+   {
+    "id": "login-manager",
+    "occurrences": 3,
+    "inVendoredCodeOnly": false,
+    "codeKey": "5bc746c30f73",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 12,
+      "column": 22,
+      "snippet": "const account = () => Services.logins.findLogins(VPN, null, realm)[0];",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 53,
+      "column": 11,
+      "snippet": "if (old) Services.logins.modifyLogin(old, record);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 54,
+      "column": 13,
+      "snippet": "else await Services.logins.addLoginAsync(record);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "nsILoginManager"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 11,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://hau-fulltext.invalid/updates.json\"",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://hau-fulltext.invalid/updates.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-11-29T16:28:17.558Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the edwinaze account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-11-29T16:28:17.558Z",
+  "appliesTo": {
+   "slug": "hau-fulltext",
+   "version": "0.2.2",
+   "sha256": "4de5953a203e66627fa9e4c31ae957706938e17d591374317216d4ad1511ab38"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.1",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.11.25",
+   "currentZotero": "10.0.9",
+   "inputHash": "c3902c9ce6935f0cd125953dc97b424229727e192220bcefa49005416cd99ce5"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "none",
+     "label": "Doesn't update automatically: the update address is a placeholder"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "named-third-parties",
+    "hosts": [
+     {
+      "category": "scholarly-api",
+      "hosts": [
+       "arxiv.org"
+      ],
+      "unconfirmed": [
+       "arxiv.org"
+      ]
+     }
+    ],
+    "concern": "low",
+    "label": "Its code only names services we could identify",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NAMED"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     },
+     {
+      "id": "login-manager",
+      "label": "Uses Zotero's password manager",
+      "concern": "low"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-11-24T00:27:28Z",
+    "lastCommitAt": "2026-11-24T00:27:06Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "10.0.9",
+     "major": 10,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "9.0.6",
+     "major": 9,
+     "status": "incompatible"
+    },
+    "next": {
+     "zoteroVersion": "11.0-dev.5+dac1ad489",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "blockedByZotero": null,
+    "label": "Works with Zotero 10",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "low-concern",
+   "ruleId": "OV-LOW",
+   "drivers": []
+  }
+ }
+}
