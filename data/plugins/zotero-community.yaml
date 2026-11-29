@@ -20,4 +20,11 @@ responses:
 
       Thanks for your work on the catalog!
     url: https://github.com/iliasbeshimov/zoteroplugins.org/issues/25
-    status: open
+    status: corrected
+    reply: |-
+      Thanks for the detailed explanation, and for the English README.
+
+      You're right. We checked release 1.0.0: its own updates go through Zotero's updater (`update_url` in manifest.json), and the install at `content/market.js:392` installs a plugin listed in your catalogue at zoterocn.org, after the user confirms it (`market.js:377`), only from that plugin's own GitHub repository, with the add-on ID checked when the catalogue records one. Our scanner mistook the marketplace's Update button next to that install for the plugin updating itself.
+
+      We've fixed the check for every plugin: an install for a plugin looked up in a catalogue no longer counts as the plugin updating itself. Your card now shows "Installs other add-ons", from a catalogue it downloads, after asking you. Under our rules a plugin that installs other add-ons after you click is still a medium finding, so the grade stays B. The finding now says what the plugin actually does.
+    repliedAt: "2026-11-29"
