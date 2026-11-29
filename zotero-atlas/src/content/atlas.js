@@ -69,13 +69,25 @@
     $("status").textContent = text;
   }
 
-  function gradePill(g, listed = true) {
+  /** A grade. With `slug`, a click opens the plugin's page in Find plugins (Your plugins). */
+  function gradePill(g, listed = true, slug = null) {
     if (!listed) {
       const p = el("span", "grade g-none", "Not listed");
       p.title = "Not on zoteroplugins.org, so Zotero Atlas can't check it or hold its updates";
       return p;
     }
-    const pill = el("span", `grade g-${g === "–" ? "none" : g}`, g === "–" ? "?" : g);
+    const cls = `grade g-${g === "–" ? "none" : g}`;
+    const text = g === "–" ? "?" : g;
+    if (slug) {
+      const a = pageLink(text, slug);
+      a.className = cls;
+      a.title =
+        g === "–"
+          ? "Not graded yet. Open its page"
+          : `Zotero Plugins grade ${g}. Open its page for the findings`;
+      return a;
+    }
+    const pill = el("span", cls, text);
     if (g !== "–") pill.title = `Zotero Plugins grade ${g}`;
     return pill;
   }
@@ -351,15 +363,21 @@
 
   function updateRow(i, al) {
     const r = el("div", "urow");
-    r.append(el("b", "", nameOf(i)));
+    r.append(i.entry ? pageLink(nameOf(i), i.entry.slug) : el("b", "", nameOf(i)));
     const ver =
       al.flag === "updated"
         ? `${i.updated.from} → ${i.updated.to}`
         : al.held?.version
           ? `${al.held.from || i.addon.version} → ${al.held.version}`
           : i.addon.version;
-    r.append(el("span", "uver", ver));
-    if (i.entry) r.append(gradePill(i.entry.grade));
+    // The version opens the plugin's releases on GitHub, where its developer says what's new.
+    if (i.entry?.repo) {
+      const v = link(ver, `${i.entry.repo}/releases`);
+      v.className = "uver";
+      v.title = "What's new, on the plugin's releases page on GitHub";
+      r.append(v);
+    } else r.append(el("span", "uver", ver));
+    if (i.entry) r.append(gradePill(i.entry.grade, true, i.entry.slug));
     else r.append(el("span", ""));
     r.append(el("span", "utext", al.text));
     const act = el("span", "uact");
@@ -617,7 +635,7 @@
         const r = el("div", "prow");
         const top = el("div", "ptop");
         if (i.entry && find) top.append(find.icon(i.entry, 20));
-        top.append(gradePill(i.entry?.grade ?? "–", Boolean(i.entry)));
+        top.append(gradePill(i.entry?.grade ?? "–", Boolean(i.entry), i.entry?.slug));
         top.append(i.entry ? pageLink(nameOf(i), i.entry.slug) : el("b", "", nameOf(i)));
         const state = i.addon.removing ? " · removed" : i.addon.enabled ? "" : " · turned off";
         top.append(el("span", "ver", i.addon.version + state));

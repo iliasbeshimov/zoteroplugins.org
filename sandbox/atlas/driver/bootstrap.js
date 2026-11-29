@@ -275,6 +275,7 @@ async function run() {
       await delay(600);
       await snap(aw, "06-go-back-asked");
     }
+    out.links = await yourPluginsLinks(aw, A);
     const scroller = aw.document.getElementById("mine");
     scroller.scrollTop = scroller.scrollHeight;
     await delay(500);
@@ -355,6 +356,63 @@ async function run() {
     await delay(3000);
     out.turnedOff.on = await zmAlerts();
   } else out.turnedOff = { skipped: zm ? "nothing held" : "not installed" };
+}
+
+/**
+ * Your plugins' links: every grade and the name in Updates open the plugin's page in Find plugins,
+ * and the version in Updates opens its releases on GitHub (openPage is caught, so nothing opens).
+ * Leaves the window on Your plugins with Find plugins back at its start.
+ */
+async function yourPluginsLinks(aw, A) {
+  const d = aw.document;
+  const look = (e) => {
+    const s = aw.getComputedStyle(e);
+    return {
+      text: e.textContent,
+      tag: e.localName,
+      color: s.color,
+      bg: s.backgroundColor,
+      weight: s.fontWeight,
+      underline: s.textDecorationLine,
+    };
+  };
+  const r = {
+    pills: [...d.querySelectorAll("#updates .urow .grade, #all .prow .grade")].map(look),
+  };
+  const row = [...d.querySelectorAll("#updates .urow")].find((x) =>
+    /Item With Attachment/i.test(x.textContent),
+  );
+  if (!row) return { ...r, row: null };
+  const [name, ver] = row.querySelectorAll("a:not(.grade)");
+  r.name = name ? look(name) : null;
+  r.version = ver ? { ...look(ver), title: ver.title } : null;
+  const openPage = A.openPage;
+  let opened = null;
+  A.openPage = (u) => {
+    opened = u;
+  };
+  try {
+    ver?.click();
+    await delay(300);
+  } finally {
+    A.openPage = openPage;
+  }
+  r.versionOpens = opened;
+  const pill = row.querySelector("a.grade");
+  r.pillTitle = pill?.title ?? null;
+  pill?.click();
+  await delay(1500);
+  r.pillOpens = {
+    find: !d.getElementById("find").hidden,
+    title: d.querySelector(".who h1")?.textContent ?? null,
+  };
+  await snap(aw, "06b-grade-opens-page");
+  aw.zoteroAtlasFind?.home();
+  aw.zoteroAtlasShow("mine");
+  await delay(500);
+  const allPill = d.querySelector("#all .prow a.grade");
+  r.allPill = allPill ? { text: allPill.textContent, title: allPill.title } : null;
+  return r;
 }
 
 /**
