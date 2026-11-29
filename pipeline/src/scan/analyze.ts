@@ -4466,7 +4466,7 @@ function analyzeJs(
                   ? [nameIn(argsNode) ? SPREAD + nameIn(argsNode) : EXPR]
                   : [];
             if (commandish && !inMcpConfig(anc)) col.packageRuns.push(runAt([text, ...rest]));
-          } else if (PACKAGE_RUN.test(text) && !LABEL_NOTE.test(text)) {
+          } else if (PACKAGE_RUN.test(text) && !LABEL_NOTE.test(text) && !inSentence(text)) {
             const ctx = textContext(anc);
             if (ctx !== "shown" && !inDisplayFn(anc))
               col.commandLines.push({ hit: runAt(commandWords(text)), kind: "package", ctx });
@@ -8339,6 +8339,31 @@ const commandWords = (text: string) =>
     .split(/\s+/)
     .map((w) => w.replace(/^(["'])(.*)\1$/, "$2"))
     .filter(Boolean);
+
+/**
+ * A package command written inside a sentence: "Führen Sie pip install -U pymupdf in einem
+ * Terminal aus.", "Install it (for example with npm install -g @openai/codex), then …",
+ * "请安装 Codex（npm i …". That is a message to the user, not a command line the plugin runs, and
+ * its words aren't packages (ai-assistant-for-zotero's and zotero-scholium's translated messages).
+ * What stands before the command on its own line is prose when it holds a word or any non-ASCII
+ * letter; `sudo`, `python -m` and a `cd x &&` before it are not.
+ */
+function inSentence(text: string): boolean {
+  const at = Math.max(text.search(PACKAGE_RUN), 0);
+  const lead =
+    text
+      .slice(0, at)
+      .split(/&&|\|\||[;|`]|\$\(/)
+      .at(-1) ?? "";
+  return lead.split(/\s+/).some((w) => {
+    const bare = w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+    return (
+      /[^\p{ASCII}]/u.test(bare) ||
+      (/^\p{L}{3,}$/u.test(bare) &&
+        !/^(?:sudo|python3?|env|run|exec|bash|zsh|sh|cmd|call|time)$/i.test(bare))
+    );
+  });
+}
 
 /** A shell script's plain assignments: a name's value, or null when it isn't one fixed value. */
 interface ShellAssigned {

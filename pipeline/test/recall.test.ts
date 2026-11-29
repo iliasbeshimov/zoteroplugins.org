@@ -1215,6 +1215,32 @@ fi
     }
   });
 
+  it("reads a command inside a translated sentence as its first package only (ai-assistant-for-zotero, zotero-scholium)", async () => {
+    const run = `Subprocess.call({ command: "/bin/sh", arguments: ["-c", "echo hi"] });`;
+    const prose = await scanFiles({
+      "content/a.js": run,
+      "content/i18n/de.js": `export default {
+        checkNoPython: "Nicht installiert: Führen Sie pip install -U pymupdf in einem Terminal aus.",
+        pymupdfMissing: \`Installieren Sie uv oder führen Sie pip install -U pymupdf aus, und versuchen Sie es dann erneut.\`,
+        codexNotFound: "Não encontrei o Codex. Instala-o (por exemplo, com npm install -g @openai/codex), inicia sessão e volta a tentar. Se o problema persistir, consulta o Assistente IA.",
+      };`,
+    });
+    expect(capIn(prose, "package-run")).toBeUndefined();
+    expect(capIn(prose, "download-exec")).toBeUndefined();
+    // A real command line still lists every package it installs, behind a runner or a `cd`.
+    for (const [cmd, names] of [
+      ["pip install -U requests numpy", ["numpy", "requests"]],
+      ["cd /tmp && npm install left-pad is-odd", ["is-odd", "left-pad"]],
+      ["sudo python3 -m pip install requests numpy", ["numpy", "requests"]],
+    ] as const) {
+      const real = await scanFiles({
+        "content/a.js": run,
+        "content/setup.js": `const cmd = "${cmd}";`,
+      });
+      expect([...(capIn(real, "package-run")?.details?.packages ?? [])].sort(), cmd).toEqual(names);
+    }
+  });
+
   it("doesn't count an XMLHttpRequest that only reads the plugin's own files (zotero-ner)", async () => {
     const r = await scanFiles({
       "bootstrap.js": `function readTextFromURI(uri) { const x = new XMLHttpRequest(); x.open("GET", uri, false); x.send(null); return x.responseText; }
