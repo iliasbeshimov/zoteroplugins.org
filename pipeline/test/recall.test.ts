@@ -1337,6 +1337,25 @@ describe("card review, 2026-09-26 (continued)", () => {
     expect(capIn(other, "installs-addons")).toBeDefined();
   });
 
+  it("reads a plugin store's Install/Update button as installing other add-ons (zotero-community 1.0.0)", async () => {
+    const store = await scanFiles({
+      "content/market.js": `async function onInstallClick(id) {
+  const p = findPlugin(id);
+  const target = L.installTarget(p, state.zoteroVersion);
+  const st = L.installState(p, target.release, state.installed);
+  if (!(await confirmInstall(p, target, st.kind === "update"))) return;
+  await doInstall(p, target.release);
+}
+async function doInstall(p, release) {
+  if (!L.isReleaseUrlForPlugin(release.u, p.id)) return;
+  const install = await AddonManager.getInstallForURL(release.u, { name: p.name, version: release.v });
+  install.install();
+}`,
+    });
+    expect(capIn(store, "installs-addons")).toBeDefined();
+    expect(capIn(store, "self-installs")).toBeUndefined();
+  });
+
   it("tells its own server from a Zotero connector endpoint, and flags one open to the network", async () => {
     const own = await scanFiles({
       "content/a.js": `const s = Cc["@mozilla.org/network/server-socket;1"].createInstance(Ci.nsIServerSocket); s.init(23120, true, -1);`,

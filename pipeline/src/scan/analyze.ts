@@ -4727,12 +4727,15 @@ function analyzeJs(
         ) {
           // Its own updater (confucius, paper-chat): an install next to update logic and nothing
           // about other add-ons. It replaces Zotero's updater and ignores its update settings.
+          // A plugin store's Install/Update button for a listed plugin is about other add-ons: it
+          // looks the plugin up in its catalogue (zotero-community: `findPlugin(id)`,
+          // `isReleaseUrlForPlugin`, 插件市场).
           const around = code.slice(Math.max(0, n.start - 2000), n.start + 300);
           const selfUpdate =
             /\bupdat(e|es|er|ing)\b|UpdateService|newVersion|latestVersion|checkForUpdate/i.test(
               around,
             ) &&
-            !/addon_infos|market|plugin ?list|addons?List|install(Other|Plugin)|restore|backup/i.test(
+            !/addon_infos|market|catalog|plugin ?list|addons?List|install(Other|Plugin)|findPlugin|\w+ForPlugin\b|restore|backup|市场|商店/i.test(
               around,
             );
           const at = hit(n);
