@@ -194,7 +194,7 @@ export function noteFor(login: string, slug: string | null, v: Verification | nu
     return `${NOTE_MARK}\nThanks, @${login}. We couldn't tell which listed plugin this is about from the "Plugin" field. Could you edit the issue and put the plugin's page on zoteroplugins.org or its GitHub repository there? We'll pick it up from the edit.`;
   if (!v?.ok)
     return `${NOTE_MARK}\nThanks, @${login}. We publish responses from people who maintain the plugin's repository, and we couldn't confirm that automatically. We'll check by hand and reply here.`;
-  return `${NOTE_MARK}\nThanks, @${login}. Your response is now on the plugin's page, https://zoteroplugins.org/p/${slug}#developer-response (it can take a few minutes to appear), marked "We're checking". We'll re-check the finding against the release file and reply here, usually within a day. If our check was wrong, we fix it for every plugin, and the card changes with it.`;
+  return `${NOTE_MARK}\nThanks, @${login}. Your response is now on the plugin's page, https://zoteroplugins.org/p/${slug}#developer-response (it can take a few minutes to appear), marked "We're checking". We'll re-check the finding against the release file and reply here, usually within a day. If our check was wrong, we fix it for every plugin, and the card changes with it. Anything you add to this issue later goes on the page too, with our replies.`;
 }
 
 export interface IntakeResult {
