@@ -30,6 +30,22 @@ responses:
 
       Our source check doesn't read GitHub build attestations yet. Yours is stronger evidence than what we check today, so attestation checks are on our list.
     repliedAt: "2026-11-03"
+    messages:
+      - by: us
+        from: iliasbeshimov
+        date: "2026-11-03"
+        url: https://github.com/iliasbeshimov/zoteroplugins.org/issues/3#issuecomment-6615300381
+        text: |-
+          Thanks for the detailed write-up and evidence. Your response and this reply are now on the plugin's page: https://zoteroplugins.org/p/zotero-autofill
+
+          - The card describes 1.1.1. Neither `zotero://` handler is in the release file, the update address serves 1.1.1, and it works with Zotero 7 through 10.
+          - We ran 1.1.1 in Zotero 10 (10.0.3) in our sandbox. It loaded, we opened its settings and clicked its three menu items, and everything it did is on its card; it contacted only api.crossref.org and api.semanticscholar.org. With that live test, the grade is A+.
+
+          On the toolkit: 6.0.0 removes `zotero://plugin` and registers `zotero://ztoolkit-debug` only if a plugin calls `DebugBridge.register()` itself, so on 6.x the esbuild stand-ins shouldn't be needed. Your `check:bundle` guard is worth keeping either way.
+
+          Our source check doesn't read GitHub build attestations yet. Yours is stronger evidence than what we check today, so attestation checks are on our list.
+
+          Closing this as done. If anything on the page looks wrong, reopen it.
   - date: "2026-11-17"
     from: smorello87
     about: data-sharing
@@ -64,6 +80,17 @@ responses:
 
       The 1.3.0 catalogue changes are on the card as you describe them: the same four catalogue hosts (openlibrary.org, api.crossref.org, api.semanticscholar.org, www.googleapis.com), and it works with Zotero 10 and the Zotero 11 beta.
     repliedAt: "2026-11-18"
+    messages:
+      - by: us
+        from: iliasbeshimov
+        date: "2026-11-19"
+        url: https://github.com/iliasbeshimov/zoteroplugins.org/issues/14#issuecomment-7001801124
+        text: |-
+          Thanks for identifying the server. We checked 1.3.0, the release on the card now, and the code matches your description. The Gateway is the default provider (`aiProvider` is `"cail"` in prefs.js). The model list is a plain GET to tools.ailab.gc.cuny.edu/v1/catalog with no key and no library data, refreshed at most once a day (zotero-metadata-assistant.js:941 and 974). AI requests to /v1/chat/completions (line 1325) are sent only once a Gateway key is set. One detail for readers: besides pasted bibliography text, the AI features send an item's title, author and year, and when assessing matches, the candidate records' title, author, year, publisher and ISBN (lines 1431 to 1481).
+
+          The card now lists tools.ailab.gc.cuny.edu as a developer's server, in place of "a server we couldn't identify." Our rules give the developer's own servers the same level as an unidentified one, medium. We can say where data goes, not what happens to it once it arrives. So data sharing stays medium, and the grade stays B. That isn't a judgment of the Gateway. A user who prefers a provider the card lists as a named AI service can choose OpenRouter or their own endpoint in the plugin's settings. With OpenRouter selected, the code doesn't contact the Gateway at all, though the card grades the default setup.
+
+          The 1.3.0 catalogue changes are on the card as you describe them: the same four catalogue hosts (openlibrary.org, api.crossref.org, api.semanticscholar.org, www.googleapis.com), and it works with Zotero 10 and the Zotero 11 beta.
   - date: "2026-11-20"
     from: smorello87
     about: data-sharing
@@ -92,3 +119,26 @@ responses:
 
       The grade stays B. DataCite is a public scholarly API, which is a low level for data sharing; the B comes from the default AI provider, tools.ailab.gc.cuny.edu, as explained in our reply to #14. Compatibility is unchanged on the card: Zotero 7 through 11.
     repliedAt: "2026-11-23"
+    messages:
+      - by: developer
+        from: smorello87
+        date: "2026-11-20"
+        url: https://github.com/iliasbeshimov/zoteroplugins.org/issues/19#issuecomment-7030771363
+        text: |-
+          A note before you re-check: 1.3.2 was released a few hours after 1.3.1, so it is now the current release. It changes nothing about where data goes. The hosts and the cases in which each is contacted are exactly as described above for 1.3.1, and the manifest still declares Zotero 7 through 11.0.x.
+
+          The one change is a menu fix: with two Zotero windows open, closing the older one removed the plugin's menu entries from the window still open.
+
+          - Release 1.3.2: https://github.com/CUNY-AI-Lab/zotero-autofill/releases/tag/v1.3.2
+          - The change: https://github.com/CUNY-AI-Lab/zotero-autofill/commit/b3acbd9
+          - Everything between the two releases: https://github.com/CUNY-AI-Lab/zotero-autofill/compare/v1.3.1...v1.3.2
+      - by: us
+        from: iliasbeshimov
+        date: "2026-11-23"
+        url: https://github.com/iliasbeshimov/zoteroplugins.org/issues/19#issuecomment-7108843790
+        text: |-
+          Thanks for writing ahead of the re-check. The nightly run has since checked 1.3.2, and the card already shows it, with api.datacite.org listed among the scholarly catalogues.
+
+          We read the 1.3.2 release file and it matches your description. `fetchDataCiteWork` (zotero-metadata-assistant.js:2275) sends a GET to api.datacite.org/dois/<DOI> with only the plugin's User-Agent. It's called when Crossref answers 404 for an item's DOI (line 2311), and for preprint items without a DOI, using the arXiv DOI built from the Archive ID, Extra or URL (lines 2297 and 2600-2602). No key, title, author or other library data goes with it.
+
+          The grade stays B. DataCite is a public scholarly API, which is a low level for data sharing; the B comes from the default AI provider, tools.ailab.gc.cuny.edu, as explained in our reply to #14. Compatibility is unchanged on the card: Zotero 7 through 11.
