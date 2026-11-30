@@ -6,6 +6,7 @@ import { parse } from "yaml";
 import {
   isCardResponse,
   MAX_TEXT,
+  messagesFrom,
   NOTE_MARK,
   noteFor,
   parseForm,
@@ -13,6 +14,7 @@ import {
   replyFrom,
   responseText,
   setReply,
+  setThread,
   shouldRead,
   slugFor,
   upsertResponse,
@@ -202,6 +204,70 @@ describe("our reply, from the owner's comment", () => {
     expect(out).toContain('repliedAt: "2026-11-19"');
     expect(setReply(out ?? "", url, reply)).toBe(null);
     expect(setReply(yaml, "https://github.com/x/y/issues/1", reply)).toBe(null);
+  });
+});
+
+describe("the conversation after the response", () => {
+  const ISSUE = "https://github.com/iliasbeshimov/zoteroplugins.org/issues/26";
+  const c = (login: string, body: string, at: string, n: number) => ({
+    user: { login },
+    body,
+    created_at: at,
+    html_url: `${ISSUE}#issuecomment-${n}`,
+  });
+  const comments = [
+    c("github-actions[bot]", `${NOTE_MARK}\nThanks, @janbaykara.`, "2026-11-27T14:30:13Z", 1),
+    c(
+      "iliasbeshimov",
+      "Thanks for explaining this.\n\n<!-- zoteroplugins:reply status=noted -->",
+      "2026-11-29T03:20:50Z",
+      2,
+    ),
+    c("JanBaykara", "Understood.\n\n> outside what we can check.", "2026-11-29T23:59:23Z", 3),
+    c("someone-else", "+1", "2026-11-30T01:00:00Z", 4),
+    c("iliasbeshimov", "<!-- agent -->", "2026-11-30T02:00:00Z", 5),
+    c("iliasbeshimov", "Thanks, that's good to have.", "2026-11-30T21:54:00Z", 6),
+  ];
+  it("is the developer's follow-ups and every reply of ours, in order, without marks", () => {
+    expect(messagesFrom("janbaykara", comments, ISSUE)).toEqual([
+      {
+        by: "us",
+        from: "iliasbeshimov",
+        date: "2026-11-29",
+        url: `${ISSUE}#issuecomment-2`,
+        text: "Thanks for explaining this.",
+      },
+      {
+        by: "developer",
+        from: "JanBaykara",
+        date: "2026-11-29",
+        url: `${ISSUE}#issuecomment-3`,
+        text: "Understood.\n\n> outside what we can check.",
+      },
+      {
+        by: "us",
+        from: "iliasbeshimov",
+        date: "2026-11-30",
+        url: `${ISSUE}#issuecomment-6`,
+        text: "Thanks, that's good to have.",
+      },
+    ]);
+  });
+  it("is written onto the published response, replaced as the issue changes, and never adds a response", () => {
+    const yaml = `schemaVersion: 1\nslug: zotero-syllabus\nrepo: janbaykara/zotero-syllabus\nstatus: listed\nresponses:\n  - date: "2026-11-27"\n    from: janbaykara\n    about: data-sharing\n    text: |-\n      Optional and manual.\n    url: ${ISSUE}\n    status: open\n`;
+    const reply = replyFrom(comments, "#26");
+    const messages = messagesFrom("janbaykara", comments, ISSUE);
+    const out = setThread(yaml, ISSUE, reply, messages) ?? "";
+    const r = PluginCurated.parse(parse(out)).responses[0];
+    expect(r?.status).toBe("noted");
+    expect(r?.text).toBe("Optional and manual.");
+    expect(r?.messages).toEqual(messages);
+    expect(setThread(out, ISSUE, reply, messages)).toBe(null);
+    const fewer = setThread(out, ISSUE, reply, messages.slice(0, 1)) ?? "";
+    expect(PluginCurated.parse(parse(fewer)).responses[0]?.messages).toHaveLength(1);
+    const none = setThread(fewer, ISSUE, reply, []) ?? "";
+    expect(none).not.toContain("messages:");
+    expect(setThread(yaml, "https://github.com/x/y/issues/1", reply, messages)).toBe(null);
   });
 });
 

@@ -37,22 +37,57 @@ const FENCE = /^\s*(```|~~~)/;
 const HEADING = /^\s*#{1,6}\s+(.*?)\s*#*\s*$/;
 const RULE = /^\s*([-*_])(\s*\1){2,}\s*$/;
 
-/** The text as HTML blocks: paragraphs, headings, lists and code. */
-export function blocks(text: string): string[] {
+const QUOTE = /^\s*>\s?(.*)$/;
+
+/** One block of a message: its HTML, its text for measuring, and a paragraph's own lines. */
+export interface Block {
+  html: string;
+  plain: string;
+  lines?: string[];
+}
+
+const plainOf = (html: string) =>
+  html
+    .replace(/<br>/g, " ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&(amp|lt|gt|quot);/g, "_");
+
+/** A paragraph: its lines kept apart, as GitHub shows a message's single line breaks. */
+const paragraph = (lines: string[]): Block => {
+  const html = `<p>${lines.map(inline).join("<br>")}</p>`;
+  return { html, plain: plainOf(html), lines };
+};
+
+/**
+ * The text as blocks: paragraphs (line breaks kept), quotes, headings, lists and code.
+ */
+export function blockList(text: string): Block[] {
   const lines = text
     .replace(/\r\n?/g, "\n")
     .replace(/[ \t]+$/gm, "")
     .split("\n");
-  const out: string[] = [];
+  const out: Block[] = [];
+  const push = (html: string) => out.push({ html, plain: plainOf(html) });
   let para: string[] = [];
+  let quote: string[] | null = null;
   let list: { ordered: boolean; indent: number; items: string[] } | null = null;
   const flush = () => {
-    if (para.length) out.push(`<p>${inline(para.join(" "))}</p>`);
+    if (para.length) out.push(paragraph(para));
+    if (quote) {
+      const parts = quote
+        .join("\n")
+        .split(/\n\s*\n/)
+        .map((p) => p.trim())
+        .filter(Boolean)
+        .map((p) => `<p>${p.split("\n").map(inline).join("<br>")}</p>`);
+      if (parts.length) push(`<blockquote>${parts.join("")}</blockquote>`);
+    }
     if (list) {
       const tag = list.ordered ? "ol" : "ul";
-      out.push(`<${tag}>${list.items.map((t) => `<li>${inline(t)}</li>`).join("")}</${tag}>`);
+      push(`<${tag}>${list.items.map((t) => `<li>${inline(t)}</li>`).join("")}</${tag}>`);
     }
     para = [];
+    quote = null;
     list = null;
   };
   for (let i = 0; i < lines.length; i++) {
@@ -65,17 +100,27 @@ export function blocks(text: string): string[] {
         code.push(lines[i] as string);
       const cut = Math.min(...code.filter((l) => l.trim()).map(indentOf), Infinity);
       const body = code.map((l) => l.slice(Number.isFinite(cut) ? cut : 0)).join("\n");
-      if (body.trim()) out.push(`<pre><code>${esc(body.replace(/^\n+|\n+$/g, ""))}</code></pre>`);
+      if (body.trim()) push(`<pre><code>${esc(body.replace(/^\n+|\n+$/g, ""))}</code></pre>`);
+      continue;
+    }
+    const q = line.match(QUOTE);
+    if (q) {
+      if (!quote) {
+        flush();
+        quote = [];
+      }
+      quote.push(q[1] ?? "");
       continue;
     }
     if (!line.trim() || RULE.test(line)) {
       flush();
       continue;
     }
+    if (quote) flush();
     const heading = line.match(HEADING);
     if (heading) {
       flush();
-      out.push(`<p class="rh"><strong>${inline(heading[1] ?? "")}</strong></p>`);
+      push(`<p class="rh"><strong>${inline(heading[1] ?? "")}</strong></p>`);
       continue;
     }
     const item = line.match(LIST_ITEM);
@@ -101,21 +146,69 @@ export function blocks(text: string): string[] {
   return out;
 }
 
+/** The text as HTML blocks. */
+export function blocks(text: string): string[] {
+  return blockList(text).map((b) => b.html);
+}
+
+/** About 60 words of a message show; the rest folds behind "Read more". */
+export const FOLD_AT = 380;
+const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
+
 /**
- * Blocks to show, and the rest to fold behind "Read the full response": the opening blocks up to
- * about 600 characters of text. Nothing is folded when the rest is short.
+ * A message as the page shows it: the opening up to about FOLD_AT characters (so long links count),
+ * cut at a sentence or line end inside a long paragraph, and the rest to fold. Nothing folds when
+ * the rest is under 25 words or 150 characters. The same rule for the developer and for us.
  */
-export function folded(text: string): { shown: string[]; more: string[] } {
-  const all = blocks(text);
-  const len = (html: string) => html.replace(/<[^>]+>/g, "").length;
+export function foldMessage(text: string): { shown: string[]; more: string[]; moreWords: number } {
+  const all = blockList(text);
+  const whole = { shown: all.map((b) => b.html), more: [], moreWords: 0 };
+  const shown: Block[] = [];
+  const more: Block[] = [];
   let used = 0;
-  let cut = 0;
-  while (cut < all.length && (cut === 0 || used + len(all[cut] as string) <= 600))
-    used += len(all[cut++] as string);
+  for (let i = 0; i < all.length; i++) {
+    const b = all[i] as Block;
+    const fits = used + b.plain.length <= FOLD_AT;
+    // A block that fits shows; so does a first block that can't be cut (a list, a quote, code).
+    if (fits || (!shown.length && !b.lines)) {
+      shown.push(b);
+      used += b.plain.length;
+      continue;
+    }
+    if (b.lines) {
+      // A long paragraph is cut at a sentence or line end; at least one sentence shows.
+      const units = b.lines.flatMap((l) =>
+        l.split(/(?<=[.!?])\s+/).map((s, k, a) => ({ s, end: k === a.length - 1 })),
+      );
+      let k = 0;
+      for (; k < units.length; k++) {
+        const len = (units[k] as { s: string }).s.length + 1;
+        if (used + len > FOLD_AT && (shown.length || k > 0)) break;
+        used += len;
+      }
+      const toLines = (us: typeof units) => {
+        const out: string[] = [];
+        let cur = "";
+        for (const u of us) {
+          cur = cur ? `${cur} ${u.s}` : u.s;
+          if (u.end) {
+            out.push(cur);
+            cur = "";
+          }
+        }
+        if (cur) out.push(cur);
+        return out;
+      };
+      if (k > 0) shown.push(paragraph(toLines(units.slice(0, k))));
+      if (k < units.length) more.push(paragraph(toLines(units.slice(k))));
+    } else more.push(b);
+    more.push(...all.slice(i + 1));
+    break;
+  }
   // A heading on its own at the end goes with what it introduces.
-  while (cut > 1 && /^<p class="rh">/.test(all[cut - 1] as string)) cut--;
-  const rest = all.slice(cut);
-  return rest.reduce((n, b) => n + len(b), 0) < 300
-    ? { shown: all, more: [] }
-    : { shown: all.slice(0, cut), more: rest };
+  while (shown.length > 1 && /^<p class="rh">/.test((shown.at(-1) as Block).html))
+    more.unshift(shown.pop() as Block);
+  const rest = more.map((b) => b.plain).join(" ");
+  if (!more.length || rest.length < 150 || words(rest) < 25) return whole;
+  return { shown: shown.map((b) => b.html), more: more.map((b) => b.html), moreWords: words(rest) };
 }

@@ -306,7 +306,8 @@ If something on your card is wrong or missing context, please
 If you own the repository, published one of its releases or are a public member of the organisation
 that owns it, your response appears on the plugin's page within a few minutes, in your words,
 marked "We're checking"; otherwise we check that you maintain it by hand first. We then re-check the
-finding and reply in the issue, and the page shows our reply next to your response.
+finding and reply in the issue. The page shows the whole conversation: your response, our replies
+and the comments you add to the issue later.
 
 We don't edit individual cards by hand. If a finding is wrong for your plugin, it's probably wrong
 for others too, so we fix the analysis for everyone and the card changes with it.

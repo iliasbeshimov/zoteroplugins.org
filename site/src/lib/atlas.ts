@@ -282,6 +282,8 @@ export interface Plugin {
   /** Where its data goes, as the card's value, e.g. "unknown-endpoints". */
   dataValue: string | null;
   responses: {
+    /** The page anchor of this conversation, e.g. "response-26". */
+    id: string;
     who: string;
     date: string;
     about: string;
@@ -290,6 +292,9 @@ export interface Plugin {
     url: string;
     status: string;
     reply: string | null;
+    repliedAt: string | null;
+    /** The developer's follow-ups and our replies, in order (empty: show `reply`). */
+    messages: { by: "developer" | "us"; who: string; date: string; url: string; text: string }[];
   }[];
 }
 
@@ -1110,6 +1115,7 @@ function build(
     capIds: badges.map((b) => b.id),
     dataValue: ds?.value ?? null,
     responses: (p.responses ?? []).map((r) => ({
+      id: `response-${r.url.match(/(\d+)\/?$/)?.[1] ?? r.date}`,
       who: r.from,
       date: fmtDate(r.date),
       about: r.about,
@@ -1118,6 +1124,14 @@ function build(
       url: r.url,
       status: r.status,
       reply: r.reply ?? null,
+      repliedAt: r.repliedAt ? fmtDate(r.repliedAt) : null,
+      messages: (r.messages ?? []).map((m) => ({
+        by: m.by,
+        who: m.from,
+        date: fmtDate(m.date),
+        url: m.url,
+        text: m.text,
+      })),
     })),
   };
 }

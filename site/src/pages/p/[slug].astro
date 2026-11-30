@@ -14,6 +14,7 @@ import SiteHeader from "../../components/SiteHeader.astro";
 import StarsPanel from "../../components/StarsPanel.astro";
 import StatusIcon from "../../components/StatusIcon.astro";
 import Tip from "../../components/Tip.astro";
+import Conversation from "../../components/Conversation.astro";
 import Base from "../../layouts/Base.astro";
 import SameIdRow from "../../components/SameIdRow.astro";
 import WorkingVersions from "../../components/WorkingVersions.astro";
@@ -25,7 +26,6 @@ import { indexable } from "../../lib/seo.ts";
 import { checkedOn, pluginDescription, pluginLd, pluginTitle, verdictSentence } from "../../lib/meta.ts";
 import { JOB_BY_SLUG } from "@atlas/schema";
 import { atlasLink, offersBadge, REPORT_URL, RESPOND_URL } from "../../lib/links.ts";
-import { blocks, folded } from "../../lib/response-text.ts";
 import { similarFloor, similarPlugins } from "../../lib/similar.ts";
 import { USE_TIP } from "../../lib/usage.ts";
 
@@ -84,21 +84,6 @@ const removedText = p.removed
   : "";
 const alt = p.retired?.alternative;
 const altHref = alt ? (alt.slug && all[alt.slug] ? `/p/${alt.slug}` : alt.url) : null;
-const RESPONSE_STATUS: Record<string, string> = {
-  open: "We're checking",
-  corrected: "We corrected our checks",
-  fixed: "Fixed by the developer",
-  "finding-stands": "Our finding stands",
-  noted: "Noted",
-};
-const RESPONSE_ABOUT: Record<string, string> = {
-  "source-transparency": "source transparency",
-  "data-sharing": "data sharing",
-  capabilities: "capabilities",
-  compatibility: "compatibility",
-  updates: "updates",
-  other: "the listing",
-};
 const owner = p.repo.split("/")[0];
 const ownerUrl = `https://github.com/${owner}`;
 // Information, in the sidebar: [label, value, tooltip, link, highlight].
@@ -560,42 +545,22 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
           </div>
 
           <div class="sub">
-            <h3 id="developer-response">{p.responses.length > 1 ? "The developer's responses" : "The developer's response"}</h3>
+            <h3 id="developer-response">
+              {
+                p.responses.length > 1
+                  ? "Conversations with the developer"
+                  : p.responses[0] && (p.responses[0].messages.length || p.responses[0].reply)
+                    ? "Conversation with the developer"
+                    : "The developer's response"
+              }
+            </h3>
             {
               p.responses.length ? (
                 <>
                   {p.responses.map((r) => (
-                    <figure class="resp">
-                      <span class="rstatus mono-sm" data-status={r.status}>
-                        {RESPONSE_STATUS[r.status] ?? r.status}
-                      </span>
-                      {(() => {
-                        const { shown, more } = folded(r.text);
-                        return (
-                          <blockquote>
-                            <Fragment set:html={shown.join("")} />
-                            {more.length > 0 && (
-                              <details class="more">
-                                <summary>Read the full response</summary>
-                                <Fragment set:html={more.join("")} />
-                              </details>
-                            )}
-                          </blockquote>
-                        );
-                      })()}
-                      <figcaption class="mono-sm">
-                        {r.who} · <a href={r.url}>{r.date}</a> · about {RESPONSE_ABOUT[r.about] ?? r.about}
-                        {r.version && <> in v{r.version}</>}
-                      </figcaption>
-                      {r.reply && (
-                        <div class="reply">
-                          <strong>Our reply</strong>
-                          <Fragment set:html={blocks(r.reply).join("")} />
-                        </div>
-                      )}
-                    </figure>
+                    <Conversation r={r} />
                   ))}
-                  <a href={RESPOND_URL} class="small">Respond as the developer</a>
+                  <a href={RESPOND_URL} class="small respond">Respond as the developer</a>
                 </>
               ) : (
                 <div class="nodev">
@@ -1208,113 +1173,9 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
       width: 100%;
     }
   }
-  .resp {
-    margin: 0;
-    padding: 18px 20px;
-    border-radius: 14px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  blockquote {
-    margin: 0;
-    font-size: 16px;
-    line-height: 1.55;
-    overflow-wrap: anywhere;
-  }
-  blockquote :global(:is(p, ul, ol, pre)),
-  .reply :global(:is(p, ul, ol, pre)) {
-    margin: 0 0 0.6em;
-  }
-  blockquote :global(:is(p, ul, ol, pre):last-child),
-  .reply :global(:is(p, ul, ol, pre):last-child) {
-    margin-bottom: 0;
-  }
-  blockquote :global(:is(ul, ol)),
-  .reply :global(:is(ul, ol)) {
-    padding-left: 1.4em;
-  }
-  blockquote :global(ul),
-  .reply :global(ul) {
-    list-style: disc;
-  }
-  blockquote :global(ol),
-  .reply :global(ol) {
-    list-style: decimal;
-  }
-  blockquote :global(li + li) {
-    margin-top: 0.3em;
-  }
-  blockquote :global(pre),
-  .reply :global(pre) {
-    padding: 10px 12px;
-    border-radius: 8px;
-    background: var(--bg);
-    border: 1px solid var(--line);
-    font-size: 13px;
-    line-height: 1.45;
-    overflow-x: auto;
-    white-space: pre;
-    overflow-wrap: normal;
-  }
-  /* Our reply's code is a line to copy (a README badge): wrapped, so it's whole on a phone. */
-  .reply :global(pre) {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-  blockquote :global(code),
-  .reply :global(code) {
-    font-family: var(--font-mono);
-    font-size: 0.88em;
-  }
-  blockquote :global(.rh) {
-    margin-top: 0.9em;
-  }
-  blockquote :global(.rh:first-child) {
-    margin-top: 0;
-  }
-  .more summary {
-    cursor: pointer;
-    color: var(--ink);
-    font-size: 14px;
-    font-weight: 600;
-    margin: 0.2em 0 0.6em;
-  }
-  .more[open] summary {
-    margin-bottom: 0.8em;
-  }
-  .rstatus {
-    align-self: flex-start;
-    padding: 2px 8px;
-    border-radius: 999px;
-    border: 1px solid var(--line-strong);
-    color: var(--ink-2);
-  }
-  .rstatus[data-status="fixed"],
-  .rstatus[data-status="corrected"] {
-    border-color: var(--few-line);
-    background: var(--few-bg);
-    color: var(--few-fg);
-  }
-  .rstatus[data-status="finding-stands"] {
-    border-color: var(--rev-line);
-    background: var(--rev-bg);
-    color: var(--rev-fg);
-  }
-  .reply {
-    padding-top: 10px;
-    border-top: 1px solid var(--line);
-    color: var(--ink-2);
-    font-size: 15px;
-    line-height: 1.55;
-    overflow-wrap: anywhere;
-  }
-  .reply strong {
-    display: block;
-    color: var(--ink);
-    margin-bottom: 4px;
+  .respond {
+    display: inline-block;
+    margin-top: 14px;
   }
   .nodev {
     display: flex;

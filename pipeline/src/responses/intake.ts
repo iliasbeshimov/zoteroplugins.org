@@ -1,11 +1,12 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { DeveloperResponse, PluginCurated } from "@atlas/schema";
+import { DeveloperResponse, PluginCurated, type ResponseMessage } from "@atlas/schema";
 import { Document, isMap, isSeq, parseDocument, Scalar, YAMLSeq } from "yaml";
 import type { z } from "zod";
 import { paths } from "../paths.ts";
 
 type Response = z.infer<typeof DeveloperResponse>;
+type Message = z.infer<typeof ResponseMessage>;
 
 /**
  * A developer's response to their plugin's card, from a "Respond to your plugin's card" issue
@@ -253,6 +254,7 @@ export function shouldRead(
 interface Comment {
   body?: string;
   created_at?: string;
+  html_url?: string;
   user?: { login: string };
 }
 
@@ -476,37 +478,116 @@ export function setReply(yamlText: string, url: string, reply: Reply): string | 
 }
 
 /**
- * Puts our replies on the plugins' pages: every card-response issue updated in the last 30 days,
- * open or closed (we close right after replying), whose response is published.
+ * The conversation after the developer's first message: every comment by the issue's author (the
+ * maintainer whose response is published) and by the site's owner, in order. Our note on the
+ * issue, other people's comments and HTML comments (the reply mark) are left out; a comment that's
+ * only a mark adds nothing.
  */
-export async function recordReplies(
+export function messagesFrom(author: string, comments: Comment[], issueUrl: string): Message[] {
+  const dev = author.toLowerCase();
+  const out: Message[] = [];
+  for (const c of comments) {
+    const login = c.user?.login ?? "";
+    const body = c.body ?? "";
+    if (!body || body.includes(NOTE_MARK) || !c.created_at) continue;
+    const by = login === OWNER ? "us" : login.toLowerCase() === dev ? "developer" : null;
+    if (!by) continue;
+    const url = c.html_url ?? issueUrl;
+    const text = responseText(body.replace(/<!--[\s\S]*?-->/g, ""), url);
+    if (!text) continue;
+    out.push({ by, from: login, date: c.created_at.slice(0, 10), url, text });
+  }
+  return out;
+}
+
+/**
+ * The plugin file with the conversation on the response from `url`: our latest marked reply sets
+ * the status (as `setReply`), and `messages` is replaced by what the issue says now. The
+ * developer's first message is left as it is. Null when nothing changes or the response isn't
+ * published.
+ */
+export function setThread(
+  yamlText: string,
+  url: string,
+  reply: Reply | null,
+  messages: Message[],
+): string | null {
+  const withReply = reply ? setReply(yamlText, url, reply) : null;
+  const doc = parseDocument(withReply ?? yamlText);
+  const list = doc.get("responses");
+  const item = isSeq(list)
+    ? (list as YAMLSeq).items.find((i) => isMap(i) && i.get("url") === url)
+    : undefined;
+  if (!item || !isMap(item)) return null;
+  const old = item.get("messages");
+  const before = JSON.stringify(isSeq(old) ? old.toJSON() : []);
+  if (before === JSON.stringify(messages)) return withReply;
+  if (messages.length) {
+    const quoted = (v: string) => Object.assign(new Scalar(v), { type: Scalar.QUOTE_DOUBLE });
+    const block = (v: string) => Object.assign(new Scalar(v), { type: Scalar.BLOCK_LITERAL });
+    item.set(
+      "messages",
+      doc.createNode(messages.map((m) => ({ ...m, date: quoted(m.date), text: block(m.text) }))),
+    );
+  } else item.delete("messages");
+  const out = doc.toString({ lineWidth: 0 });
+  PluginCurated.parse(parseDocument(out).toJS());
+  return out;
+}
+
+/** Each published response's issue and the plugin it's on, from data/plugins/<slug>.yaml. */
+async function publishedResponses(): Promise<Map<string, string>> {
+  const dir = join(paths.root, "data", "plugins");
+  const out = new Map<string, string>();
+  for (const name of await readdir(dir)) {
+    if (!name.endsWith(".yaml")) continue;
+    const text = await readFile(join(dir, name), "utf8");
+    if (!/^responses:/m.test(text)) continue;
+    for (const r of PluginCurated.parse(parseDocument(text).toJS()).responses)
+      out.set(r.url, name.slice(0, -".yaml".length));
+  }
+  return out;
+}
+
+/**
+ * Puts the conversations on the plugins' pages: every card-response issue updated in the last
+ * `days` days, open or closed (we close right after replying), whose response is published. Our
+ * latest marked reply sets the status; the developer's follow-ups and all our replies are the
+ * conversation.
+ */
+export async function recordConversations(
   get: Get,
-): Promise<{ issue: number; slug: string; status: string }[]> {
-  const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
-  const res = await get(`/repos/${SITE_REPO}/issues?state=all&since=${since}&per_page=100`);
-  if (res.status !== 200 || !Array.isArray(res.data)) throw new Error(`issues: HTTP ${res.status}`);
-  const slugs = JSON.parse(
-    await readFile(join(paths.root, "data", "slugs.json"), "utf8"),
-  ) as Record<string, string>;
-  const out: { issue: number; slug: string; status: string }[] = [];
-  for (const issue of res.data as Issue[]) {
+  days = 30,
+): Promise<{ issue: number; slug: string; status: string; messages: number }[]> {
+  const since = new Date(Date.now() - days * 86_400_000).toISOString();
+  const issues: Issue[] = [];
+  for (let page = 1; ; page++) {
+    const res = await get(
+      `/repos/${SITE_REPO}/issues?state=all&since=${since}&per_page=100&page=${page}`,
+    );
+    if (res.status !== 200 || !Array.isArray(res.data))
+      throw new Error(`issues: HTTP ${res.status}`);
+    issues.push(...(res.data as Issue[]));
+    if (res.data.length < 100) break;
+  }
+  const published = await publishedResponses();
+  const out: { issue: number; slug: string; status: string; messages: number }[] = [];
+  for (const issue of issues) {
     if (issue.pull_request || !isCardResponse(issue)) continue;
-    const reply = replyFrom(await commentsOf(get, issue.number), `#${issue.number}`);
-    if (!reply) continue;
-    const slug = slugFor(parseForm(issue.body ?? "").plugin, slugs);
+    const slug = published.get(issue.html_url);
     if (!slug) continue;
     const file = join(paths.root, "data", "plugins", `${slug}.yaml`);
-    let text: string;
-    try {
-      text = await readFile(file, "utf8");
-    } catch {
-      continue;
-    }
-    const next = setReply(text, issue.html_url, reply);
+    const text = await readFile(file, "utf8");
+    const comments = await commentsOf(get, issue.number);
+    const reply = replyFrom(comments, `#${issue.number}`);
+    const messages = messagesFrom(issue.user.login, comments, issue.html_url);
+    const next = setThread(text, issue.html_url, reply, messages);
     if (!next) continue;
     await writeFile(file, next);
-    await patchProfile(slug, PluginCurated.parse(parseDocument(next).toJS()).responses);
-    out.push({ issue: issue.number, slug, status: reply.status });
+    const responses = PluginCurated.parse(parseDocument(next).toJS()).responses;
+    await patchProfile(slug, responses);
+    const r = responses.find((x) => x.url === issue.html_url);
+    out.push({ issue: issue.number, slug, status: r?.status ?? "", messages: messages.length });
   }
   return out;
 }

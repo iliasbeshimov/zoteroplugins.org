@@ -21,6 +21,19 @@ export const StarterPackId = z
   .describe("Key into data/starter-packs.yaml");
 
 /**
+ * One message in the conversation after a developer's response: their follow-up on the issue, or
+ * our reply. Taken from the issue's comments as they read now (an edit or a deletion shows on the
+ * next run).
+ */
+export const ResponseMessage = z.object({
+  by: z.enum(["developer", "us"]),
+  from: z.string().min(1).describe("GitHub login of who wrote it"),
+  date: IsoDate,
+  url: z.url().describe("The comment on GitHub"),
+  text: z.string().min(1).max(10000).describe("As written (long ones fold on the page)"),
+});
+
+/**
  * A developer's response to their plugin's card, shown on the page next to the card with our
  * reply. It comes from a public issue ("Respond to a plugin's card"), and only from someone who
  * maintains the plugin's repository. A response never edits the card: a card changes only when
@@ -49,8 +62,20 @@ export const DeveloperResponse = z.object({
     .describe(
       "open: we're checking; corrected: the analyzer or rules changed and the card with them; fixed: the developer changed the plugin and the card now describes the release with the fix; finding-stands: we kept the finding (see reply); noted: context, not a dispute",
     ),
-  reply: z.string().max(2000).optional().describe("What we checked and what changed, if anything"),
+  reply: z
+    .string()
+    .max(2000)
+    .optional()
+    .describe(
+      "What we checked and what changed, if anything: our reply that set the status. When `messages` is present, the page shows the conversation instead",
+    ),
   repliedAt: IsoDate.optional(),
+  messages: z
+    .array(ResponseMessage)
+    .optional()
+    .describe(
+      "The conversation after the developer's first message, in order: their follow-ups on the issue and every reply we posted there",
+    ),
 });
 
 /**

@@ -276,18 +276,20 @@ export function buildProgram(): Command {
       "publish developers' responses to their cards from open card-response issues, and ones their author closed before a run reached them (or one issue), marked \"We're checking\", when they maintain the plugin",
     )
     .option("--no-note", "write the files only; don't comment on or label the issues")
-    .action(async (issue: string | undefined, opts: { note: boolean }) => {
-      const { intakeIssue, intakeOpen, recordReplies, restClient } = await import(
+    .option("--days <n>", "conversations: read issues updated in the last n days", "30")
+    .action(async (issue: string | undefined, opts: { note: boolean; days: string }) => {
+      const { intakeIssue, intakeOpen, recordConversations, restClient } = await import(
         "./responses/intake.ts"
       );
       const client = restClient(process.env.GITHUB_TOKEN);
       const gh = opts.note ? client : { get: client.get };
       const results = issue ? [await intakeIssue(Number(issue), gh)] : await intakeOpen(gh);
-      // Our replies, from the owner's comments that carry the reply mark.
-      const replies = await recordReplies(client.get);
-      console.log(JSON.stringify({ responses: results, replies }, null, 1));
+      // The conversations: the developer's follow-ups and our replies (the latest one carrying
+      // the reply mark sets the status).
+      const conversations = await recordConversations(client.get, Number(opts.days));
+      console.log(JSON.stringify({ responses: results, conversations }, null, 1));
       // The workflow commits and deploys only when a page changes.
-      const changed = results.some((r) => r.changed) || replies.length > 0;
+      const changed = results.some((r) => r.changed) || conversations.length > 0;
       if (process.env.GITHUB_OUTPUT)
         await appendFile(process.env.GITHUB_OUTPUT, `changed=${changed}\n`);
     });

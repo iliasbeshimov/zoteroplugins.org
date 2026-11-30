@@ -1,0 +1,386 @@
+---
+import type { Plugin } from "../lib/atlas.ts";
+import { foldMessage } from "../lib/response-text.ts";
+
+/**
+ * A developer's response and what followed it on the issue, as one card: the outcome first (fixed
+ * wording for each status), then every message in order, signed and dated, each folded after about
+ * 60 words by the same rule. More than four messages: the first, then the last two, with the rest
+ * one click away.
+ */
+interface Props {
+  r: Plugin["responses"][number];
+}
+const { r } = Astro.props;
+
+const RESPONSE_STATUS: Record<string, string> = {
+  open: "We're checking",
+  corrected: "We corrected our checks",
+  fixed: "Fixed by the developer",
+  "finding-stands": "Our finding stands",
+  noted: "Noted",
+};
+const OUTCOME: Record<string, string> = {
+  open: "We're checking the developer's points against the release file.",
+  corrected: "We changed our check, and the card changed with it.",
+  fixed: "The developer changed the plugin. The card describes the fixed release.",
+  "finding-stands": "We checked again and kept the finding.",
+  noted: "The developer added context. Our findings are unchanged.",
+};
+const ABOUT: Record<string, string> = {
+  "source-transparency": "source transparency",
+  "data-sharing": "data sharing",
+  capabilities: "capabilities",
+  compatibility: "compatibility",
+  updates: "updates",
+  other: "the listing",
+};
+
+type Msg = Plugin["responses"][number]["messages"][number];
+const thread: Msg[] = [
+  { by: "developer", who: r.who, date: r.date, url: r.url, text: r.text },
+  ...(r.messages.length
+    ? r.messages
+    : r.reply
+      ? [{ by: "us" as const, who: "", date: r.repliedAt ?? "", url: r.url, text: r.reply }]
+      : []),
+];
+const n = thread.length;
+const folds = n > 4;
+const middle = (i: number) => folds && i > 0 && i < n - 2;
+// "27 Nov – 29 Nov 2026" from the page's "27 Nov 2026" dates.
+const dates = thread.map((m) => m.date).filter((d) => d && d !== "unknown date");
+const first = dates[0] ?? "";
+const last = dates.at(-1) ?? "";
+const span =
+  first === last
+    ? first
+    : first.slice(-4) === last.slice(-4)
+      ? `${first.slice(0, -5)} – ${last}`
+      : `${first} – ${last}`;
+const parts = thread.map((m) => ({ ...m, ...foldMessage(m.text) }));
+---
+
+<div class="thread" id={r.id}>
+  <div class="th">
+    <span class="rstatus mono-sm" data-status={r.status}>{RESPONSE_STATUS[r.status] ?? r.status}</span>
+    {OUTCOME[r.status] && <p class="outcome">{OUTCOME[r.status]}</p>}
+    <p class="tmeta mono-sm">
+      About {ABOUT[r.about] ?? r.about}{r.version && <> in v{r.version}</>} · {n === 1 ? "1 message" : `${n} messages`}{span && <> · {span}</>}
+    </p>
+  </div>
+  <ol class="msgs">
+    {
+      parts.map((m, i) => (
+        <>
+          {folds && i === 1 && (
+            <li class="gap">
+              <details>
+                <summary>Show {n - 3} more messages</summary>
+              </details>
+            </li>
+          )}
+          <li class:list={["msg", m.by === "us" ? "m-us" : "m-dev", { mid: middle(i) }]}>
+            <div class="mh">
+              {m.by === "us" ? (
+                <span class="av av-us" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="5.4 9.5 84 84">
+                    <g fill="currentColor">
+                      <rect x="10" y="25" width="14" height="57" rx="3" />
+                      <rect x="30" y="16" width="14" height="66" rx="3" />
+                      <rect x="50" y="28" width="12" height="54" rx="3" />
+                      <rect x="8" y="82" width="79" height="5" rx="2.5" />
+                      <rect x="73.8" y="20" width="13" height="62" rx="3" transform="rotate(-12 86.8 82)" />
+                    </g>
+                  </svg>
+                </span>
+              ) : (
+                <span class="av av-dev" aria-hidden="true">{m.who.slice(0, 1).toUpperCase()}</span>
+              )}
+              <span class="who">
+                <b>{m.by === "us" ? "zoteroplugins.org" : m.who}</b>
+                {m.by === "developer" && <span class="role mono-sm">developer</span>}
+              </span>
+              {m.date && (
+                <a class="when mono-sm" href={m.url}>
+                  {m.date}
+                </a>
+              )}
+            </div>
+            <div class="mb">
+              <Fragment set:html={m.shown.join("")} />
+              {m.more.length > 0 && (
+                <details class="more">
+                  <summary>
+                    Read more <span class="n">({m.moreWords} words)</span>
+                  </summary>
+                  <Fragment set:html={m.more.join("")} />
+                </details>
+              )}
+            </div>
+          </li>
+        </>
+      ))
+    }
+  </ol>
+  <div class="tf">
+    <a href={r.url} class="small">The conversation on GitHub ↗</a>
+  </div>
+</div>
+
+<style>
+  .thread {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    overflow: hidden;
+    scroll-margin-top: 80px;
+  }
+  .thread + :global(.thread) {
+    margin-top: 16px;
+  }
+  .th {
+    padding: 16px 20px 14px;
+    border-bottom: 1px solid var(--line);
+    display: grid;
+    gap: 6px;
+  }
+  .rstatus {
+    justify-self: start;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    color: var(--ink-2);
+  }
+  .rstatus[data-status="fixed"],
+  .rstatus[data-status="corrected"] {
+    border-color: var(--few-line);
+    background: var(--few-bg);
+    color: var(--few-fg);
+  }
+  .rstatus[data-status="finding-stands"] {
+    border-color: var(--rev-line);
+    background: var(--rev-bg);
+    color: var(--rev-fg);
+  }
+  .outcome {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--ink);
+  }
+  .tmeta {
+    margin: 0;
+    color: var(--ink-3);
+  }
+  .msgs {
+    list-style: none;
+    margin: 0;
+    padding: 6px 0;
+  }
+  /* Messages hang off a thread line, each with its writer's mark. */
+  .msg {
+    position: relative;
+    padding: 12px 20px 12px 60px;
+  }
+  .msg::before,
+  .gap::before {
+    content: "";
+    position: absolute;
+    left: 33px;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    border-left: 1px solid var(--line);
+  }
+  .gap::before {
+    border-left-style: dashed;
+    border-color: var(--line-strong);
+  }
+  .msgs > li:first-child::before {
+    top: 24px;
+  }
+  .msgs > li:last-child::before {
+    bottom: calc(100% - 24px);
+  }
+  .mh {
+    display: flex;
+    align-items: baseline;
+    gap: 4px 8px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+  }
+  .av {
+    position: absolute;
+    left: 20px;
+    top: 10px;
+    width: 27px;
+    height: 27px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font: 600 13px/1 var(--font-sans);
+    z-index: 1;
+  }
+  .av-dev {
+    background: var(--surface-2);
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+  }
+  .av-us {
+    background: var(--accent);
+    color: #fff;
+  }
+  .who {
+    display: inline-flex;
+    gap: 8px;
+    align-items: baseline;
+    font-size: 15px;
+    color: var(--ink);
+  }
+  .role,
+  .when {
+    color: var(--ink-3);
+  }
+  .when {
+    text-decoration: none;
+  }
+  .when:hover {
+    text-decoration: underline;
+  }
+  .mb {
+    font-size: 15.5px;
+    line-height: 1.55;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  .m-us .mb {
+    background: var(--surface-2);
+    border-radius: 10px;
+    padding: 10px 14px;
+  }
+  .mb :global(:is(p, ul, ol, pre, blockquote)) {
+    margin: 0 0 0.55em;
+  }
+  .mb > :global(:last-child),
+  .mb details > :global(:last-child) {
+    margin-bottom: 0;
+  }
+  .mb :global(:is(ul, ol)) {
+    padding-left: 1.3em;
+  }
+  .mb :global(ul) {
+    list-style: disc;
+  }
+  .mb :global(ol) {
+    list-style: decimal;
+  }
+  .mb :global(li + li) {
+    margin-top: 0.3em;
+  }
+  .mb :global(pre) {
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    font-size: 13px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .mb :global(code) {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+  }
+  .mb :global(blockquote) {
+    padding: 2px 0 2px 12px;
+    border-left: 3px solid var(--line-strong);
+    color: var(--ink-2);
+  }
+  .mb :global(blockquote p) {
+    margin: 0 0 0.4em;
+  }
+  .mb :global(blockquote p:last-child) {
+    margin-bottom: 0;
+  }
+  .mb :global(.rh) {
+    margin-top: 0.9em;
+  }
+  .mb :global(.rh:first-child) {
+    margin-top: 0;
+  }
+  .more summary {
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent);
+    list-style: none;
+  }
+  .more summary::-webkit-details-marker {
+    display: none;
+  }
+  .more .n {
+    font-weight: 500;
+    color: var(--ink-3);
+  }
+  .more[open] summary {
+    margin-bottom: 0.55em;
+  }
+  /* A long conversation: the middle waits behind "Show N more messages" (where :has works). */
+  .gap {
+    position: relative;
+    padding: 4px 20px 4px 60px;
+  }
+  .gap summary {
+    display: inline-block;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent);
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--bg);
+    list-style: none;
+  }
+  .gap summary::-webkit-details-marker {
+    display: none;
+  }
+  .msgs:has(.gap details:not([open])) .mid {
+    display: none;
+  }
+  .msgs:has(.gap details[open]) .gap {
+    display: none;
+  }
+  .tf {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--line);
+  }
+  @media (max-width: 520px) {
+    .th {
+      padding: 14px 16px 12px;
+    }
+    .msg {
+      padding: 12px 16px 12px 50px;
+    }
+    .msg::before,
+    .gap::before {
+      left: 28px;
+    }
+    .av {
+      left: 15px;
+      width: 25px;
+      height: 25px;
+    }
+    .gap {
+      padding-left: 50px;
+    }
+    .tf {
+      padding: 12px 16px;
+    }
+  }
+</style>

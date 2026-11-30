@@ -56,6 +56,22 @@ const groups: { title: string; hint: string; tip: string; areas: Area[] }[] = [
 ];
 const k = p.gradeTone;
 const checked = testedText(p);
+// A developer's response sits under the finding it's about, pointing to the conversation.
+const AREA_OF: Record<string, string> = {
+  "source-transparency": "code",
+  updates: "code",
+  "data-sharing": "data",
+  capabilities: "caps",
+  compatibility: "compat",
+};
+const POINT: Record<string, string> = {
+  open: "We're checking it.",
+  corrected: "We corrected our check.",
+  fixed: "They changed the plugin; the card describes the fixed release.",
+  "finding-stands": "We checked again and kept the finding.",
+  noted: "We noted their context; the finding is unchanged.",
+};
+const responseFor = (key: string) => p.responses.findLast((r) => AREA_OF[r.about] === key);
 ---
 
 <div class="sc">
@@ -118,6 +134,7 @@ const checked = testedText(p);
         {g.areas.map((a) => {
           const lv = LV[a.level] ?? LV.info;
           const empty = !a.groups.length && !a.evidence.length;
+          const resp = responseFor(a.key);
           return (
             <details class="area" open={open.includes(a.key) || open.includes("all")}>
               <summary>
@@ -130,6 +147,7 @@ const checked = testedText(p);
                     <span class:list={{ hl: a.highlight }}>{a.value}</span>
                   </span>
                   {a.sub && <span class="sub">{a.sub}</span>}
+                  {resp && <span class="devsub">The developer responded</span>}
                 </span>
                 <span class="right">
                   {lv[1] && (
@@ -141,6 +159,14 @@ const checked = testedText(p);
                 </span>
               </summary>
               <div class="detail">
+                {resp && (
+                  <p class="devptr">
+                    <span>
+                      <b>The developer responded.</b> {POINT[resp.status] ?? ""}
+                    </span>
+                    <a href={`#${resp.id}`}>Read the conversation ↓</a>
+                  </p>
+                )}
                 {a.groups.map((gr) => (
                   <div class="grp">
                     {gr.name && <span class="gname">{gr.name}</span>}
@@ -169,7 +195,7 @@ const checked = testedText(p);
                     ))}
                   </>
                 )}
-                {empty && <span class="sub">No further detail for this area yet.</span>}
+                {empty && !resp && <span class="sub">No further detail for this area yet.</span>}
               </div>
             </details>
           );
@@ -502,5 +528,32 @@ const checked = testedText(p);
     .detail {
       padding-left: 18px;
     }
+  }
+  .devsub {
+    display: block;
+    margin-top: 2px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  details[open] .devsub {
+    display: none;
+  }
+  .devptr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    align-items: baseline;
+    margin: 0 0 12px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-2);
+    font-size: 14.5px;
+    line-height: 1.45;
+    color: var(--ink);
+  }
+  .devptr a {
+    font-weight: 600;
   }
 </style>

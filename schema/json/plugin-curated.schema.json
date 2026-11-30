@@ -1347,7 +1347,7 @@
             "description": "open: we're checking; corrected: the analyzer or rules changed and the card with them; fixed: the developer changed the plugin and the card now describes the release with the fix; finding-stands: we kept the finding (see reply); noted: context, not a dispute"
           },
           "reply": {
-            "description": "What we checked and what changed, if anything",
+            "description": "What we checked and what changed, if anything: our reply that set the status. When `messages` is present, the page shows the conversation instead",
             "type": "string",
             "maxLength": 2000
           },
@@ -1355,6 +1355,50 @@
             "type": "string",
             "format": "date",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "messages": {
+            "description": "The conversation after the developer's first message, in order: their follow-ups on the issue and every reply we posted there",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "by": {
+                  "type": "string",
+                  "enum": [
+                    "developer",
+                    "us"
+                  ]
+                },
+                "from": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "GitHub login of who wrote it"
+                },
+                "date": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri",
+                  "description": "The comment on GitHub"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 10000,
+                  "description": "As written (long ones fold on the page)"
+                }
+              },
+              "required": [
+                "by",
+                "from",
+                "date",
+                "url",
+                "text"
+              ]
+            }
           }
         },
         "required": [
