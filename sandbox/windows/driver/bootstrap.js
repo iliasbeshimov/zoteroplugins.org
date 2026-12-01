@@ -1,4 +1,4 @@
-/* global Zotero, Services, ChromeUtils, IOUtils, PathUtils */
+/* global Zotero, Services, ChromeUtils, IOUtils, PathUtils, Components */
 /*
  * Zotero Atlas's windows on a real Windows desktop (sandbox/windows/run.ps1). It opens each
  * window in turn, says where it is, and waits while the script photographs the screen, checks the
@@ -263,16 +263,47 @@ async function run() {
   });
   await check("move-import", im, "{ESC}", { expect: "the plan for each plugin" });
 
-  // The file picker Atlas uses to save and open lists: the module loads and a picker can be set
-  // up on the Atlas window (it isn't shown).
+  // The file picker Atlas uses to save and open lists: Atlas sets one up on the Atlas window the
+  // way Save the list and Open a list do (it isn't shown).
   const fpWin = A.openWindow("move");
   await waitFor(() => fpWin.document?.readyState === "complete", 20000);
+  await delay(1500);
+  const diag = { closed: fpWin.closed, href: fpWin.location?.href, bc: !!fpWin.browsingContext };
+  const tryIt = (name, fn) => {
+    try {
+      fn();
+      diag[name] = "ok";
+    } catch (e) {
+      diag[name] = String(e).slice(0, 160);
+    }
+  };
+  const raw = () =>
+    Components.classes["@mozilla.org/filepicker;1"].createInstance(
+      Components.interfaces.nsIFilePicker,
+    );
+  const ZFP = ChromeUtils.importESModule("chrome://zotero/content/modules/filePicker.mjs").FilePicker;
+  const main = Zotero.getMainWindow();
+  diag.mainBc = !!main.browsingContext;
+  diag.top = fpWin.browsingContext ? fpWin.browsingContext.top === fpWin.browsingContext : null;
+  diag.isChrome = fpWin.browsingContext?.isChrome;
+  diag.docShellBc = !!fpWin.docShell?.browsingContext;
+  diag.sameBc = fpWin.docShell?.browsingContext === fpWin.browsingContext;
+  tryIt("zfpAtlas", () => new ZFP().init(fpWin, "t", 0));
+  tryIt("zfpMain", () => new ZFP().init(main, "t", 0));
+  tryIt("rawBc", () => raw().init(fpWin.browsingContext, "t", 0));
+  tryIt("rawTopChromeBc", () => raw().init(fpWin.browsingContext.topChromeWindow.browsingContext, "t", 0));
+  tryIt("rawDocShellBc", () => raw().init(fpWin.docShell.browsingContext, "t", 0));
+  tryIt("rawWin", () => raw().init(fpWin, "t", 0));
+  tryIt("rawMainBc", () => raw().init(main.browsingContext, "t", 0));
+  results.push({ step: "move-filepicker-diag", ...diag });
   try {
-    const FP = ChromeUtils.importESModule(
-      "chrome://zotero/content/modules/filePicker.mjs",
-    ).FilePicker;
-    const fp = new FP();
-    fp.init(fpWin, "Open a list of plugins", fp.modeOpen);
+    // A release from before 1.6.2 sets up Zotero's picker on the window itself.
+    let fp;
+    if (A.move.picker) fp = A.move.picker(fpWin, "Open a list of plugins", "modeOpen");
+    else {
+      fp = new ZFP();
+      fp.init(fpWin, "Open a list of plugins", fp.modeOpen);
+    }
     fp.appendFilter("JSON", "*.json");
     results.push({
       step: "move-filepicker",
@@ -299,6 +330,25 @@ async function run() {
       settings: { [ADDON]: { [PREF]: 15 } },
     }),
   );
+  // Whether the catalogue has a file of it for this Zotero: if not, the plan must say so and
+  // install nothing.
+  let catalogWorks = null;
+  try {
+    const data = await A.catalog(false);
+    const entry = (data?.plugins || []).find((p) => p.id === ADDON);
+    const files = entry
+      ? [entry.file, ...(entry.builds || []), ...(entry.previous || []).map((p) => p.file)]
+      : [];
+    const zv = Zotero.version;
+    catalogWorks = files.some(
+      (b) =>
+        b?.supports?.length > 0 &&
+        (!b.min || Services.vc.compare(zv, b.min) >= 0) &&
+        (!b.max || Services.vc.compare(zv, b.max) <= 0),
+    );
+  } catch (e) {
+    errors.push(`catalogue: ${e}`);
+  }
   const rw = A.openWindow("move");
   await waitFor(() => rw.zoteroAtlasMove, 20000);
   await rw.zoteroAtlasMove.importFrom(real);
@@ -328,6 +378,7 @@ async function run() {
   }
   results.push({
     step: "move-install",
+    catalogWorks,
     planned,
     button: go?.textContent || null,
     row: rdoc.querySelector("#move-plan .prow .ptext")?.textContent || null,
