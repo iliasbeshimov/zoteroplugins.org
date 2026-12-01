@@ -1,4 +1,4 @@
-/* global Zotero, Services, ChromeUtils, IOUtils, PathUtils, Components */
+/* global Zotero, Services, ChromeUtils, IOUtils, PathUtils */
 /*
  * Zotero Atlas's windows on a real Windows desktop (sandbox/windows/run.ps1). It opens each
  * window in turn, says where it is, and waits while the script photographs the screen, checks the
@@ -264,38 +264,14 @@ async function run() {
   await check("move-import", im, "{ESC}", { expect: "the plan for each plugin" });
 
   // The file picker Atlas uses to save and open lists: Atlas sets one up on the Atlas window the
-  // way Save the list and Open a list do (it isn't shown).
+  // way Save the list and Open a list do (it isn't shown), as soon as the window has loaded. Then,
+  // for comparison, `direct`: Zotero's picker set up on the window itself, as before 1.6.2.
   const fpWin = A.openWindow("move");
   await waitFor(() => fpWin.document?.readyState === "complete", 20000);
-  await delay(1500);
-  const diag = { closed: fpWin.closed, href: fpWin.location?.href, bc: !!fpWin.browsingContext };
-  const tryIt = (name, fn) => {
-    try {
-      fn();
-      diag[name] = "ok";
-    } catch (e) {
-      diag[name] = String(e).slice(0, 160);
-    }
-  };
-  const raw = () =>
-    Components.classes["@mozilla.org/filepicker;1"].createInstance(
-      Components.interfaces.nsIFilePicker,
-    );
-  const ZFP = ChromeUtils.importESModule("chrome://zotero/content/modules/filePicker.mjs").FilePicker;
-  const main = Zotero.getMainWindow();
-  diag.mainBc = !!main.browsingContext;
-  diag.top = fpWin.browsingContext ? fpWin.browsingContext.top === fpWin.browsingContext : null;
-  diag.isChrome = fpWin.browsingContext?.isChrome;
-  diag.docShellBc = !!fpWin.docShell?.browsingContext;
-  diag.sameBc = fpWin.docShell?.browsingContext === fpWin.browsingContext;
-  tryIt("zfpAtlas", () => new ZFP().init(fpWin, "t", 0));
-  tryIt("zfpMain", () => new ZFP().init(main, "t", 0));
-  tryIt("rawBc", () => raw().init(fpWin.browsingContext, "t", 0));
-  tryIt("rawTopChromeBc", () => raw().init(fpWin.browsingContext.topChromeWindow.browsingContext, "t", 0));
-  tryIt("rawDocShellBc", () => raw().init(fpWin.docShell.browsingContext, "t", 0));
-  tryIt("rawWin", () => raw().init(fpWin, "t", 0));
-  tryIt("rawMainBc", () => raw().init(main.browsingContext, "t", 0));
-  results.push({ step: "move-filepicker-diag", ...diag });
+  const ZFP = ChromeUtils.importESModule(
+    "chrome://zotero/content/modules/filePicker.mjs",
+  ).FilePicker;
+  let picked;
   try {
     // A release from before 1.6.2 sets up Zotero's picker on the window itself.
     let fp;
@@ -305,13 +281,18 @@ async function run() {
       fp.init(fpWin, "Open a list of plugins", fp.modeOpen);
     }
     fp.appendFilter("JSON", "*.json");
-    results.push({
-      step: "move-filepicker",
-      ok: typeof fp.show === "function" && fp.returnOK !== undefined,
-    });
+    picked = { ok: typeof fp.show === "function" && fp.returnOK !== undefined };
   } catch (e) {
-    results.push({ step: "move-filepicker", ok: false, error: String(e) });
+    picked = { ok: false, error: String(e) };
   }
+  let direct = "ok";
+  try {
+    const z = new ZFP();
+    z.init(fpWin, "Open a list of plugins", z.modeOpen);
+  } catch (e) {
+    direct = String(e).slice(0, 200);
+  }
+  results.push({ step: "move-filepicker", ...picked, direct });
   fpWin.close();
   await delay(800);
 
