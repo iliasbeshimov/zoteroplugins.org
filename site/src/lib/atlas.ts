@@ -190,6 +190,12 @@ export interface Plugin {
   worksWith: string[];
   /** The same as a short range, e.g. "8–10, 11 beta". */
   worksRange: string;
+  /**
+   * The Zotero major its newest release declares as its maximum, as Zotero applies it (the file's
+   * strict_max_version, or its update file's higher one): "any" for a wildcard with no major
+   * ("*"), null when there's none we could read.
+   */
+  declaredMax: number | "any" | null;
   oneLiner: string;
   /** One line of at most 45 characters for lists (data/census/taglines.json), or null without one. */
   tagline: string | null;
@@ -310,6 +316,14 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
  * https://www.zotero.org/support/dev/zotero_11_for_developers#updating_plugin_compatibility
  */
 const TESTING_OPEN: ReadonlySet<number> = new Set<number>([]);
+/** The major of a declared maximum version: 11 for "11.*", "any" for "*", null when unreadable. */
+export function declaredMajor(max: string | null | undefined): number | "any" | null {
+  const v = max?.trim();
+  if (!v) return null;
+  if (v.startsWith("*")) return "any";
+  const n = Number.parseInt(v, 10);
+  return Number.isFinite(n) ? n : null;
+}
 /** Whether Zotero has opened compatibility testing for this major (see TESTING_OPEN). */
 export const testingOpen = (major: number) => TESTING_OPEN.has(major);
 
@@ -1024,6 +1038,7 @@ function build(
     lastActivity: fmtDate(m.lastActivityAt),
     worksWith: okList,
     worksRange: rangeOf(okList),
+    declaredMax: declaredMajor(p.compatibility.maxVersion),
     oneLiner,
     tagline,
     line: tagline ?? oneLiner,

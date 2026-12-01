@@ -1,0 +1,143 @@
+---
+import CompactCard from "../components/CompactCard.astro";
+import Guide from "../layouts/Guide.astro";
+import { CURRENT_ZOTERO_MAJOR, fmtDate, type Plugin, shownPlugins } from "../lib/atlas.ts";
+import { collectionPage, modifiedAt, num } from "../lib/guides.ts";
+import { atlasLink } from "../lib/links.ts";
+
+/**
+ * What the plugins that work in the current Zotero declare about the next major, read from the
+ * newest release as Zotero applies it (the file's maximum, or its update file's higher one).
+ */
+const path = "/zotero-11";
+const NEXT = 11;
+const cur = CURRENT_ZOTERO_MAJOR();
+const h1 = `Zotero ${NEXT} and your plugins`;
+const devGuide = `https://www.zotero.org/support/dev/zotero_${NEXT}_for_developers`;
+const works = shownPlugins()
+  .filter((p) => p.currentOk)
+  .sort((a, b) => (b.inUse ?? 0) - (a.inUse ?? 0) || b.downloadsN - a.downloadsN);
+const d = (p: Plugin) => p.declaredMax;
+const SHOWN = 30;
+const groups = [
+  {
+    id: "ready",
+    title: `Says it supports Zotero ${NEXT}`,
+    text: `Its developer has marked it for Zotero ${NEXT}.`,
+    filter: String(NEXT),
+    plugins: works.filter((p) => d(p) === NEXT),
+  },
+  {
+    id: "stops",
+    title: `Says Zotero ${NEXT - 1} at most`,
+    text: `When Zotero ${NEXT} is released, it turns these off until their developer releases an update or changes the update file. Nothing to do now; keep Zotero ${NEXT - 1} until the ones you need are ready.`,
+    filter: `upto-${NEXT - 1}`,
+    plugins: works.filter((p) => typeof d(p) === "number" && (d(p) as number) <= NEXT - 1),
+  },
+  {
+    id: "open",
+    title: `Claims any version, or one after ${NEXT}`,
+    text: null,
+    filter: "open",
+    plugins: works.filter((p) => d(p) === "any" || (typeof d(p) === "number" && (d(p) as number) > NEXT)),
+  },
+];
+const unread = works.filter((p) => d(p) === null).length;
+const browse = (f: string) => `/browse?zotero=${cur}&declares=${f}&sort=used`;
+const asOf = fmtDate(modifiedAt(path));
+
+const description = `Zotero ${NEXT} is in beta. Of the ${num(works.length)} plugins that work in Zotero ${cur}, ${num(groups[0].plugins.length)} say they support Zotero ${NEXT} and ${num(groups[1].plugins.length)} stop at Zotero ${cur}. See what the ones you rely on say.`;
+const graph = collectionPage({ path, name: h1, description, plugins: groups[0].plugins });
+---
+
+<Guide title={`Zotero ${NEXT} plugins: which say they're ready · Zotero Plugins Atlas`} description={description} h1={h1} crumb={`Zotero ${NEXT}`} graph={graph}>
+  <Fragment slot="lead">
+    <p>
+      Zotero {NEXT} is in beta, and Zotero has asked plugin developers to test their plugins with it (<a href={devGuide}>Zotero {NEXT} for developers</a>). Each plugin says in its file which Zotero versions it supports. Here is what the {num(works.length)} plugins that work in Zotero {cur} say today.
+    </p>
+    <p>
+      A plugin that says it supports Zotero {NEXT} has its developer's word for it, not a test. Before you update Zotero, look for the plugins you rely on below.
+    </p>
+  </Fragment>
+
+  {
+    groups.map((g) => (
+      <section id={g.id}>
+        <div class="rule-head">
+          <h2>
+            {g.title} <span class="n">{num(g.plugins.length)}</span>
+          </h2>
+          {g.plugins.length > 0 && <a href={browse(g.filter)}>All {num(g.plugins.length)}</a>}
+        </div>
+        {g.text ? (
+          <p class="note">{g.text}</p>
+        ) : (
+          <p class="note">
+            Zotero says: “In the near future, a plugin that declares compatibility with an untested version, or with no maximum version, will be disabled.” (<a href={`${devGuide}#updating_plugin_compatibility`}>Zotero {NEXT} for developers</a>)
+          </p>
+        )}
+        <ol class="cards">
+          {g.plugins.slice(0, SHOWN).map((p) => (
+            <li>
+              <CompactCard p={p} />
+            </li>
+          ))}
+        </ol>
+        {g.plugins.length > SHOWN && (
+          <a href={browse(g.filter)} class="btn more">
+            See all {num(g.plugins.length)}
+          </a>
+        )}
+      </section>
+    ))
+  }
+
+  <section class="end">
+    <p>
+      Zotero Atlas, our plugin for Zotero, shows the grade of each plugin you have and holds updates we haven't checked yet. <a href={atlasLink("zotero-11")}>See Zotero Atlas</a>.
+    </p>
+    <p class="small">
+      Numbers as of {asOf}; the page updates with every catalogue run. {num(unread)} plugins have no file we could read and are left out.
+    </p>
+  </section>
+</Guide>
+
+<style>
+  .rule-head h2 {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .rule-head .n {
+    font: 600 16px var(--font-mono);
+    color: var(--ink-2);
+  }
+  section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .note {
+    margin: 0;
+    color: var(--ink-2);
+    max-width: 72ch;
+  }
+  .cards {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .more {
+    align-self: flex-start;
+  }
+  .end p {
+    margin: 0;
+    max-width: 72ch;
+  }
+  .end .small {
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+</style>

@@ -25,6 +25,7 @@ const GUIDE_PATHS = [
   "/librarians/check",
   "/security-teams",
   "/works-with-zotero",
+  "/zotero-11",
   "/review-sheets",
   "/ai-without-api-key",
   "/how",

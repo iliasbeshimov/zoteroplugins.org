@@ -95,6 +95,9 @@ const versions: [string, string][] = [
       }
     </div>
   </div>
+  <p class="dashed-note declares" data-declares hidden>
+    Showing plugins whose file says <strong data-declares-what></strong>. <a href="/zotero-11" data-declares-more>What this means</a> · <button type="button" class="linkish" data-declares-clear>Show all</button>
+  </p>
   <div class="rule-head counthead">
     <span class="count" aria-live="polite"><span data-count>{plugins.length}</span> plugins</span>
     <label class="field">
@@ -116,6 +119,7 @@ const versions: [string, string][] = [
           data-name={p.name}
           data-grade={p.grade}
           data-works={`|${p.worksWith.join("|")}|`}
+          data-dmax={p.declaredMax ?? ""}
           data-key={p.keyNeed}
           data-local={p.localModel ? "1" : "0"}
           data-noen={p.docsOnly ? "1" : "0"}
@@ -185,6 +189,27 @@ const versions: [string, string][] = [
       byMatch = !!qInput.value.trim();
     }
     if (jobSel) jobSel.value = params.get("job") ?? "";
+    // ?declares=: what a plugin's file declares as its maximum Zotero (linked from /zotero-11):
+    // a major ("11"), "upto-10" (that major or lower), or "open" (no major, or one after the next).
+    const declNote = root.querySelector<HTMLElement>("[data-declares]")!;
+    const DECLARES: Record<string, [string, (d: string) => boolean]> = {
+      "11": ["it supports Zotero 11", (d) => d === "11"],
+      "upto-10": ["Zotero 10 at most", (d) => d !== "" && d !== "any" && Number(d) <= 10],
+      open: ["any version, or one after 11", (d) => d === "any" || Number(d) > 11],
+    };
+    let declares = DECLARES[params.get("declares") ?? ""] ? params.get("declares")! : "";
+    const showDeclares = () => {
+      declNote.hidden = !declares;
+      if (declares) declNote.querySelector("[data-declares-what]")!.textContent = DECLARES[declares][0];
+    };
+    showDeclares();
+    declNote.querySelector("[data-declares-clear]")!.addEventListener("click", () => {
+      declares = "";
+      showDeclares();
+      limit = PAGE;
+      render();
+      syncUrl();
+    });
     for (const g of (params.get("grade") ?? "").split(",").filter(Boolean)) {
       grades.add(g);
       root.querySelector(`[data-grade-btn="${CSS.escape(g)}"]`)?.setAttribute("aria-pressed", "true");
@@ -227,6 +252,7 @@ const versions: [string, string][] = [
       for (const c of cells) {
         const d = c.dataset;
         if (zv && !(d.works ?? "").includes(`|${zv}|`)) continue;
+        if (declares && !DECLARES[declares][1](d.dmax ?? "")) continue;
         if (on.has("nokey") && d.key !== "none" && d.key !== "optional") continue;
         if (on.has("local") && d.local !== "1") continue;
         if (on.has("hidenoen") && d.noen === "1") continue;
@@ -270,6 +296,8 @@ const versions: [string, string][] = [
       const u = new URL(location.href);
       if (zSel.value) u.searchParams.set("zotero", zSel.value);
       else u.searchParams.delete("zotero");
+      if (declares) u.searchParams.set("declares", declares);
+      else u.searchParams.delete("declares");
       if (baseSort !== "downloads") u.searchParams.set("sort", baseSort);
       else u.searchParams.delete("sort");
       if (!qInput) {
@@ -381,6 +409,19 @@ const versions: [string, string][] = [
 </script>
 
 <style>
+  .declares {
+    margin: 0;
+  }
+  .declares .linkish {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
   .plist {
     container: plist / inline-size;
     display: flex;

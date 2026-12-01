@@ -16,6 +16,7 @@ export const GUIDES = [
   { path: "/security-teams", name: "For IT and security teams: a briefing" },
   { path: "/review-sheets", name: "Plugin review sheets for IT approval" },
   { path: "/works-with-zotero", name: "Plugins for the current Zotero" },
+  { path: "/zotero-11", name: "Zotero 11 and your plugins" },
   { path: "/ai-without-api-key", name: "AI plugins without an API key" },
   { path: "/how", name: "Asked on the Zotero forum" },
   { path: "/zotero-6-plugins", name: "Zotero 6 plugin replacements" },

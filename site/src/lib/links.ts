@@ -22,6 +22,13 @@ export const mailto = (subject: string) =>
  * utm_ parameters tell that site's analytics which spot here the visit came from.
  */
 export const atlasLink = (
-  medium: "band" | "install-sheet" | "install-guide" | "home-hero" | "home-section" | "plugin-page",
+  medium:
+    | "band"
+    | "install-sheet"
+    | "install-guide"
+    | "home-hero"
+    | "home-section"
+    | "plugin-page"
+    | "zotero-11",
 ) =>
   `https://zoteroatlas.com/?utm_source=zoteroplugins.org&utm_medium=${medium}&utm_campaign=atlas`;
