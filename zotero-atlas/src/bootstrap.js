@@ -926,6 +926,27 @@ function filePicker() {
   return ChromeUtils.importESModule("chrome://zotero/content/modules/filePicker.mjs").FilePicker;
 }
 
+/**
+ * A file picker set up on `win`, or on Zotero's main window if it can't be: Zotero 11 sets the
+ * picker up on a window's browsing context and fails on a window without one. `mode` is
+ * "modeSave" or "modeOpen".
+ */
+function pickerOn(win, title, mode) {
+  const FP = filePicker();
+  let error = null;
+  for (const w of new Set([win, Zotero.getMainWindow()])) {
+    if (!w || w.closed) continue;
+    const fp = new FP();
+    try {
+      fp.init(w, title, fp[mode]);
+      return fp;
+    } catch (e) {
+      error = e;
+    }
+  }
+  throw error || new Error("No window to open the file dialog from");
+}
+
 /** Moving your plugins to another computer: a file you save and open; nothing is sent. */
 const move = {
   /** The export file for what's installed now: { doc, plugins, settings, leftOut }. */
@@ -965,20 +986,18 @@ const move = {
   },
   /** Ask where to save; null if you cancel. */
   async pickSave(win) {
-    const FP = filePicker();
-    const fp = new FP();
-    fp.init(win, "Save the list of your plugins", fp.modeSave);
+    const fp = pickerOn(win, "Save the list of your plugins", "modeSave");
     fp.appendFilter("JSON", "*.json");
     fp.defaultString = exportName(Date.now());
     fp.defaultExtension = "json";
     const rv = await fp.show();
     return rv === fp.returnOK || rv === fp.returnReplace ? fp.file : null;
   },
+  /** The file picker Save the list and Open a list use, set up but not shown. */
+  picker: pickerOn,
   /** Ask which file to open; null if you cancel. */
   async pickOpen(win) {
-    const FP = filePicker();
-    const fp = new FP();
-    fp.init(win, "Open a list of plugins", fp.modeOpen);
+    const fp = pickerOn(win, "Open a list of plugins", "modeOpen");
     fp.appendFilter("JSON", "*.json");
     const rv = await fp.show();
     return rv === fp.returnOK ? fp.file : null;

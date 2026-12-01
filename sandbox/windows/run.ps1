@@ -294,7 +294,13 @@ if (-not $driverOut) {
   $fp = $by['move-filepicker']
   Check 'Move: the file picker loads' ([bool]($fp -and $fp.ok)) "$($fp | ConvertTo-Json -Compress)"
   $mr = $by['move-install']
-  Check 'Move: opening a list installs its checked plugin and sets its setting' ([bool]($mr -and $mr.installed -and $mr.pref -eq 15 -and $mr.row -like 'Installed *')) "$($mr | ConvertTo-Json -Compress)"
+  if ($mr -and $mr.catalogWorks -eq $false) {
+    # The catalogue has no file of the test plugin for this Zotero (a beta, say): the plan says so
+    # and nothing is installed.
+    Check "Move: an opened list says the plugin doesn't work with this Zotero, and installs nothing" ([bool]($mr.planned -eq "Doesn't work with this Zotero" -and -not $mr.button -and -not $mr.installed)) "$($mr | ConvertTo-Json -Compress)"
+  } else {
+    Check 'Move: opening a list installs its checked plugin and sets its setting' ([bool]($mr -and $mr.installed -and $mr.pref -eq 15 -and $mr.row -like 'Installed *')) "$($mr | ConvertTo-Json -Compress)"
+  }
   $re = $by['remove-escape']
   if ($re -and -not $re.missing) {
     Check 'Remove: Escape closes the remove sheet and keeps the window' ([bool](-not $re.closed -and -not $re.sheet)) "closed=$($re.closed) sheet=$($re.sheet)"

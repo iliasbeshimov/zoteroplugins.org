@@ -263,24 +263,36 @@ async function run() {
   });
   await check("move-import", im, "{ESC}", { expect: "the plan for each plugin" });
 
-  // The file picker Atlas uses to save and open lists: the module loads and a picker can be set
-  // up on the Atlas window (it isn't shown).
+  // The file picker Atlas uses to save and open lists: Atlas sets one up on the Atlas window the
+  // way Save the list and Open a list do (it isn't shown), as soon as the window has loaded. Then,
+  // for comparison, `direct`: Zotero's picker set up on the window itself, as before 1.6.2.
   const fpWin = A.openWindow("move");
   await waitFor(() => fpWin.document?.readyState === "complete", 20000);
+  const ZFP = ChromeUtils.importESModule(
+    "chrome://zotero/content/modules/filePicker.mjs",
+  ).FilePicker;
+  let picked;
   try {
-    const FP = ChromeUtils.importESModule(
-      "chrome://zotero/content/modules/filePicker.mjs",
-    ).FilePicker;
-    const fp = new FP();
-    fp.init(fpWin, "Open a list of plugins", fp.modeOpen);
+    // A release from before 1.6.2 sets up Zotero's picker on the window itself.
+    let fp;
+    if (A.move.picker) fp = A.move.picker(fpWin, "Open a list of plugins", "modeOpen");
+    else {
+      fp = new ZFP();
+      fp.init(fpWin, "Open a list of plugins", fp.modeOpen);
+    }
     fp.appendFilter("JSON", "*.json");
-    results.push({
-      step: "move-filepicker",
-      ok: typeof fp.show === "function" && fp.returnOK !== undefined,
-    });
+    picked = { ok: typeof fp.show === "function" && fp.returnOK !== undefined };
   } catch (e) {
-    results.push({ step: "move-filepicker", ok: false, error: String(e) });
+    picked = { ok: false, error: String(e) };
   }
+  let direct = "ok";
+  try {
+    const z = new ZFP();
+    z.init(fpWin, "Open a list of plugins", z.modeOpen);
+  } catch (e) {
+    direct = String(e).slice(0, 200);
+  }
+  results.push({ step: "move-filepicker", ...picked, direct });
   fpWin.close();
   await delay(800);
 
@@ -299,6 +311,25 @@ async function run() {
       settings: { [ADDON]: { [PREF]: 15 } },
     }),
   );
+  // Whether the catalogue has a file of it for this Zotero: if not, the plan must say so and
+  // install nothing.
+  let catalogWorks = null;
+  try {
+    const data = await A.catalog(false);
+    const entry = (data?.plugins || []).find((p) => p.id === ADDON);
+    const files = entry
+      ? [entry.file, ...(entry.builds || []), ...(entry.previous || []).map((p) => p.file)]
+      : [];
+    const zv = Zotero.version;
+    catalogWorks = files.some(
+      (b) =>
+        b?.supports?.length > 0 &&
+        (!b.min || Services.vc.compare(zv, b.min) >= 0) &&
+        (!b.max || Services.vc.compare(zv, b.max) <= 0),
+    );
+  } catch (e) {
+    errors.push(`catalogue: ${e}`);
+  }
   const rw = A.openWindow("move");
   await waitFor(() => rw.zoteroAtlasMove, 20000);
   await rw.zoteroAtlasMove.importFrom(real);
@@ -328,6 +359,7 @@ async function run() {
   }
   results.push({
     step: "move-install",
+    catalogWorks,
     planned,
     button: go?.textContent || null,
     row: rdoc.querySelector("#move-plan .prow .ptext")?.textContent || null,
