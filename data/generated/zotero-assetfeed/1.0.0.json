@@ -1,0 +1,351 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-assetfeed",
+ "repo": "assetfeed/zotero-assetfeed",
+ "version": "1.0.0",
+ "tag": "v1.0.0",
+ "releaseAuthor": "nikolai-vysotskyi",
+ "publishedAt": "2026-11-30T14:17:05Z",
+ "prerelease": false,
+ "asset": {
+  "name": "zotero-assetfeed-1.0.0.xpi",
+  "url": "https://github.com/assetfeed/zotero-assetfeed/releases/download/v1.0.0/zotero-assetfeed-1.0.0.xpi",
+  "size": 5451,
+  "sha256": "340c4cdc502c14c8652ea99b34cba4c8943c1473175205d34cec2035a4f99ccb",
+  "githubAssetId": 812977123,
+  "uploader": "nikolai-vysotskyi",
+  "uploadedAt": "2026-11-30T14:17:04Z",
+  "fetchedAt": "2026-12-03T02:44:58.162Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "ai-detector@assetfeed.com",
+  "name": "AssetFeed AI Detector",
+  "version": "1.0.0",
+  "description": "Checks the abstract of an item or the text of a note for AI-written text with the AssetFeed AI Detector.",
+  "homepageUrl": "https://github.com/assetfeed/zotero-assetfeed",
+  "updateUrl": "https://github.com/assetfeed/zotero-assetfeed/releases/latest/download/update.json",
+  "strictMinVersion": "7.0",
+  "strictMaxVersion": "*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 3565,
+   "sha256": "19a7fc10bfe86bdb8005013cf328ba73b3632b716c9856b8c6d3de5810e16c10"
+  },
+  {
+   "path": "content/core.js",
+   "size": 6197,
+   "sha256": "bfd0524954990148845888f53de559d0609eff05880b02c6ee5619085e672517"
+  },
+  {
+   "path": "content/preferences.xhtml",
+   "size": 871,
+   "sha256": "9e3401de7c6ccf6d277e56eca9132f4634a08d2dc953030b7bbc25cde5f6ac99"
+  },
+  {
+   "path": "manifest.json",
+   "size": 539,
+   "sha256": "41c138dd9a6ea231bcc04a3b728f9b5f3aed2e3c681c07ac1277c5253a2803b5"
+  },
+  {
+   "path": "prefs.js",
+   "size": 48,
+   "sha256": "3d4398cdf7f7e201ce83b63ae1917ac5f4f1a13905ac8f45cca614d242f15f41"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.1",
+  "analyzedAt": "2026-12-03T02:44:58.162Z",
+  "input": {
+   "slug": "zotero-assetfeed",
+   "version": "1.0.0",
+   "sha256": "340c4cdc502c14c8652ea99b34cba4c8943c1473175205d34cec2035a4f99ccb"
+  },
+  "coverage": {
+   "filesTotal": 5,
+   "filesAnalyzed": 4,
+   "filesSkipped": [
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 10681,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "zotero-http",
+     "occurrences": 1,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 28,
+       "column": 20,
+       "snippet": "const xhr = await Zotero.HTTP.request(\"POST\", url, { headers, body, responseType: \"text\", successCodes: false, timeout: 60000 });",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [
+    {
+     "host": "api.assetfeed.com",
+     "category": "developer-server",
+     "provider": "Plugin developer (name match)",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/core.js",
+       "line": 5,
+       "column": 18,
+       "snippet": "const ENDPOINT = \"https://api.assetfeed.com/api/v1/ai-detector/checks\";",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "assetfeed.com",
+     "category": "developer-server",
+     "provider": "Plugin developer (name match)",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 2,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/preferences.xhtml",
+       "line": 6,
+       "column": 31,
+       "snippet": "<description>Create a key at https://assetfeed.com/api-keys. The key is stored unencrypted in your Zotero profile and sent as a bearer token with each check.</description>",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/preferences.xhtml",
+       "line": 8,
+       "column": 120,
+       "snippet": "ey are not stored and are not used for training, see the inference data policy (https://assetfeed.com/inference-data-policy).</description>",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.11.25"
+  },
+  "capabilities": [
+   {
+    "id": "credential-storage",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "ee15045bb989",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 20,
+      "column": 13,
+      "snippet": "let key = (Zotero.Prefs.get(\"extensions.zotero.assetfeed.apiKey\", true) || \"\").trim();",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "prefs.js",
+      "line": 1,
+      "column": 0,
+      "snippet": "pref(\"extensions.zotero.assetfeed.apiKey\", \"\");",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "prefKeys": [
+      "extensions.zotero.assetfeed.apiKey"
+     ],
+     "apis": [
+      "preferences"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 11,
+      "column": 18,
+      "snippet": "\"update_url\": \"https://github.com/assetfeed/zotero-assetfeed/releases/latest/download/update.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://github.com/assetfeed/zotero-assetfeed/releases/latest/download/update.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-03T02:44:58.162Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the nikolai-vysotskyi account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-03T02:44:58.162Z",
+  "appliesTo": {
+   "slug": "zotero-assetfeed",
+   "version": "1.0.0",
+   "sha256": "340c4cdc502c14c8652ea99b34cba4c8943c1473175205d34cec2035a4f99ccb"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.1",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.11.25",
+   "currentZotero": "10.0.9",
+   "inputHash": "58dde6ce519344d475e5c2491de6cc2a5b2c06f578b11d19edb7e747dd242d34"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers this version"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "developer-servers",
+    "hosts": [
+     {
+      "category": "developer-server",
+      "hosts": [
+       "api.assetfeed.com"
+      ],
+      "unconfirmed": [
+       "api.assetfeed.com"
+      ]
+     }
+    ],
+    "concern": "medium",
+    "label": "Its code names the developer's server: api.assetfeed.com",
+    "legalRisk": false,
+    "drivers": [
+     "DS-DEVELOPER"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "credential-storage",
+      "label": "Stores API keys or passwords",
+      "concern": "low"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-11-30T14:17:05Z",
+    "lastCommitAt": "2026-11-30T14:16:53Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "10.0.9",
+     "major": 10,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "9.0.6",
+     "major": 9,
+     "status": "compatible"
+    },
+    "next": {
+     "zoteroVersion": "11.0-dev.5+dac1ad489",
+     "major": 11,
+     "status": "compatible"
+    },
+    "blockedByZotero": null,
+    "label": "Works with Zotero 10",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "review-details",
+   "ruleId": "OV-REVIEW",
+   "drivers": [
+    "dataSharing"
+   ],
+   "reasons": [
+    "Its code names the developer's server: api.assetfeed.com"
+   ]
+  }
+ }
+}
