@@ -1,0 +1,374 @@
+{
+ "schemaVersion": 1,
+ "slug": "focus-reader",
+ "repo": "chennono/focus-reader",
+ "version": "1.0.7",
+ "tag": "plugin-v1.0.7",
+ "releaseAuthor": "github-actions[bot]",
+ "publishedAt": "2026-11-30T13:45:00Z",
+ "prerelease": false,
+ "asset": {
+  "name": "focus-reader-bridge.xpi",
+  "url": "https://github.com/Chennono/focus-reader/releases/download/plugin-v1.0.7/focus-reader-bridge.xpi",
+  "size": 6591,
+  "sha256": "16a4e50786cf68e53b9a904a2b986d0d5ce92546f3ad361af88843ef1529dc84",
+  "githubAssetId": 812861144,
+  "uploader": "github-actions[bot]",
+  "uploadedAt": "2026-11-30T13:44:59Z",
+  "fetchedAt": "2026-12-06T17:11:11.915Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "focus-reader-bridge@local",
+  "name": "Focus Reader Bridge",
+  "version": "1.0.7",
+  "description": "Connects Zotero to Focus Reader: open items in Focus Reader from the context menu, two-way annotation sync (including group libraries), add or find PDFs for items, rename PDFs, add local PDFs to Zotero, manage collections, and add papers found online.",
+  "updateUrl": "https://raw.githubusercontent.com/Chennono/focus-reader/main/zotero-plugin/updates.json",
+  "strictMinVersion": "6.999",
+  "strictMaxVersion": "10.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 19309,
+   "sha256": "8319ee6531b00cceb80ebca70d0e978dc50fba069f182aeeb93890791f8470fb"
+  },
+  {
+   "path": "manifest.json",
+   "size": 654,
+   "sha256": "26b53db17c741d6e8477160497a3d277346992083553dae586324d4fe7a1233b"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.1",
+  "analyzedAt": "2026-12-06T17:11:11.915Z",
+  "input": {
+   "slug": "focus-reader",
+   "version": "1.0.7",
+   "sha256": "16a4e50786cf68e53b9a904a2b986d0d5ce92546f3ad361af88843ef1529dc84"
+  },
+  "coverage": {
+   "filesTotal": 2,
+   "filesAnalyzed": 1,
+   "filesSkipped": [
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 19309,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "zotero-lookup",
+     "occurrences": 1,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 278,
+       "column": 63,
+       "snippet": "if (!parent && Zotero.RecognizeDocument?.recognizeItems) Zotero.RecognizeDocument.recognizeItems([att]).catch(() => {});",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [
+    {
+     "host": "127.0.0.1",
+     "port": 8765,
+     "category": "localhost",
+     "provider": "This computer",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 2,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 105,
+       "column": 11,
+       "snippet": "return Zotero.Prefs.get(URL_PREF, true) || 'http://127.0.0.1:8765/';",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 105,
+       "column": 47,
+       "snippet": "return Zotero.Prefs.get(URL_PREF, true) || 'http://127.0.0.1:8765/';",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [],
+   "configurableEndpoints": [
+    {
+     "prefKey": "extensions.focusreader.url",
+     "defaultValue": "http://127.0.0.1:8765/",
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 105,
+       "column": 11,
+       "snippet": "return Zotero.Prefs.get(URL_PREF, true) || 'http://127.0.0.1:8765/';",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hostsTableVersion": "2026.11.25"
+  },
+  "capabilities": [
+   {
+    "id": "local-http-server",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "codeKey": "2bad43dc7a7a",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 125,
+      "column": 4,
+      "snippet": "Zotero.Server.Endpoints[path] = Endpoint;",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "endpoints": [
+      "/focus-reader/add-item",
+      "/focus-reader/annotations",
+      "/focus-reader/attach",
+      "/focus-reader/attachment",
+      "/focus-reader/collections",
+      "/focus-reader/find-pdf",
+      "/focus-reader/import",
+      "/focus-reader/move",
+      "/focus-reader/note",
+      "/focus-reader/ping",
+      "/focus-reader/rename",
+      "/focus-reader/selected"
+     ],
+     "apis": [
+      "Zotero.Server.Endpoints"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 10,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://raw.githubusercontent.com/Chennono/focus-reader/main/zotero-plugin/updates.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://raw.githubusercontent.com/Chennono/focus-reader/main/zotero-plugin/updates.json"
+    }
+   },
+   {
+    "id": "server-edits-library",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "547010dfdcc7",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 153,
+      "column": 18,
+      "snippet": "this.endpoint('/focus-reader/annotations', ['GET', 'POST'], async (req) => {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 164,
+      "column": 14,
+      "snippet": "await Zotero.Annotations.saveFromJSON(att, {",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "endpoints": [
+      "/focus-reader/add-item",
+      "/focus-reader/annotations",
+      "/focus-reader/attach",
+      "/focus-reader/collections",
+      "/focus-reader/import",
+      "/focus-reader/move",
+      "/focus-reader/note",
+      "/focus-reader/rename"
+     ]
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-06T17:11:11.915Z",
+  "level": "plausible",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The release file was uploaded by the project's automated GitHub build. We haven't yet rebuilt it from the source to compare."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-06T17:11:11.915Z",
+  "appliesTo": {
+   "slug": "focus-reader",
+   "version": "1.0.7",
+   "sha256": "16a4e50786cf68e53b9a904a2b986d0d5ce92546f3ad361af88843ef1529dc84"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.1",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.11.25",
+   "currentZotero": "10.0.10",
+   "inputHash": "0806d678dbae97f8a517ba1502435d4fb3cf7dfae794c9846abc32f0a3c52414"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "plausible",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers this version"
+    },
+    "partialAnalysis": null,
+    "concern": "low",
+    "label": "Readable code, uploaded by the project's automated GitHub build",
+    "drivers": [
+     "ST-PLAUSIBLE"
+    ]
+   },
+   "dataSharing": {
+    "value": "named-third-parties",
+    "hosts": [
+     {
+      "category": "localhost",
+      "hosts": [
+       "127.0.0.1"
+      ]
+     },
+     {
+      "category": "zotero",
+      "hosts": [
+       "Zotero lookup services"
+      ]
+     }
+    ],
+    "concern": "low",
+    "label": "Only contacts services we could identify",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NAMED"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "server-edits-library",
+      "label": "Other programs on this computer can change your library through it",
+      "concern": "low"
+     },
+     {
+      "id": "local-http-server",
+      "label": "Lets programs on this computer connect through Zotero's built-in server",
+      "concern": "none"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-11-30T13:45:00Z",
+    "lastCommitAt": "2026-12-04T22:34:07Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "9.0.6",
+     "major": 9,
+     "status": "compatible"
+    },
+    "next": {
+     "zoteroVersion": "11.0-dev.5+dac1ad489",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "blockedByZotero": null,
+    "label": "Works with Zotero 10",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "low-concern",
+   "ruleId": "OV-LOW",
+   "drivers": []
+  }
+ }
+}

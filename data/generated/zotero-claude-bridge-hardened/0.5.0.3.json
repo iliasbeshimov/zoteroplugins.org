@@ -1,0 +1,565 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-claude-bridge-hardened",
+ "repo": "capitanroy/zotero-claude-bridge-hardened",
+ "version": "0.5.0.3",
+ "tag": "v0.5.0.3",
+ "releaseAuthor": "capitanroy",
+ "publishedAt": "2026-12-03T17:09:01Z",
+ "prerelease": false,
+ "asset": {
+  "name": "zotero-claude-bridge-0.5.0.3.xpi",
+  "url": "https://github.com/capitanroy/zotero-claude-bridge-hardened/releases/download/v0.5.0.3/zotero-claude-bridge-0.5.0.3.xpi",
+  "size": 28794,
+  "sha256": "7b47ec1f80d6c94e5eff6623e70b360df8b5de0a4bd2aaa81dce7428ad402817",
+  "githubAssetId": 828176381,
+  "uploader": "capitanroy",
+  "uploadedAt": "2026-12-03T17:09:00Z",
+  "fetchedAt": "2026-12-06T17:11:11.915Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "claude-bridge-hardened@capitanroy.github.io",
+  "name": "Claude Bridge for Zotero",
+  "version": "0.5.0.3",
+  "description": "Keyless local MCP server inside Zotero, so Claude Code can search your library and add papers directly.",
+  "homepageUrl": "https://github.com/capitanroy/zotero-claude-bridge-hardened",
+  "updateUrl": "https://raw.githubusercontent.com/capitanroy/zotero-claude-bridge-hardened/main/updates.json",
+  "strictMinVersion": "6.999",
+  "strictMaxVersion": "11.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 756,
+   "sha256": "8fc4d88f720b867ddda78f31c47742e746cdd8a0027e362c98ef4fbe021b64c6"
+  },
+  {
+   "path": "icon.svg",
+   "size": 260,
+   "sha256": "fda2f313485c2bcfba759ff21dd34eb863c7fb3c4a0fcb4821b58efa8dd045de"
+  },
+  {
+   "path": "LICENSE",
+   "size": 1090,
+   "sha256": "7839ab1b9ecd9e1c8e1fa7ce67805529991cf275b4813048bc3b44f1d5560e13"
+  },
+  {
+   "path": "manifest.json",
+   "size": 728,
+   "sha256": "b83196e71c80c0b65ef0599074e7b079c43029326f34a4392e5acd53b3f5d435"
+  },
+  {
+   "path": "prefs.js",
+   "size": 957,
+   "sha256": "8b3760d53fe4dd619e5112fef72547834e78aaeac2b30ab3cd77ef8ca3a9ea12"
+  },
+  {
+   "path": "src/bridge.js",
+   "size": 97494,
+   "sha256": "c7f992d8c9a0e87befc9c9106edac528242e7b21eacaaeccf4a6f66f78735f1a"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.1",
+  "analyzedAt": "2026-12-06T17:11:11.915Z",
+  "input": {
+   "slug": "zotero-claude-bridge-hardened",
+   "version": "0.5.0.3",
+   "sha256": "7b47ec1f80d6c94e5eff6623e70b360df8b5de0a4bd2aaa81dce7428ad402817"
+  },
+  "coverage": {
+   "filesTotal": 6,
+   "filesAnalyzed": 3,
+   "filesSkipped": [
+    {
+     "path": "icon.svg",
+     "reason": "not-code"
+    },
+    {
+     "path": "LICENSE",
+     "reason": "not-code"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 99207,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "zotero-http",
+     "occurrences": 1,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "src/bridge.js",
+       "line": 2107,
+       "column": 24,
+       "snippet": "att = await Zotero.Attachments.importFromURL({",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "api": "zotero-lookup",
+     "occurrences": 3,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "src/bridge.js",
+       "line": 711,
+       "column": 24,
+       "snippet": "const att = await Zotero.Attachments.addAvailableFile(item);",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "src/bridge.js",
+       "line": 1521,
+       "column": 25,
+       "snippet": "const tr = new Zotero.Translate.Search();",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "src/bridge.js",
+       "line": 2026,
+       "column": 25,
+       "snippet": "const tr = new Zotero.Translate.Search();",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [
+    {
+     "host": "127.0.0.1",
+     "category": "localhost",
+     "provider": "This computer",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "src/bridge.js",
+       "line": 62,
+       "column": 15,
+       "snippet": "mcp: `http://127.0.0.1:${Zotero.Prefs.get(\"httpServer.port\") || 23119}${ENDPOINT}`,",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "doi.org",
+     "category": "scholarly-api",
+     "provider": "DOI resolver",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "src/bridge.js",
+       "line": 1060,
+       "column": 37,
+       "snippet": "if (field(item, \"DOI\")) out.push(`**DOI:** https://doi.org/${field(item, \"DOI\")} `);",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "github.com",
+     "category": "code-hosting",
+     "provider": "GitHub",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "src/bridge.js",
+       "line": 222,
+       "column": 25,
+       "snippet": "const MAILBOX_README = `# Claude Bridge for Zotero: folder mailbox",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [
+    {
+     "pattern": "http://127.0.0.1:<expr><expr>",
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "src/bridge.js",
+       "line": 62,
+       "column": 15,
+       "snippet": "mcp: `http://127.0.0.1:${Zotero.Prefs.get(\"httpServer.port\") || 23119}${ENDPOINT}`,",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.11.25"
+  },
+  "capabilities": [
+   {
+    "id": "filesystem",
+    "occurrences": 10,
+    "inVendoredCodeOnly": false,
+    "codeKey": "58b09e69aa53",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "src/bridge.js",
+      "line": 124,
+      "column": 10,
+      "snippet": "await Zotero.File.putContentsAsync(pu().join(base, \"README.md\"), MAILBOX_README);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/bridge.js",
+      "line": 168,
+      "column": 29,
+      "snippet": "req = JSON.parse(await Zotero.File.getContentsAsync(file));",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/bridge.js",
+      "line": 218,
+      "column": 10,
+      "snippet": "await Zotero.File.putContentsAsync(tmp, text);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/bridge.js",
+      "line": 688,
+      "column": 36,
+      "snippet": "return svc().dirsvc.get(\"Home\", Components.interfaces.nsIFile).path;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/bridge.js",
+      "line": 799,
+      "column": 20,
+      "snippet": "return path ? Zotero.File.getContentsAsync(path) : \"\";",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/bridge.js",
+      "line": 810,
+      "column": 13,
+      "snippet": "return Zotero.File.getContentsAsync(cacheFile.path);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/bridge.js",
+      "line": 897,
+      "column": 15,
+      "snippet": "link = Zotero.File.pathToFile(cur).isSymlink(); // lstat: also catches broken links",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/bridge.js",
+      "line": 1937,
+      "column": 16,
+      "snippet": "await Zotero.File.putContentsAsync(file, md.text);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/bridge.js",
+      "line": 1942,
+      "column": 14,
+      "snippet": "await Zotero.File.putContentsAsync(pu().join(folder, \"index.md\"), index.join(\"\\n\") + \"\\n\");",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/bridge.js",
+      "line": 2283,
+      "column": 51,
+      "snippet": "r.indexedChars = cache.exists() ? (await Zotero.File.getContentsAsync(cache.path)).length : \"pending\";",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "Zotero.File",
+      "nsIFile"
+     ]
+    }
+   },
+   {
+    "id": "local-http-server",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "866ead5e4f5e",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "src/bridge.js",
+      "line": 51,
+      "column": 4,
+      "snippet": "Zotero.Server.Endpoints[ENDPOINT] = McpEndpoint;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/bridge.js",
+      "line": 68,
+      "column": 4,
+      "snippet": "Zotero.Server.Endpoints[INFO_ENDPOINT] = InfoEndpoint;",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "endpoints": [
+      "/claude-bridge/info",
+      "/claude-bridge/mcp"
+     ],
+     "apis": [
+      "Zotero.Server.Endpoints"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 15,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://raw.githubusercontent.com/capitanroy/zotero-claude-bridge-hardened/main/updates.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://raw.githubusercontent.com/capitanroy/zotero-claude-bridge-hardened/main/updates.json"
+    }
+   },
+   {
+    "id": "server-edits-library",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "901647d07657",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "src/bridge.js",
+      "line": 51,
+      "column": 4,
+      "snippet": "Zotero.Server.Endpoints[ENDPOINT] = McpEndpoint;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/bridge.js",
+      "line": 1526,
+      "column": 39,
+      "snippet": "const newItems = await tr.translate({",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "endpoints": [
+      "/claude-bridge/mcp"
+     ]
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-06T17:11:11.915Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the capitanroy account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-06T17:11:11.915Z",
+  "appliesTo": {
+   "slug": "zotero-claude-bridge-hardened",
+   "version": "0.5.0.3",
+   "sha256": "7b47ec1f80d6c94e5eff6623e70b360df8b5de0a4bd2aaa81dce7428ad402817"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.1",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.11.25",
+   "currentZotero": "10.0.10",
+   "inputHash": "e1c434539f090541b6a6efea4fda8bd57b686a3624ac51066e01b2d0aeeecd38"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers this version"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "named-third-parties",
+    "hosts": [
+     {
+      "category": "localhost",
+      "hosts": [
+       "127.0.0.1"
+      ],
+      "unconfirmed": [
+       "127.0.0.1"
+      ]
+     },
+     {
+      "category": "scholarly-api",
+      "hosts": [
+       "doi.org"
+      ],
+      "unconfirmed": [
+       "doi.org"
+      ]
+     },
+     {
+      "category": "zotero",
+      "hosts": [
+       "Zotero lookup services"
+      ]
+     }
+    ],
+    "concern": "low",
+    "label": "Only contacts services we could identify",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NAMED"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     },
+     {
+      "id": "server-edits-library",
+      "label": "Other programs on this computer can change your library through it",
+      "concern": "low"
+     },
+     {
+      "id": "local-http-server",
+      "label": "Lets programs on this computer connect through Zotero's built-in server",
+      "concern": "none"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-03T17:09:01Z",
+    "lastCommitAt": "2026-12-03T17:08:19Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "9.0.6",
+     "major": 9,
+     "status": "compatible"
+    },
+    "next": {
+     "zoteroVersion": "11.0-dev.5+dac1ad489",
+     "major": 11,
+     "status": "compatible"
+    },
+    "blockedByZotero": null,
+    "label": "Works with Zotero 10",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "low-concern",
+   "ruleId": "OV-LOW",
+   "drivers": []
+  }
+ }
+}

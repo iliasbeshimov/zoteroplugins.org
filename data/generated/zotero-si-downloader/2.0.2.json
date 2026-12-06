@@ -1,0 +1,1300 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-si-downloader",
+ "repo": "crtwmv2f9v-spec/zotero-si-downloader",
+ "version": "2.0.2",
+ "tag": "v2.0.2",
+ "releaseAuthor": "crtwmv2f9v-spec",
+ "publishedAt": "2026-11-30T12:59:12Z",
+ "prerelease": false,
+ "asset": {
+  "name": "zotero-si-downloader.xpi",
+  "url": "https://github.com/crtwmv2f9v-spec/zotero-si-downloader/releases/download/v2.0.2/zotero-si-downloader.xpi",
+  "size": 51433,
+  "sha256": "3d417bdc3c599d9b2406b0200ad17e9969f01741b8d0fd472e355d19cf757b7f",
+  "githubAssetId": 812699242,
+  "uploader": "crtwmv2f9v-spec",
+  "uploadedAt": "2026-11-30T12:59:12Z",
+  "fetchedAt": "2026-12-06T17:11:11.915Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "zotero-si-downloader@researchtools.local",
+  "name": "Zotero 正文与 SI PDF 一键下载",
+  "version": "2.0.2",
+  "description": "双模一键下载：批量补全缺失正文 PDF（支持 Wiley TDM API、arXiv/EuropePMC/OpenAlex 免验证直下与认证流式捕获）+ 一键下载 Supporting Information PDF 到同目录（Word 自动无损转 PDF）。",
+  "homepageUrl": "https://github.com/crtwmv2f9v-spec/zotero-si-downloader",
+  "updateUrl": "https://zotero.org/support/plugins/zotero-si-downloader-update.json",
+  "strictMinVersion": "6.999",
+  "strictMaxVersion": "10.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 1275,
+   "sha256": "a5b234c12cfa5a279378b397c17d8b855559fb784dc686558eb0096f72ff492f"
+  },
+  {
+   "path": "content/auth-dialog.xhtml",
+   "size": 6574,
+   "sha256": "f68e353605063f1e9a409aefdbdd69eb2b6fb1f723a56ea8ffa47695526a4c50"
+  },
+  {
+   "path": "content/icons/pdf-button.svg",
+   "size": 1037,
+   "sha256": "912fa5fa7f3cf74c9586a97fea2230383019ff2fc0eac0773bd54b8dc615363c"
+  },
+  {
+   "path": "content/icons/si-button.svg",
+   "size": 1068,
+   "sha256": "fa255a8b073f387641d4d64a23cae2194b1fa648635733523476db85989ddd18"
+  },
+  {
+   "path": "content/scripts/auth-dialog.js",
+   "size": 35956,
+   "sha256": "b71b4a5736f23f3251b2bc24ea999148bfc0a57611837e87f07e2073bfccc94a"
+  },
+  {
+   "path": "content/scripts/si-downloader.js",
+   "size": 142773,
+   "sha256": "e034ba19c88439ba829f94a70f6288c10e22510d7578b576ade2ba487aec6151"
+  },
+  {
+   "path": "manifest.json",
+   "size": 820,
+   "sha256": "9c8c7409f3a7294198537fc4ea599291c4d6588de47ad7f15b15f72bf07ea193"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.1",
+  "analyzedAt": "2026-12-06T17:11:11.915Z",
+  "input": {
+   "slug": "zotero-si-downloader",
+   "version": "2.0.2",
+   "sha256": "3d417bdc3c599d9b2406b0200ad17e9969f01741b8d0fd472e355d19cf757b7f"
+  },
+  "coverage": {
+   "filesTotal": 7,
+   "filesAnalyzed": 4,
+   "filesSkipped": [
+    {
+     "path": "content/icons/pdf-button.svg",
+     "reason": "not-code"
+    },
+    {
+     "path": "content/icons/si-button.svg",
+     "reason": "not-code"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 186578,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "remote-page",
+     "occurrences": 3,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scripts/auth-dialog.js",
+       "line": 276,
+       "column": 8,
+       "snippet": "this.browser.loadURI(uri, {",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 1606,
+       "column": 16,
+       "snippet": "browser.loadURI(Services.io.newURI(firstBlocked.url), {",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 2636,
+       "column": 14,
+       "snippet": "browser.loadURI(Services.io.newURI(firstCand.url), {",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "api": "xhr",
+     "occurrences": 2,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 1454,
+       "column": 28,
+       "snippet": "const xhr = new XMLHttpRequest();",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 2548,
+       "column": 28,
+       "snippet": "const xhr = new XMLHttpRequest();",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "api": "zotero-http",
+     "occurrences": 3,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 462,
+       "column": 23,
+       "snippet": "const resp = await Zotero.HTTP.request(method, url, options);",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 490,
+       "column": 23,
+       "snippet": "const resp = await Zotero.HTTP.request(\"GET\", url, {",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 2138,
+       "column": 25,
+       "snippet": "const resp = await Zotero.HTTP.request(\"GET\", url, {",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [
+    {
+     "host": "acs.figshare.com",
+     "category": "unknown",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 3,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 861,
+       "column": 45,
+       "snippet": "results = await httpJSON(endpoint, \"https://acs.figshare.com/\", \"POST\", {",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 878,
+       "column": 79,
+       "snippet": "await addFigshareArticleFiles(r.id, collector, r.url_public_api || \"https://acs.figshare.com/\", limiter);",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 880,
+       "column": 36,
+       "snippet": "await expandFigshareURL(`https://acs.figshare.com/collections/x/${r.id}`, collector, limiter);",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "advanced.onlinelibrary.wiley.com",
+     "category": "scholarly-api",
+     "provider": "Wiley",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 398,
+       "column": 12,
+       "snippet": "? \"https://advanced.onlinelibrary.wiley.com\"",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "api.figshare.com",
+     "category": "unknown",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 4,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 799,
+       "column": 34,
+       "snippet": "const meta = await httpJSON(`https://api.figshare.com/v2/articles/${articleID}`, referrer);",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 827,
+       "column": 34,
+       "snippet": "const list = await httpJSON(`https://api.figshare.com/v2/collections/${parsed.id}/articles?page_size=100`, url);",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 854,
+       "column": 19,
+       "snippet": "[\"articles\", \"https://api.figshare.com/v2/articles/search\"],",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 855,
+       "column": 22,
+       "snippet": "[\"collections\", \"https://api.figshare.com/v2/collections/search\"],",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "api.openalex.org",
+     "category": "scholarly-api",
+     "provider": "OpenAlex",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 2209,
+       "column": 10,
+       "snippet": "`https://api.openalex.org/works/https://doi.org/${encDoi}?select=id,doi,open_access,best_oa_location,locations`,",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "api.semanticscholar.org",
+     "category": "scholarly-api",
+     "provider": "Semantic Scholar",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 2284,
+       "column": 10,
+       "snippet": "`https://api.semanticscholar.org/graph/v1/paper/DOI:${encDoi}?fields=openAccessPdf`,",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "api.unpaywall.org",
+     "category": "scholarly-api",
+     "provider": "Unpaywall",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 2212,
+       "column": 22,
+       "snippet": "httpJSONQuiet(`https://api.unpaywall.org/v2/${encDoi}?email=research-radar@example.org`, 7000),",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "api.wiley.com",
+     "category": "scholarly-api",
+     "provider": "Wiley",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 2181,
+       "column": 10,
+       "snippet": "add(`https://api.wiley.com/onlinelibrary/tdm/v1/articles/${encodeURIComponent(doi)}`, {",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "ars.els-cdn.com",
+     "category": "unknown",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 3,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 711,
+       "column": 40,
+       "snippet": "if (/^1-s2\\.0-/i.test(m)) m = `https://ars.els-cdn.com/content/image/${m}`;",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 769,
+       "column": 22,
+       "snippet": "collector.add(`https://ars.els-cdn.com/content/image/${filename}`, {",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 1694,
+       "column": 20,
+       "snippet": "const url = `https://ars.els-cdn.com/content/image/${filename}`;",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "arxiv.org",
+     "category": "scholarly-api",
+     "provider": "arXiv",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 2194,
+       "column": 10,
+       "snippet": "add(`https://arxiv.org/pdf/${arxivID}.pdf`, {",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "chemrxiv.org",
+     "category": "scholarly-api",
+     "provider": "ChemRxiv",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 2,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 2308,
+       "column": 12,
+       "snippet": "add(`https://chemrxiv.org/doi/pdf/${doi}`, {",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 2477,
+       "column": 13,
+       "snippet": "push(`https://chemrxiv.org/doi/pdf/${doi}`, 75, \"chemrxiv-constructed-ft\");",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "doi.org",
+     "category": "scholarly-api",
+     "provider": "DOI resolver",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 5,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 415,
+       "column": 10,
+       "snippet": "add(`https://doi.org/${doi}`);",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 1761,
+       "column": 56,
+       "snippet": "const collector = createCollector(urls[0] || (doi ? `https://doi.org/${doi}` : \"\"));",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 1773,
+       "column": 43,
+       "snippet": "let authTriggerURL = urls[0] || (doi ? `https://doi.org/${doi}` : \"\");",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 1927,
+       "column": 41,
+       "snippet": ": authTriggerURL || urls[0] || `https://doi.org/${doi}`;",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 2806,
+       "column": 13,
+       "snippet": "(doi ? `https://doi.org/${doi}` : originalURL);",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "europepmc.org",
+     "category": "scholarly-api",
+     "provider": "Europe PMC",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 2,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 939,
+       "column": 18,
+       "snippet": "referrer: `https://europepmc.org/article/PMC/${pmcid}`,",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 2220,
+       "column": 14,
+       "snippet": "add(`https://europepmc.org/backend/ptpmcrender.fcgi?accid=${encodeURIComponent(match.pmcid)}&blobtype=pdf`, {",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "journals.aps.org",
+     "category": "scholarly-api",
+     "provider": "American Physical Society",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 413,
+       "column": 12,
+       "snippet": "add(`https://journals.aps.org/prl/supplemental/${doi}`);",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "link.springer.com",
+     "category": "scholarly-api",
+     "provider": "Springer Nature",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 2321,
+       "column": 14,
+       "snippet": "add(`https://link.springer.com/content/pdf/${doi}.pdf`, { priority: 82, source: \"springer-direct\" });",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "onlinelibrary.wiley.com",
+     "category": "scholarly-api",
+     "provider": "Wiley Online Library",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 6,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 399,
+       "column": 12,
+       "snippet": ": \"https://onlinelibrary.wiley.com\";",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 737,
+       "column": 17,
+       "snippet": "let origin = \"https://onlinelibrary.wiley.com\";",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 742,
+       "column": 20,
+       "snippet": "collector.add(`${origin}/action/downloadSupplement?doi=${encodeURIComponent(doi)}&file=${encodeURIComponent(filename)}`, {",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 2302,
+       "column": 12,
+       "snippet": "add(`https://onlinelibrary.wiley.com/doi/pdfdirect/${doi}`, {",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 2475,
+       "column": 13,
+       "snippet": "push(`https://onlinelibrary.wiley.com/doi/pdfdirect/${doi}`, 75, \"wiley-constructed-ft\");",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 2892,
+       "column": 8,
+       "snippet": "`1. 在校园网下打开 https://onlinelibrary.wiley.com/library-info/resources/text-and-datamining 免费生成个人 TDM Token；\\n` +",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "pmc.ncbi.nlm.nih.gov",
+     "category": "scholarly-api",
+     "provider": "PubMed Central",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 2,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 919,
+       "column": 14,
+       "snippet": ": `https://pmc.ncbi.nlm.nih.gov/articles/${pmcid}/bin/${href.replace(/^\\/+/, \"\")}`;",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 925,
+       "column": 22,
+       "snippet": "referrer: `https://pmc.ncbi.nlm.nih.gov/articles/${pmcid}/`,",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "pubs.acs.org",
+     "category": "scholarly-api",
+     "provider": "ACS Publications",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 3,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 394,
+       "column": 12,
+       "snippet": "add(`https://pubs.acs.org/doi/${doi}`);",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 395,
+       "column": 12,
+       "snippet": "add(`https://pubs.acs.org/doi/suppl/${doi}`);",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 2330,
+       "column": 12,
+       "snippet": "add(`https://pubs.acs.org/doi/pdf/${doi}`, {",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "pubs.rsc.org",
+     "category": "scholarly-api",
+     "provider": "Royal Society of Chemistry",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 406,
+       "column": 12,
+       "snippet": "add(`https://pubs.rsc.org/en/content/articlelanding/${doi}`);",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "www.ebi.ac.uk",
+     "category": "scholarly-api",
+     "provider": "Europe PMC",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 4,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 893,
+       "column": 36,
+       "snippet": "const search = await httpJSON(`https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${q}&format=json&pageSize=5`);",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 904,
+       "column": 36,
+       "snippet": "const xmlRes = await httpText(`https://www.ebi.ac.uk/europepmc/webservices/rest/${pmcid}/fullTextXML`);",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 934,
+       "column": 20,
+       "snippet": "collector.add(`https://www.ebi.ac.uk/europepmc/webservices/rest/${pmcid}/supplementaryFiles`, {",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 2205,
+       "column": 10,
+       "snippet": "`https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(`DOI:\"${doi}\"`)}&format=json&resultType=core&pageSize=3`,",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "www.nature.com",
+     "category": "scholarly-api",
+     "provider": "Springer Nature",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 2319,
+       "column": 14,
+       "snippet": "add(`https://www.nature.com/articles/${suffix}.pdf`, { priority: 80, source: \"nature-doi\" });",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "www.pnas.org",
+     "category": "scholarly-api",
+     "provider": "PNAS",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 411,
+       "column": 12,
+       "snippet": "add(`https://www.pnas.org/doi/${doi}`);",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "www.science.org",
+     "category": "scholarly-api",
+     "provider": "Science (AAAS)",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 3,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 403,
+       "column": 12,
+       "snippet": "add(`https://www.science.org/doi/${doi}`);",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 404,
+       "column": 12,
+       "snippet": "add(`https://www.science.org/doi/suppl/${doi}`);",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 2324,
+       "column": 12,
+       "snippet": "add(`https://www.science.org/doi/pdf/${doi}?download=true`, {",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "www.sciencedirect.com",
+     "category": "scholarly-api",
+     "provider": "Elsevier ScienceDirect",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 1888,
+       "column": 25,
+       "snippet": "originalURL || `https://www.sciencedirect.com/science/article/pii/${pii}`,",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "www.tandfonline.com",
+     "category": "scholarly-api",
+     "provider": "Taylor & Francis",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 2,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 408,
+       "column": 12,
+       "snippet": "add(`https://www.tandfonline.com/doi/suppl/${doi}`);",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 409,
+       "column": 12,
+       "snippet": "add(`https://www.tandfonline.com/doi/full/${doi}`);",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [
+    {
+     "pattern": "https://ars.els-cdn.com<expr>",
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scripts/si-downloader.js",
+       "line": 712,
+       "column": 55,
+       "snippet": "else if (/^\\/content\\/image\\//i.test(m)) m = `https://ars.els-cdn.com${m}`;",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "configurableEndpoints": [
+    {
+     "prefKey": "si-url-input",
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/auth-dialog.xhtml",
+       "line": 179,
+       "column": 8,
+       "snippet": "<html:input id=\"si-url-input\" type=\"text\" spellcheck=\"false\" placeholder=\"https://...\"/>",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hostsTableVersion": "2026.11.25"
+  },
+  "capabilities": [
+   {
+    "id": "credential-storage",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "c90f6382cccc",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "content/scripts/si-downloader.js",
+      "line": 1981,
+      "column": 29,
+      "snippet": "const prefVal = String(Zotero.Prefs.get(WILEY_TDM_PREF, true) || \"\").trim();",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/scripts/si-downloader.js",
+      "line": 2003,
+      "column": 6,
+      "snippet": "Zotero.Prefs.set(WILEY_TDM_PREF, clean, true);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "prefKeys": [
+      "extensions.zotero.siDownloader.wileyTdmToken"
+     ],
+     "apis": [
+      "preferences"
+     ]
+    }
+   },
+   {
+    "id": "filesystem",
+    "occurrences": 69,
+    "inVendoredCodeOnly": false,
+    "codeKey": "69f522521ea9",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "content/scripts/auth-dialog.js",
+      "line": 725,
+      "column": 49,
+      "snippet": "const home = Services.dirsvc.get(\"Home\", Ci.nsIFile).path;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/scripts/auth-dialog.js",
+      "line": 727,
+      "column": 31,
+      "snippet": "const children = await IOUtils.getChildren(downloadsDir).catch(() => []);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/scripts/auth-dialog.js",
+      "line": 755,
+      "column": 31,
+      "snippet": "const children = await IOUtils.getChildren(downloadsDir);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/scripts/auth-dialog.js",
+      "line": 761,
+      "column": 20,
+      "snippet": "if (await IOUtils.exists(filePath + \".crdownload\")) continue;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/scripts/auth-dialog.js",
+      "line": 762,
+      "column": 20,
+      "snippet": "if (await IOUtils.exists(filePath + \".part\")) continue;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/scripts/auth-dialog.js",
+      "line": 763,
+      "column": 20,
+      "snippet": "if (await IOUtils.exists(filePath + \".download\")) continue;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/scripts/auth-dialog.js",
+      "line": 765,
+      "column": 29,
+      "snippet": "const stat = await IOUtils.stat(filePath).catch(() => null);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/scripts/auth-dialog.js",
+      "line": 779,
+      "column": 29,
+      "snippet": "const head = await IOUtils.read(filePath, { maxBytes: 1024 });",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/scripts/auth-dialog.js",
+      "line": 834,
+      "column": 52,
+      "snippet": "const f = iter.getNext().QueryInterface(Ci.nsIFile);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/scripts/si-downloader.js",
+      "line": 106,
+      "column": 16,
+      "snippet": "if (await IOUtils.exists(p).catch(() => false)) return p;",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "IOUtils",
+      "Zotero.File",
+      "nsIFile"
+     ]
+    }
+   },
+   {
+    "id": "network-intercept",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "codeKey": "c7e0a51a9f40",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "content/scripts/auth-dialog.js",
+      "line": 467,
+      "column": 6,
+      "snippet": "Services.obs.addObserver(this.httpObserver, \"http-on-examine-response\", false);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "http-on-examine-response"
+     ]
+    }
+   },
+   {
+    "id": "process-launch",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "cccbb96bfdb8",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "content/scripts/si-downloader.js",
+      "line": 125,
+      "column": 22,
+      "snippet": "const proc = Cc[\"@mozilla.org/process/util;1\"].createInstance(Ci.nsIProcess);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/scripts/si-downloader.js",
+      "line": 125,
+      "column": 68,
+      "snippet": "const proc = Cc[\"@mozilla.org/process/util;1\"].createInstance(Ci.nsIProcess);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "nsIProcess"
+     ],
+     "programs": [
+      "soffice"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 15,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://zotero.org/support/plugins/zotero-si-downloader-update.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://zotero.org/support/plugins/zotero-si-downloader-update.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-06T17:11:11.915Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the crtwmv2f9v-spec account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-06T17:11:11.915Z",
+  "appliesTo": {
+   "slug": "zotero-si-downloader",
+   "version": "2.0.2",
+   "sha256": "3d417bdc3c599d9b2406b0200ad17e9969f01741b8d0fd472e355d19cf757b7f"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.1",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.11.25",
+   "currentZotero": "10.0.10",
+   "inputHash": "fc955f586ed16d00903c22b4cb86f9f405d03b49f19c25405bf0d7d7bed61b1e"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "none",
+     "label": "Doesn't update automatically: the update address points at zotero.org"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "unknown-endpoints",
+    "hosts": [
+     {
+      "category": "scholarly-api",
+      "hosts": [
+       "advanced.onlinelibrary.wiley.com",
+       "api.openalex.org",
+       "api.semanticscholar.org",
+       "api.unpaywall.org",
+       "api.wiley.com",
+       "arxiv.org",
+       "chemrxiv.org",
+       "doi.org",
+       "europepmc.org",
+       "journals.aps.org",
+       "link.springer.com",
+       "onlinelibrary.wiley.com",
+       "pmc.ncbi.nlm.nih.gov",
+       "pubs.acs.org",
+       "pubs.rsc.org",
+       "www.ebi.ac.uk",
+       "www.nature.com",
+       "www.pnas.org",
+       "www.science.org",
+       "www.sciencedirect.com",
+       "www.tandfonline.com"
+      ],
+      "unconfirmed": [
+       "advanced.onlinelibrary.wiley.com",
+       "api.wiley.com",
+       "arxiv.org",
+       "chemrxiv.org",
+       "doi.org",
+       "europepmc.org",
+       "journals.aps.org",
+       "link.springer.com",
+       "onlinelibrary.wiley.com",
+       "pmc.ncbi.nlm.nih.gov",
+       "pubs.acs.org",
+       "pubs.rsc.org",
+       "www.nature.com",
+       "www.pnas.org",
+       "www.science.org",
+       "www.tandfonline.com"
+      ]
+     },
+     {
+      "category": "unknown",
+      "hosts": [
+       "api.figshare.com"
+      ]
+     }
+    ],
+    "concern": "medium",
+    "label": "Contacts a server we couldn't identify: api.figshare.com",
+    "legalRisk": false,
+    "drivers": [
+     "DS-UNKNOWN"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "network-intercept",
+      "label": "Watches Zotero's network traffic",
+      "concern": "medium"
+     },
+     {
+      "id": "process-launch",
+      "label": "Launches programs on your computer",
+      "concern": "medium",
+      "detail": "Programs it names include soffice"
+     },
+     {
+      "id": "credential-storage",
+      "label": "Stores API keys or passwords",
+      "concern": "low"
+     },
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     }
+    ],
+    "concern": "medium",
+    "drivers": [
+     "CAP-MINOR",
+     "CAP-INTERCEPT",
+     "CAP-PROCESS"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-11-30T12:59:12Z",
+    "lastCommitAt": "2026-12-01T04:36:24Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "9.0.6",
+     "major": 9,
+     "status": "compatible"
+    },
+    "next": {
+     "zoteroVersion": "11.0-dev.5+dac1ad489",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "blockedByZotero": null,
+    "label": "Works with Zotero 10",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "review-details",
+   "ruleId": "OV-REVIEW",
+   "drivers": [
+    "dataSharing",
+    "capabilities"
+   ],
+   "reasons": [
+    "Contacts a server we couldn't identify: api.figshare.com",
+    "Watches Zotero's network traffic",
+    "Launches programs on your computer"
+   ]
+  }
+ }
+}

@@ -1,0 +1,327 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-copy-pdf",
+ "repo": "zzt-flash/zotero-copy-pdf",
+ "version": "1.0.7",
+ "tag": "v1.0.7",
+ "releaseAuthor": "Zzt-flash",
+ "publishedAt": "2026-12-03T08:30:54Z",
+ "prerelease": false,
+ "asset": {
+  "name": "zotero-copy-pdf.xpi",
+  "url": "https://github.com/Zzt-flash/zotero-copy-pdf/releases/download/v1.0.7/zotero-copy-pdf.xpi",
+  "size": 6213,
+  "sha256": "0647f9706bf952a2ea8ad8256c75ebe8d704480e9932e3b9580c76bfc54424df",
+  "githubAssetId": 826280417,
+  "uploader": "Zzt-flash",
+  "uploadedAt": "2026-12-03T08:30:53Z",
+  "fetchedAt": "2026-12-06T17:11:11.915Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "zotero-copy-pdf@workbuddy",
+  "name": "Copy PDF File",
+  "version": "1.0.7",
+  "description": "Adds '复制 PDF 文件路径' and '复制 PDF 文件' to Zotero's tab context menu and item context menu.",
+  "homepageUrl": "https://github.com/Zzt-flash/zotero-copy-pdf",
+  "updateUrl": "https://raw.githubusercontent.com/Zzt-flash/zotero-copy-pdf/main/updates.json",
+  "strictMinVersion": "7.0",
+  "strictMaxVersion": "10.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 17753,
+   "sha256": "a62c6c9a1c73578248bf3d1652ca16d95711ae3eb2b6539207f008eded815e33"
+  },
+  {
+   "path": "manifest.json",
+   "size": 506,
+   "sha256": "ec749bdf91f0f6c2b8898f1e691ab092a7bf595ad87c4e24fe7d115c81f7aa47"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.1",
+  "analyzedAt": "2026-12-06T17:11:11.915Z",
+  "input": {
+   "slug": "zotero-copy-pdf",
+   "version": "1.0.7",
+   "sha256": "0647f9706bf952a2ea8ad8256c75ebe8d704480e9932e3b9580c76bfc54424df"
+  },
+  "coverage": {
+   "filesTotal": 2,
+   "filesAnalyzed": 1,
+   "filesSkipped": [
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 17753,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [],
+   "hosts": [],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.11.25"
+  },
+  "capabilities": [
+   {
+    "id": "clipboard",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "codeKey": "76db4575992b",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 158,
+      "column": 2,
+      "snippet": "Zotero.Utilities.Internal.copyTextToClipboard(paths.join(\"\\n\"));",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "clipboard"
+     ]
+    }
+   },
+   {
+    "id": "filesystem",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "63d67d015da8",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 87,
+      "column": 9,
+      "snippet": "if (!Zotero.File.pathToFile(path).exists()) {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 222,
+      "column": 43,
+      "snippet": "var sys32 = Services.dirsvc.get(\"SysD\", Components.interfaces.nsIFile).path;",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "Zotero.File",
+      "nsIFile"
+     ]
+    }
+   },
+   {
+    "id": "process-launch",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "04601d4b3c8f",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 173,
+      "column": 51,
+      "snippet": "var { Subprocess } = ChromeUtils.importESModule(\"resource://gre/modules/Subprocess.sys.mjs\");",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 174,
+      "column": 16,
+      "snippet": "proc = await Subprocess.call({",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "Subprocess"
+     ],
+     "programs": [
+      "powershell"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 10,
+      "column": 18,
+      "snippet": "\"update_url\": \"https://raw.githubusercontent.com/Zzt-flash/zotero-copy-pdf/main/updates.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://raw.githubusercontent.com/Zzt-flash/zotero-copy-pdf/main/updates.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-06T17:11:11.915Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the Zzt-flash account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-06T17:11:11.915Z",
+  "appliesTo": {
+   "slug": "zotero-copy-pdf",
+   "version": "1.0.7",
+   "sha256": "0647f9706bf952a2ea8ad8256c75ebe8d704480e9932e3b9580c76bfc54424df"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.1",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.11.25",
+   "currentZotero": "10.0.10",
+   "inputHash": "d3f2ce9df784bf99f0f953ce98d3e96c77bac988317845de07706e40490ea2ba"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers this version"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "no-network-found",
+    "hosts": [],
+    "concern": "none",
+    "label": "No web requests found",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NONE"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "process-launch",
+      "label": "Launches programs on your computer",
+      "concern": "medium",
+      "detail": "Programs it names include powershell"
+     },
+     {
+      "id": "clipboard",
+      "label": "Uses the clipboard",
+      "concern": "low"
+     },
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     }
+    ],
+    "concern": "medium",
+    "drivers": [
+     "CAP-MINOR",
+     "CAP-PROCESS"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-03T08:30:54Z",
+    "lastCommitAt": "2026-12-03T08:21:35Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "9.0.6",
+     "major": 9,
+     "status": "compatible"
+    },
+    "next": {
+     "zoteroVersion": "11.0-dev.5+dac1ad489",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "blockedByZotero": null,
+    "label": "Works with Zotero 10",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "review-details",
+   "ruleId": "OV-REVIEW",
+   "drivers": [
+    "capabilities"
+   ],
+   "reasons": [
+    "Launches programs on your computer"
+   ]
+  }
+ }
+}
