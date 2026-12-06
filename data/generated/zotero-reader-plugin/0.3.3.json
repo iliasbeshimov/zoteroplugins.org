@@ -1,0 +1,382 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-reader-plugin",
+ "repo": "kltng/zotero-reader-plugin",
+ "version": "0.3.3",
+ "tag": "v0.3.3",
+ "releaseAuthor": "kltng",
+ "publishedAt": "2026-12-01T17:40:44Z",
+ "prerelease": false,
+ "asset": {
+  "name": "zotero-reader-bridge.xpi",
+  "url": "https://github.com/kltng/zotero-reader-plugin/releases/download/v0.3.3/zotero-reader-bridge.xpi",
+  "size": 109718,
+  "sha256": "a020e2f85bc317e881b873dffdfcf95dfae8cca75fd728f4e2e02cdf943e84ab",
+  "githubAssetId": 818515442,
+  "uploader": "kltng",
+  "uploadedAt": "2026-12-01T17:40:43Z",
+  "fetchedAt": "2026-12-06T12:18:26.579Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "zotero-reader-bridge@local",
+  "name": "Zotero Reader Bridge",
+  "version": "0.3.3",
+  "description": "Read the current location and selection in open Zotero readers.",
+  "updateUrl": "https://github.com/kltng/zotero-reader-plugin/releases/latest/download/updates.json",
+  "strictMinVersion": "10.0",
+  "strictMaxVersion": "10.0.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 738,
+   "sha256": "b1c94c274ecaf6ceeef3632974c507a1d8a0e3e991d49595c621d21e9f96648a"
+  },
+  {
+   "path": "bridge.js",
+   "size": 692752,
+   "sha256": "6742524a8badd6164283372c41d9bc4f4afe57316a38be4f52de4851c4f417df"
+  },
+  {
+   "path": "manifest.json",
+   "size": 437,
+   "sha256": "cb2531de11f083d74baaca9abbba1ca6389803fc14bdd80637a9e74b0ed74d6f"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.1",
+  "analyzedAt": "2026-12-06T12:18:26.579Z",
+  "input": {
+   "slug": "zotero-reader-plugin",
+   "version": "0.3.3",
+   "sha256": "a020e2f85bc317e881b873dffdfcf95dfae8cca75fd728f4e2e02cdf943e84ab"
+  },
+  "coverage": {
+   "filesTotal": 3,
+   "filesAnalyzed": 2,
+   "filesSkipped": [
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 693490,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": [
+    {
+     "name": "shared",
+     "files": [
+      "bridge.js"
+     ],
+     "identifiedBy": "package-json",
+     "match": "not-in-catalogue"
+    },
+    {
+     "name": "zod",
+     "files": [
+      "bridge.js"
+     ],
+     "identifiedBy": "package-json",
+     "match": "not-in-catalogue"
+    }
+   ]
+  },
+  "network": {
+   "apis": [],
+   "hosts": [],
+   "dynamicUrls": [
+    {
+     "pattern": "http://[<expr>]",
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bridge.js",
+       "line": 2620,
+       "column": 16,
+       "snippet": "new URL(`http://[${address}]`);",
+       "inVendoredCode": true
+      }
+     ]
+    }
+   ],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.11.25"
+  },
+  "capabilities": [
+   {
+    "id": "filesystem",
+    "occurrences": 10,
+    "inVendoredCodeOnly": false,
+    "codeKey": "edcb4d550187",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bridge.js",
+      "line": 17386,
+      "column": 34,
+      "snippet": "Services.dirsvc.get(\"Home\", interfaces.nsIFile).path,",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bridge.js",
+      "line": 17392,
+      "column": 22,
+      "snippet": "stat: (path) => IOUtils.stat(path),",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bridge.js",
+      "line": 17393,
+      "column": 40,
+      "snippet": "makeDirectory: (path, options) => IOUtils.makeDirectory(path, options),",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bridge.js",
+      "line": 17394,
+      "column": 45,
+      "snippet": "setPermissions: (path, mode, umask) => IOUtils.setPermissions(path, mode, umask),",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bridge.js",
+      "line": 17395,
+      "column": 31,
+      "snippet": "read: (path, options) => IOUtils.read(path, options),",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bridge.js",
+      "line": 17396,
+      "column": 38,
+      "snippet": "write: (path, data, options) => IOUtils.write(path, data, options),",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bridge.js",
+      "line": 17397,
+      "column": 35,
+      "snippet": "move: (from, to, options) => IOUtils.move(from, to, options),",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bridge.js",
+      "line": 17398,
+      "column": 24,
+      "snippet": "remove: (path) => IOUtils.remove(path),",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bridge.js",
+      "line": 17400,
+      "column": 30,
+      "snippet": "const file2 = classes[\"@mozilla.org/file/local;1\"].createInstance(interfaces.nsIFile);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bridge.js",
+      "line": 17400,
+      "column": 74,
+      "snippet": "const file2 = classes[\"@mozilla.org/file/local;1\"].createInstance(interfaces.nsIFile);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "IOUtils",
+      "nsIFile"
+     ]
+    }
+   },
+   {
+    "id": "local-http-server",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "codeKey": "0c7d899b1196",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bridge.js",
+      "line": 17427,
+      "column": 28,
+      "snippet": "const remove = register(Zotero.Server.Endpoints, {",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "Zotero.Server.Endpoints"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 9,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://github.com/kltng/zotero-reader-plugin/releases/latest/download/updates.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://github.com/kltng/zotero-reader-plugin/releases/latest/download/updates.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-06T12:18:26.579Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the kltng account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-06T12:18:26.579Z",
+  "appliesTo": {
+   "slug": "zotero-reader-plugin",
+   "version": "0.3.3",
+   "sha256": "a020e2f85bc317e881b873dffdfcf95dfae8cca75fd728f4e2e02cdf943e84ab"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.1",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.11.25",
+   "currentZotero": "10.0.10",
+   "inputHash": "4466298d647b005d615162abcb9b0d0dee3c780779bec41243d0ea329c9ae780"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers this version"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "no-network-found",
+    "hosts": [],
+    "concern": "none",
+    "label": "No web requests found",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NONE"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     },
+     {
+      "id": "local-http-server",
+      "label": "Lets programs on this computer connect through Zotero's built-in server",
+      "concern": "none"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-01T17:40:44Z",
+    "lastCommitAt": "2026-12-01T17:40:40Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "9.0.6",
+     "major": 9,
+     "status": "incompatible"
+    },
+    "next": {
+     "zoteroVersion": "11.0-dev.5+dac1ad489",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "blockedByZotero": null,
+    "label": "Works with Zotero 10",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "low-concern",
+   "ruleId": "OV-LOW",
+   "drivers": []
+  }
+ }
+}
