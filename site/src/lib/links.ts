@@ -11,6 +11,9 @@ export const LINKEDIN = "https://www.linkedin.com/company/zoteroplugins/";
 /** The README badge's Markdown: the grade image, linked to the plugin's page. */
 export const badgeMarkdown = (slug: string) =>
   `[![Zotero Plugins grade](${SITE}/badge/${slug}.svg)](${SITE}/p/${slug})`;
+/** The downloads badge's Markdown, linked to the plugin's page like the grade badge. */
+export const downloadsBadgeMarkdown = (slug: string) =>
+  `[![Downloads](${SITE}/badge/${slug}/downloads.svg)](${SITE}/p/${slug})`;
 /** The plugin page offers the README badge at these grades; below them, the developer checklist. */
 export const offersBadge = (grade: string) => grade === "A+" || grade === "A" || grade === "B";
 /** Where librarians and readers write to us; forwards to the maintainer. */
