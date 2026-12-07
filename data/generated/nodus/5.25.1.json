@@ -3745,7 +3745,7 @@
  "trustCard": {
   "schemaVersion": 1,
   "rulesVersion": "0.9.1-preview",
-  "computedAt": "2026-12-07T13:50:43.823Z",
+  "computedAt": "2026-12-07T21:37:54.432Z",
   "appliesTo": {
    "slug": "nodus",
    "version": "5.25.1",
@@ -3756,7 +3756,7 @@
    "provenanceCheckerVersion": "lite-0.4",
    "hostsTableVersion": "2026.11.25",
    "currentZotero": "10.0.10",
-   "inputHash": "38918e34e10e441ae975b9be300e2d191558f9aaed2b6ea17012555c9123fb40"
+   "inputHash": "959474ed6fc059a4a2410882f0e242a0f5a279e218ecb2279148f5d2baaeb01e"
   },
   "facets": {
    "sourceTransparency": {
@@ -3852,12 +3852,6 @@
    "capabilities": {
     "badges": [
      {
-      "id": "download-exec",
-      "label": "Downloads and runs a program we haven't reviewed yet",
-      "concern": "high",
-      "detail": "We haven't yet reviewed who publishes the file or whether anything stops it changing, so it counts as a high concern until we do. From astral-sh/python-build-standalone on GitHub; checked only against a checksum from the same place, which catches a broken download but not a swapped one."
-     },
-     {
       "id": "process-launch",
       "label": "Launches programs on your computer",
       "concern": "medium",
@@ -3867,6 +3861,12 @@
       "id": "clipboard",
       "label": "Uses the clipboard",
       "concern": "low"
+     },
+     {
+      "id": "download-exec",
+      "label": "Downloads a fixed Python build when you set up local voices or translation",
+      "concern": "low",
+      "detail": "It checks the download against a fingerprint written into the plugin, so only a new version of the plugin can change what runs. The download comes from Astral, who build and publish python-build-standalone. When you choose to set up a local voice or the Translation Center (and, in newer releases, local OCR), it downloads Python 3.12.14 (build 20260901) from GitHub. We checked that the fingerprints in the plugin match the ones Astral publishes for that build. The README doesn't mention the download; the Translation Center's install dialog lists it."
      },
      {
       "id": "dynamic-code",
@@ -3894,11 +3894,11 @@
       "concern": "none"
      }
     ],
-    "concern": "high",
+    "concern": "medium",
     "drivers": [
      "CAP-MINOR",
-     "CAP-DOWNLOAD-EXEC",
-     "CAP-PROCESS"
+     "CAP-PROCESS",
+     "CAP-DOWNLOAD-EXEC-FIXED"
     ]
    },
    "requirements": {
@@ -3937,13 +3937,13 @@
    }
   },
   "overall": {
-   "label": "high-concern",
-   "ruleId": "OV-HIGH",
+   "label": "review-details",
+   "ruleId": "OV-REVIEW",
    "drivers": [
     "capabilities"
    ],
    "reasons": [
-    "Downloads and runs a program we haven't reviewed yet"
+    "Launches programs on your computer"
    ]
   }
  }

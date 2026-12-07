@@ -3559,7 +3559,7 @@
  "trustCard": {
   "schemaVersion": 1,
   "rulesVersion": "0.9.1-preview",
-  "computedAt": "2026-12-07T13:50:43.823Z",
+  "computedAt": "2026-12-07T21:37:54.432Z",
   "appliesTo": {
    "slug": "nodus",
    "version": "5.21.0.17",
@@ -3570,7 +3570,7 @@
    "provenanceCheckerVersion": "lite-0.4",
    "hostsTableVersion": "2026.11.25",
    "currentZotero": "10.0.10",
-   "inputHash": "a3b53813970ba0cc5941e7d0c2fdafed40c024f392e251fd9448b6e505f7d0af"
+   "inputHash": "d527d3623e274c98eb411b96055ac9155336035bfb1aab45298c13c6070f3b34"
   },
   "facets": {
    "sourceTransparency": {
@@ -3582,7 +3582,7 @@
     "updates": {
      "kind": "other-listed-project",
      "label": "Updates come from jorgepb96/nodus-for-zotero, another listed project with the same add-on ID",
-     "check": "Zotero will update it to version 5.25.1 from jorgepb96/nodus-for-zotero on GitHub (rated: Serious concerns found)"
+     "check": "Zotero will update it to version 5.25.1 from jorgepb96/nodus-for-zotero on GitHub (rated: Review the details)"
     },
     "partialAnalysis": null,
     "concern": "low",
@@ -3665,12 +3665,6 @@
    "capabilities": {
     "badges": [
      {
-      "id": "download-exec",
-      "label": "Downloads and runs a program we haven't reviewed yet",
-      "concern": "high",
-      "detail": "We haven't yet reviewed who publishes the file or whether anything stops it changing, so it counts as a high concern until we do. From astral-sh/python-build-standalone on GitHub; checked only against a checksum from the same place, which catches a broken download but not a swapped one."
-     },
-     {
       "id": "process-launch",
       "label": "Launches programs on your computer",
       "concern": "medium",
@@ -3680,6 +3674,12 @@
       "id": "clipboard",
       "label": "Uses the clipboard",
       "concern": "low"
+     },
+     {
+      "id": "download-exec",
+      "label": "Downloads a fixed Python build when you set up local voices or translation",
+      "concern": "low",
+      "detail": "It checks the download against a fingerprint written into the plugin, so only a new version of the plugin can change what runs. The download comes from Astral, who build and publish python-build-standalone. When you choose to set up a local voice or the Translation Center (and, in newer releases, local OCR), it downloads Python 3.12.14 (build 20260901) from GitHub. We checked that the fingerprints in the plugin match the ones Astral publishes for that build. The README doesn't mention the download; the Translation Center's install dialog lists it."
      },
      {
       "id": "dynamic-code",
@@ -3707,11 +3707,11 @@
       "concern": "none"
      }
     ],
-    "concern": "high",
+    "concern": "medium",
     "drivers": [
      "CAP-MINOR",
-     "CAP-DOWNLOAD-EXEC",
-     "CAP-PROCESS"
+     "CAP-PROCESS",
+     "CAP-DOWNLOAD-EXEC-FIXED"
     ]
    },
    "requirements": {
@@ -3750,13 +3750,13 @@
    }
   },
   "overall": {
-   "label": "high-concern",
-   "ruleId": "OV-HIGH",
+   "label": "review-details",
+   "ruleId": "OV-REVIEW",
    "drivers": [
     "capabilities"
    ],
    "reasons": [
-    "Downloads and runs a program we haven't reviewed yet"
+    "Launches programs on your computer"
    ]
   }
  }

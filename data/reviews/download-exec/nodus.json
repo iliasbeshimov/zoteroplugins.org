@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "slug": "nodus",
+  "version": "5.25.1",
+  "sha256": "1686c2297429cecb99856c7293c530f5171093b297fe42739b856daa0241bb2f",
+  "codeKey": "8b987e5304c3",
+  "reviewedAt": "2026-12-07",
+  "method": "Read by hand in the release file (content/local-tts.sys.mjs: S, downloadModel, basePython, installEngine, LocalTTS.stream; content/translation-service.sys.mjs: manifest, basePython, installEngine; content/ocr-service.sys.mjs: manifest, downloadVerified, basePython, installTask; content/runtime/tts-shared.js: manifest_default; content/runtime/translate/python.json and content/runtime/ocr/python.json; content/translation-center.js: the install dialog) and the READMEs of jorgepb96/nodus and jorgepb96/nodus-for-zotero; the four pinned SHA-256 values checked against the SHA256SUMS file Astral publishes with python-build-standalone release 20260901; every quote checked against the release file by script; level from the fixed rule; label and summary written by Claude Opus 5.5.",
+  "real": true,
+  "concern": "low",
+  "rule": "CAP-DOWNLOAD-EXEC-FIXED",
+  "label": "Downloads a fixed Python build when you set up local voices or translation",
+  "summary": "When you choose to set up a local voice or the Translation Center (and, in newer releases, local OCR), it downloads Python 3.12.14 (build 20260901) from GitHub. We checked that the fingerprints in the plugin match the ones Astral publishes for that build. The README doesn't mention the download; the Translation Center's install dialog lists it.",
+  "facts": {
+    "what": "CPython 3.12.14 from python-build-standalone release 20260901, the install_only_stripped archive for the computer's system (macOS Apple silicon or Intel, Windows x64, Linux x64), unpacked with the system's tar into the plugin's data folder. The same pinned build serves three features, each in its own folder: the local voices (text to speech), the Translation Center (BabelDOC) and local OCR; OCR reuses the Translation Center's copy when its version matches. Each then installs its Python packages with pip from lock files shipped in the plugin, every wheel pinned by SHA-256 (--require-hashes --only-binary=:all: --no-deps); that is a separate package finding, not part of this one.",
+    "urls": [
+      "https://github.com/astral-sh/python-build-standalone/releases/download/20260901/cpython-3.12.14+20260901-<triple>-install_only_stripped.tar.gz"
+    ],
+    "source": "official",
+    "publisher": "Astral, who build and publish python-build-standalone",
+    "transport": "https",
+    "integrity": "pinned",
+    "trigger": "user-clicks-install",
+    "toldInReadme": "no",
+    "triggerQuote": {
+      "file": "content/translation-center.js",
+      "text": "const run = TS.install({ repair: !!repair });"
+    },
+    "trigger2Quote": {
+      "file": "content/local-tts.sys.mjs",
+      "text": "job.phase = \"engine\"; notify(true);"
+    },
+    "sourceQuote": {
+      "file": "content/local-tts.sys.mjs",
+      "text": "const asset = { url: \"https://github.com/astral-sh/python-build-standalone/releases/download/\" + S().python.build + \"/\" + encodeURIComponent(name), bytes: -1, sha256: target.sha256 };"
+    },
+    "pinnedQuote": {
+      "file": "content/runtime/tts-shared.js",
+      "text": "sha256: \"81a359f1cfadd4da11766534c5913791cea55f26e1bb902cacd2a531bb1e4b2b\","
+    },
+    "integrityQuote": {
+      "file": "content/local-tts.sys.mjs",
+      "text": "if ((await sha256File(archive, signal)) !== target.sha256) throw new Error(\"TTS_INTEGRITY_FAILED\");"
+    },
+    "notes": "Local voices: S() (local-tts.sys.mjs 35-42) loads chrome://nodus/content/runtime/tts-shared.js from the plugin itself, whose manifest_default (tts-shared.js 1408-1449) holds the version, build and a SHA-256 per platform. basePython() (349) builds the URL from them (361), downloads it (362), compares its SHA-256 with the pinned value and throws on a mismatch (369), then unpacks it with tar (370-371). It runs from installEngine() (391, 408), which downloadModel() (251) calls after the user downloads a local voice (277), and which LocalTTS.stream (812) calls only for a voice model already downloaded. Translation Center: manifest() (translation-service.sys.mjs 76) reads content/runtime/translate/python.json from the plugin; basePython() (289) downloads (301) and checks the SHA-256 the same way (308); installEngine() (332, 360) runs from the Install button of a dialog in translation-center.js (1125-1136) that lists 'Python {v} (python-build-standalone)' with its size. OCR: content/runtime/ocr/python.json has the same four values; ocr-service.sys.mjs basePython() (320) reuses the Translation Center's Python when its version matches, else downloads (344) through downloadVerified() (303), which removes the file on a size or SHA-256 mismatch; installTask() (479, 505) runs from the OCR Center. Neither the jorgepb96/nodus README nor the jorgepb96/nodus-for-zotero README mentions Python or the download.",
+    "reviewerNote": "Fingerprint written into the plugin and the program's maker, so CAP-DOWNLOAD-EXEC-FIXED (low). Checked on 2026-12-07 that the four sha256 values (aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu) equal the lines for the matching install_only_stripped archives in SHA256SUMS of github.com/astral-sh/python-build-standalone/releases/tag/20260901 (a regular release of 2026-09-01). The scanner read the check as a checksum from the same place because target.sha256 comes from a script the plugin loads with loadSubScriptWithOptions, which it doesn't follow; the values are literals in the plugin. The scanner flagged the local voices and the Translation Center (two occurrences) but not the OCR download, which goes through downloadVerified(); it is the same build and fingerprints and is covered here. Requested by the developer on iliasbeshimov/zoteroplugins.org#27 about 5.20.0.12, whose only download was the local voices'; 5.21.0.9 added the Translation Center download, so this review is of the current 5.25.1."
+  },
+  "alsoAppliesTo": [
+    {
+      "version": "5.21.0.17",
+      "sha256": "f7c8a591c9e1d39a6b13e20300dec539a1ae003a2195d49d285de506757e2c90",
+      "how": "Compared by hand with 5.25.1: content/local-tts.sys.mjs, content/translation-service.sys.mjs and content/runtime/translate/python.json are identical; content/runtime/tts-shared.js differs only in seven source-path comments (vendor/nodus/shared/ became shared/), with the same four fingerprints. It has no local OCR yet."
+    }
+  ]
+}
