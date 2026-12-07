@@ -3,7 +3,8 @@
 
 Fails (exit 1) when site/ holds anything other than exactly one zotero-atlas-<version>.xpi whose
 version is the latest release's, whose SHA-256 is that release asset's, and whose version, path
-and SHA-256 are the ones install.html, index.html, trust.html and _headers state.
+and SHA-256 are the ones install.html, index.html, trust.html and _headers state, and the
+README's release badge (badge/release.svg, drawn by site_badges.py) names that version.
 
   python3 check_site_release.py            (GITHUB_TOKEN optional, raises the rate limit)
 """
@@ -64,6 +65,7 @@ def main() -> int:
         "index.html": [xpi.name],
         "trust.html": [f"{version} file's SHA-256", sha],
         "_headers": [f"/{xpi.name}\n", f'filename="{xpi.name}"'],
+        "badge/release.svg": [f">v{version}<"],
     }
     for page, needles in need.items():
         text = (SITE / page).read_text(encoding="utf-8")

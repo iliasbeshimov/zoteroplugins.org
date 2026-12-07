@@ -14,11 +14,11 @@ plugins, see what each one's code does, and install in one click.</p>
 
 <p align="center">
   <a href="https://zoteroplugins.org/p/zotero-atlas"><img src="https://zoteroplugins.org/badge/zotero-atlas.svg" alt="Zotero Plugins grade"></a>
-  <a href="https://github.com/iliasbeshimov/zotero-atlas/releases/latest"><img src="https://img.shields.io/github/v/release/iliasbeshimov/zotero-atlas?label=release&color=2f6fdb" alt="Release"></a>
+  <a href="https://github.com/iliasbeshimov/zotero-atlas/releases/latest"><img src="https://zoteroatlas.com/badge/release.svg" alt="Release"></a>
   <a href="https://zoteroplugins.org/p/zotero-atlas"><img src="https://zoteroplugins.org/badge/zotero-atlas/downloads.svg" alt="Downloads"></a>
-  <a href="https://www.zotero.org/download/"><img src="https://img.shields.io/badge/Zotero-7%20to%2011-cc2936" alt="Works with Zotero 7 to 11"></a>
-  <a href="#check-what-you-install"><img src="https://img.shields.io/badge/build-reproducible%2C%20attested-5b3fc4" alt="Reproducible build, attested"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/iliasbeshimov/zotero-atlas?color=777" alt="MIT"></a>
+  <a href="https://www.zotero.org/download/"><img src="https://zoteroatlas.com/badge/zotero.svg" alt="Works with Zotero 7 to 11"></a>
+  <a href="#check-what-you-install"><img src="https://zoteroatlas.com/badge/build.svg" alt="Reproducible build, attested"></a>
+  <a href="LICENSE"><img src="https://zoteroatlas.com/badge/license.svg" alt="MIT"></a>
 </p>
 
 <p align="center"><img src="docs/readme/search-demo.gif" width="880" alt="Searching in Zotero Atlas: each result shows the plugin's icon, its grade and the reason for it, how many people use it and what it needs, and a C-graded plugin says to read why first"></p>

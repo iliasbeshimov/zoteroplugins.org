@@ -6,7 +6,7 @@ name: zoteroatlas.com
 on:
   push:
     branches: [main]
-    paths: ["zotero-atlas/site/**", "zotero-atlas/stamp_site.py", "zotero-atlas/check_site_release.py"]
+    paths: ["zotero-atlas/site/**", "zotero-atlas/stamp_site.py", "zotero-atlas/site_badges.py", "zotero-atlas/check_site_release.py"]
   workflow_dispatch:
 
 permissions:
@@ -29,7 +29,7 @@ jobs:
         run: |
           git fetch -q origin main
           if [ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ] && [ "$GITHUB_EVENT_NAME" = "push" ] \
-             && ! git diff --quiet "$GITHUB_SHA" origin/main -- zotero-atlas/site zotero-atlas/stamp_site.py; then
+             && ! git diff --quiet "$GITHUB_SHA" origin/main -- zotero-atlas/site zotero-atlas/stamp_site.py zotero-atlas/site_badges.py; then
             echo "A newer commit changes the site; its own run deploys it."
             echo "SKIP=1" >> "$GITHUB_ENV"
           fi
@@ -37,9 +37,10 @@ jobs:
       - name: Stamp asset links
         if: env.SKIP != '1'
         run: |
+          python3 zotero-atlas/site_badges.py
           python3 zotero-atlas/stamp_site.py
           if ! git diff --quiet -- zotero-atlas/site; then
-            echo "::warning::Asset stamps were stale in the commit; deploying the re-stamped pages. Run zotero-atlas/stamp_site.py before committing."
+            echo "::warning::Asset stamps or README badges were stale in the commit; deploying them redone. Run zotero-atlas/site_badges.py and stamp_site.py before committing."
           fi
 
       - name: Check the .xpi matches the latest release
@@ -62,7 +63,7 @@ jobs:
         if: env.SKIP != '1'
         run: |
           sleep 10
-          for p in / /install /trust /privacy /robots.txt /sitemap.xml; do
+          for p in / /install /trust /privacy /robots.txt /sitemap.xml /badge/release.svg; do
             code=$(curl -s -o /dev/null -w '%{http_code}' "https://zoteroatlas.com$p")
             echo "$p $code"; [ "$code" = 200 ] || { echo "::error::$p returned $code"; exit 1; }
           done
