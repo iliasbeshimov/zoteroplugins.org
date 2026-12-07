@@ -435,6 +435,7 @@ window.ZoteroAtlasFind = (ctx) => {
         const foot = el("div", "pfoot");
         const meta = el("span", "smeta");
         meta.append(gradePill(e.grade));
+        if (k.ours) meta.append(oursTag());
         if (use(e) != null) meta.append(el("span", "", `${fmtUse(use(e))} in use`));
         if (e.stars) meta.append(el("span", "", `GitHub ${fmtStars(e.stars)}`));
         foot.append(meta, action(e, { compact: true }));
@@ -738,6 +739,14 @@ window.ZoteroAtlasFind = (ctx) => {
   // -------------------------------------------------------------------------------------------
   // A plugin's page
 
+  /** Our own plugin among the picks says so, wherever it's shown. */
+  function oursTag() {
+    const t = el("span", "ours", "Made by us");
+    t.title =
+      "Made by the people who run zoteroplugins.org, and graded by the same rules as every plugin";
+    return t;
+  }
+
   function stat(label, value, sub, extra) {
     const c = el("div", "stat");
     c.append(el("span", "lab", label));
@@ -765,6 +774,16 @@ window.ZoteroAtlasFind = (ctx) => {
     const who = el("div", "who");
     who.append(el("h1", "", e.name), el("p", "pline big", lineOf(e)));
     who.append(el("p", "muted", `${owner(e)} · ${(e.repo || "").replace(/^https:\/\//, "")}`));
+    if ((d.shelves?.picks || []).some((k) => k.slug === e.slug && k.ours)) {
+      const ours = el("p", "ours-line");
+      ours.append(
+        oursTag(),
+        document.createTextNode(
+          " Made by the people who run zoteroplugins.org, and graded by the same rules as every plugin.",
+        ),
+      );
+      who.append(ours);
+    }
     hero.append(icon(e, 72), who, action(e, { big: true }));
     box.append(hero);
 
