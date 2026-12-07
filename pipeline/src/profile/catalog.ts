@@ -296,6 +296,7 @@ export function buildShelves(
       w: k.w,
       h: k.h,
       alt: k.alt,
+      ...(k.ours ? { ours: true as const } : {}),
     })),
     rising: rising(candidates, src.growth ?? new Map(), new Set(), SHELF_LENGTH).map((r) => ({
       slug: r.plugin.slug,

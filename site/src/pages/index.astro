@@ -146,6 +146,11 @@ const packs = PACKS.map((pack) => ({ pack, picks: resolvePack(pack) }));
                   <span class="pl">{k.plugin.line}</span>
                   <span class="meta">
                     <GradeTag grade={k.plugin.grade} size="xs" />
+                    {k.ours && (
+                      <span class="ours" title="Made by the people who run this site, and graded by the same rules as every plugin">
+                        Made by us
+                      </span>
+                    )}
                     {k.plugin.inUseText && <span>{k.plugin.inUseText} in use</span>}
                     {k.plugin.starsShort && <Stars n={k.plugin.starsShort} />}
                   </span>
@@ -757,6 +762,16 @@ const packs = PACKS.map((pack) => ({ pack, picks: resolvePack(pack) }));
     font-size: 15px;
     line-height: 1.35;
     color: var(--ink-2);
+  }
+  /* Our own plugin among the picks says so. */
+  .ours {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 12.5px;
+    font-weight: 650;
+    white-space: nowrap;
   }
   /* Lists: icon, name, one line, then grade, use and stars. Most used is ranked down two columns
      (1–5, then 6–10); rising and new fill three. */

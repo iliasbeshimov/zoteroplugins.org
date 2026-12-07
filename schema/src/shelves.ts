@@ -9,7 +9,8 @@
  * that works with the current Zotero, and a screenshot that shows what it does. Nobody pays to be
  * here. The site shows the first three that still qualify; Zotero Atlas shows the first three the
  * reader hasn't installed, so the list is longer than three. A pick whose plugin stops being
- * listed or stops working drops out until it's replaced.
+ * listed or stops working drops out until it's replaced. A pick made by the people who run this
+ * site is marked `ours` and always shows a "Made by us" label; it has to qualify the same way.
  */
 export interface Pick {
   slug: string;
@@ -19,9 +20,19 @@ export interface Pick {
   h: number;
   /** What the screenshot shows, for its alt text. */
   alt: string;
+  /** Made by the people who run this site: shown with a "Made by us" label wherever it appears. */
+  ours?: true;
 }
 
 export const PICKS: Pick[] = [
+  {
+    slug: "zotero-source-finder",
+    shot: "/shots/zotero-source-finder.jpg",
+    w: 870,
+    h: 520,
+    alt: "A reference selected in a PDF, with Source Finder's panel: the work it cites, Free copy available, and Add with PDF",
+    ours: true,
+  },
   {
     slug: "zoplicate",
     shot: "/shots/zoplicate.jpg",

@@ -170,6 +170,12 @@ export const CatalogShelves = z.object({
         w: z.int().positive(),
         h: z.int().positive(),
         alt: z.string(),
+        ours: z
+          .literal(true)
+          .optional()
+          .describe(
+            "Made by the people who run zoteroplugins.org: shown with a 'Made by us' label. Absent on everyone else's picks",
+          ),
       }),
     )
     .describe("Chosen by hand, in order; a reader is shown the first few that fit"),
