@@ -1,5 +1,5 @@
 -- 2026-12: Source Finder's numbers, as people choose to share them from its settings (see worker.js).
--- Run once on the live database: wrangler d1 execute zotero-atlas --remote --file migrations/0003-source-finder.sql
+-- Run once on the live database: wrangler d1 execute zotero-atlas --remote --file migrations/0005-source-finder.sql
 CREATE TABLE IF NOT EXISTS sf_shares (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   -- The day it arrived, no time.

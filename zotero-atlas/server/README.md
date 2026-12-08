@@ -72,7 +72,7 @@ wrangler d1 create zotero-atlas            # paste the database_id into wrangler
 wrangler d1 execute zotero-atlas --remote --file schema.sql
 # the live database, once per file in migrations/, in order
 wrangler d1 execute zotero-atlas --remote --file migrations/0002-ratings.sql
-wrangler d1 execute zotero-atlas --remote --file migrations/0003-source-finder.sql
+wrangler d1 execute zotero-atlas --remote --file migrations/0005-source-finder.sql
 wrangler d1 execute zotero-atlas --remote --file migrations/0003-guides.sql
 # website reviews (without these the form answers that reviews aren't open yet)
 wrangler secret put TURNSTILE_SECRET       # the zoteroplugins.org Turnstile widget's secret
