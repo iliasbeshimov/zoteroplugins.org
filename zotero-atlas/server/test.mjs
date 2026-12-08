@@ -8,6 +8,7 @@ import {
   hmacHex,
   netPrefix,
   parseRating,
+  parseShare,
   parseWebReview,
   previousMonth,
   publicRatings,
@@ -210,4 +211,56 @@ test("a removal is counted by how long the install was there", () => {
   assert.equal(usedBucket("2026-11-01T12:00:00.000Z", now), "longer");
   assert.equal(usedBucket(null, now), null);
   assert.equal(usedBucket("2026-12-02T00:00:00.000Z", now), null);
+});
+
+const share = (o = {}) => ({
+  turnstile: "tok",
+  v: "1.1.0",
+  zotero: "10.0.3",
+  os: "mac",
+  from: "2026-12-01",
+  to: "2026-12-08",
+  key: 0,
+  email: 1,
+  n: { looked_up: 12, found_crossref: 7, found: 9 },
+  ...o,
+});
+const dec9 = new Date("2026-12-09T10:00:00Z");
+
+test("Source Finder share: the counts and fields we keep, sorted, and nothing else", () => {
+  assert.deepEqual(parseShare({ ...share(), extra: "dropped", id: "x" }, dec9), {
+    token: "tok",
+    version: "1.1.0",
+    zotero: "10.0.3",
+    os: "mac",
+    from: "2026-12-01",
+    to: "2026-12-08",
+    key: 0,
+    email: 1,
+    counts: { found: 9, found_crossref: 7, looked_up: 12 },
+  });
+});
+
+test("Source Finder share: refused when a field is wrong", () => {
+  const bad = [
+    { turnstile: "" },
+    { v: "1.1" },
+    { zotero: "ten" },
+    { os: "beos" },
+    { from: "2026-12-09", to: "2026-12-08" },
+    { from: "2026-02-30" },
+    { from: "2026-11-30" },
+    { to: "2026-12-11" },
+    { key: true },
+    { email: "yes" },
+    { n: {} },
+    { n: [] },
+    { n: { "Looked Up": 1 } },
+    { n: { found: 0 } },
+    { n: { found: 1.5 } },
+    { n: { found: 100001 } },
+    { n: Object.fromEntries(Array.from({ length: 81 }, (_, i) => [`c${i}x`, 1])) },
+  ];
+  for (const o of bad) assert.equal(parseShare(share(o), dec9), null, JSON.stringify(o));
+  assert.ok(parseShare(share({ to: "2026-12-10" }), dec9), "tomorrow, for a reader ahead of UTC");
 });

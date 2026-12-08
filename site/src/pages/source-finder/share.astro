@@ -1,0 +1,284 @@
+---
+/**
+ * /source-finder/share#v=…&zotero=…&os=…&from=…&to=…&key=0&email=1&looked_up=12&found=9…
+ * Source Finder's settings open this page with the reader's own numbers after "#", which browsers
+ * never send to a server; the first script takes them out of the address before anything else
+ * (analytics included) can read it. The page shows them, and sends them to zoteroatlas.com only
+ * when the reader presses Send (after a Turnstile check). What's stored is in
+ * zotero-atlas/server/README.md: no ID, no IP address.
+ */
+import SiteFooter from "../../components/SiteFooter.astro";
+import SiteHeader from "../../components/SiteHeader.astro";
+import Base from "../../layouts/Base.astro";
+
+const SITE_KEY = "0x4AAAAAAFLUiYqWzSW4lRSQ";
+const TEST_KEY = "1x00000000000000000000AA";
+const siteKey =
+  import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || (import.meta.env.DEV ? TEST_KEY : SITE_KEY);
+---
+
+<Base
+  title="Share your Source Finder numbers · Zotero Plugins Atlas"
+  description="The numbers Source Finder counted on your computer, to share if you choose."
+  noindex
+>
+  <script is:inline>
+    // Before anything else reads the address: keep the numbers for this tab, then drop them from it.
+    (() => {
+      const k = "sf-share";
+      try {
+        if (location.hash.length > 1) sessionStorage.setItem(k, location.hash.slice(1));
+        window.__sfShare = sessionStorage.getItem(k) || "";
+      } catch {
+        window.__sfShare = location.hash.slice(1);
+      }
+      if (location.hash) history.replaceState(history.state, "", location.pathname);
+    })();
+  </script>
+  <SiteHeader />
+  <main class="page">
+    <h1>Your Source Finder numbers</h1>
+    <p class="lead">
+      Source Finder counted these on your computer. <strong>Nothing has been sent.</strong> They came
+      in the part of this page's address after "#", which browsers never send. If you press Send,
+      they go to us: they show where Source Finder finds references and where it misses, so we can
+      make it better.
+    </p>
+
+    <p id="empty" hidden>
+      There's nothing to share here. Open this page from Source Finder: Zotero Settings → Source
+      Finder → Share these numbers….
+    </p>
+
+    <section id="numbers" hidden>
+      <p id="period" class="muted"></p>
+      <table>
+        <tbody id="rows"></tbody>
+      </table>
+      <h2>Also sent</h2>
+      <ul id="also"></ul>
+      <h2>Never sent</h2>
+      <p>
+        No reference, title or DOI; not your email or OpenAlex key; no ID and no IP address. We
+        can't tell who sent them, or link two shares together. They're kept privately and never
+        published.
+      </p>
+      <details>
+        <summary>Exactly what Send sends</summary>
+        <pre id="raw"></pre>
+      </details>
+      <form id="send">
+        <div class="ts" data-sitekey={siteKey}></div>
+        <button type="submit" class="btn">Send</button>
+        <p id="status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+  <SiteFooter />
+</Base>
+
+<script>
+  const API = "https://zoteroatlas.com/api/v1/source-finder/stats";
+  // What each count means, in Source Finder's words. Names it adds later show as they are.
+  const LABEL: Record<string, string> = {
+    looked_up: "References looked up",
+    found: "Found for you",
+    found_crossref: "… found in Crossref",
+    found_openalex: "… found in OpenAlex",
+    found_semantic_scholar: "… found in Semantic Scholar",
+    found_open_library: "… found in Open Library",
+    choose: "Gave a short list to choose from",
+    picked: "Picked from the list",
+    not_found: "Not found",
+    couldnt_search: "Couldn't search (the catalogues turned it away)",
+    retry: "Tried again",
+    reported: "Misses reported",
+    scholar: "Searched Google Scholar",
+    in_library: "Already in your library",
+    free_unpaywall: "Free copy via Unpaywall",
+    free_arxiv: "Free preprint on arXiv",
+    free_archive: "Free at the Internet Archive",
+    free_other: "Free copy elsewhere",
+    borrowable: "Free to borrow at Open Library",
+    free_unknown: "Couldn't check for a free copy",
+    no_free: "No free copy",
+    add_with_pdf: "Added, asking for the PDF",
+    add_without_pdf: "Added without the PDF",
+    added: "Added to your library",
+    added_with_file: "… with a PDF",
+    add_failed: "Couldn't add",
+    linked: "Linked to the paper that cites it",
+    open_publisher: "Opened the publisher's page",
+    open_library: "Opened Library Lookup",
+    open_worldcat: "Opened WorldCat",
+    open_openlibrary: "Opened Open Library",
+    saved_from_browser: "Saved from the browser with the Zotero Connector",
+    find_pdf: "Looked for a PDF of an item you had",
+    find_pdf_found: "… PDF found",
+    opened_pdf: "Opened a PDF from the panel",
+    citation_opened: "Opened a cited paper by clicking its citation",
+    alert_settings: "Opened settings from a note",
+  };
+  const SERVICE: Record<string, string> = {
+    crossref: "Crossref",
+    openalex: "OpenAlex",
+    semantic_scholar: "Semantic Scholar",
+    open_library: "Open Library",
+    arxiv: "arXiv",
+  };
+  const WHY: Record<string, string> = {
+    busy: "busy",
+    daily: "the day's free searches used up",
+    limited: "limiting requests",
+    down: "didn't answer",
+  };
+  const FIELDS = new Set(["v", "zotero", "os", "from", "to", "key", "email"]);
+  const COUNT = /^[a-z][a-z0-9_]{1,39}$/;
+  const OS: Record<string, string> = { mac: "macOS", windows: "Windows", linux: "Linux" };
+
+  function label(name: string): string {
+    if (LABEL[name]) return LABEL[name];
+    const m = name.match(/^refused_(.+)_(busy|daily|limited|down)$/);
+    if (m) return `${SERVICE[m[1]] ?? m[1].replace(/_/g, " ")} turned searches away: ${WHY[m[2]]}`;
+    return name.replace(/_/g, " ");
+  }
+  const day = (d: string) =>
+    new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+  const q = new URLSearchParams((window as unknown as { __sfShare?: string }).__sfShare ?? "");
+  const n: Record<string, number> = {};
+  for (const [k, v] of q) {
+    if (FIELDS.has(k) || !COUNT.test(k)) continue;
+    const x = Number(v);
+    if (Number.isInteger(x) && x > 0 && x <= 100000) n[k] = x;
+  }
+  const payload = {
+    v: q.get("v") ?? "",
+    zotero: q.get("zotero") ?? "",
+    os: q.get("os") ?? "",
+    from: q.get("from") ?? "",
+    to: q.get("to") ?? "",
+    key: q.get("key") === "1" ? 1 : 0,
+    email: q.get("email") === "1" ? 1 : 0,
+    n,
+  };
+  const $ = (id: string) => document.getElementById(id) as HTMLElement;
+
+  if (!Object.keys(n).length || !payload.v) {
+    $("empty").hidden = false;
+  } else {
+    $("numbers").hidden = false;
+    $("period").textContent =
+      payload.from === payload.to ? `Counted on ${day(payload.from)}.` : `Counted from ${day(payload.from)} to ${day(payload.to)}.`;
+    const order = Object.keys(LABEL);
+    const names = Object.keys(n).sort((a, b) => {
+      const ia = order.indexOf(a);
+      const ib = order.indexOf(b);
+      return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || a.localeCompare(b);
+    });
+    for (const k of names) {
+      const tr = document.createElement("tr");
+      const th = document.createElement("th");
+      th.scope = "row";
+      th.textContent = label(k);
+      const td = document.createElement("td");
+      td.textContent = n[k].toLocaleString("en-US");
+      tr.append(th, td);
+      $("rows").append(tr);
+    }
+    for (const line of [
+      `Source Finder ${payload.v}, Zotero ${payload.zotero}, ${OS[payload.os] ?? payload.os}`,
+      `Whether you've added an email for Crossref: ${payload.email ? "yes" : "no"}`,
+      `Whether you've added an OpenAlex key: ${payload.key ? "yes" : "no"}`,
+      "The dates above",
+    ]) {
+      const li = document.createElement("li");
+      li.textContent = line;
+      $("also").append(li);
+    }
+    $("raw").textContent = JSON.stringify(payload, null, 2);
+  }
+
+  type Turnstile = {
+    render: (el: HTMLElement, o: { sitekey: string; size?: string }) => string;
+    reset: (id?: string) => void;
+    getResponse: (id?: string) => string | undefined;
+  };
+  const MESSAGES: Record<string, string> = {
+    turnstile: "The check against bots didn't pass. Please try again.",
+    invalid: "These numbers don't look complete. Open this page again from Source Finder's settings.",
+    "not-open": "Sharing isn't open yet. Please try again later.",
+  };
+  const form = $("send") as HTMLFormElement;
+  const box = form.querySelector(".ts") as HTMLElement;
+  const status = $("status");
+  let widget: string | undefined;
+  if (!$("numbers").hidden) {
+    const s = document.createElement("script");
+    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    s.async = true;
+    s.onload = () => {
+      const t = (window as unknown as { turnstile?: Turnstile }).turnstile;
+      widget = t?.render(box, { sitekey: box.dataset.sitekey ?? "", size: "flexible" });
+    };
+    document.head.append(s);
+  }
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const t = (window as unknown as { turnstile?: Turnstile }).turnstile;
+    const token = t?.getResponse(widget);
+    if (!token) {
+      status.textContent = "Please wait for the check against bots to finish.";
+      return;
+    }
+    const button = form.querySelector("button") as HTMLButtonElement;
+    button.disabled = true;
+    status.textContent = "Sending…";
+    try {
+      const res = await fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...payload, turnstile: token }),
+      });
+      const out = await res.json().catch(() => ({}));
+      if (res.status === 201) {
+        try {
+          sessionStorage.removeItem("sf-share");
+        } catch {}
+        form.replaceChildren();
+        const done = document.createElement("p");
+        done.className = "done";
+        done.textContent = "Sent. Thank you: this helps us make Source Finder find more.";
+        form.append(done);
+        return;
+      }
+      status.textContent = MESSAGES[out.error] ?? "That didn't work. Please try again in a moment.";
+    } catch {
+      status.textContent = "Couldn't reach the server. Please try again in a moment.";
+    }
+    button.disabled = false;
+    t?.reset(widget);
+  });
+</script>
+
+<style>
+  .page { max-width: 720px; margin: 0 auto; padding: 56px var(--gutter); display: flex; flex-direction: column; gap: 14px; }
+  h1 { margin: 0; font-size: clamp(28px, 4vw, 36px); }
+  h2 { margin: 18px 0 0; font-size: 18px; }
+  p { margin: 0; line-height: 1.6; }
+  .lead { max-width: 62ch; }
+  .muted { opacity: 0.75; }
+  section { display: flex; flex-direction: column; gap: 10px; }
+  table { border-collapse: collapse; width: 100%; max-width: 560px; }
+  /* The rows are added by the script, so these reach them with :global. */
+  table :global(th), table :global(td) { padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent); text-align: left; font-weight: normal; }
+  table :global(td) { text-align: right; font-variant-numeric: tabular-nums; padding-left: 16px; }
+  ul { margin: 0; padding-left: 20px; line-height: 1.6; list-style: disc; }
+  details { margin-top: 6px; }
+  pre { overflow-x: auto; font-size: 13px; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, currentColor 6%, transparent); }
+  form { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; margin-top: 12px; }
+  .ts { min-height: 65px; width: 100%; max-width: 400px; }
+  .btn { font: inherit; font-weight: 600; padding: 9px 22px; border-radius: 8px; border: 0; background: var(--accent); color: var(--accent-ink); cursor: pointer; }
+  .btn[disabled] { opacity: 0.6; cursor: default; }
+  .done { font-weight: 600; }
+</style>

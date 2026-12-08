@@ -313,3 +313,54 @@ export function publicRatings(rows, generatedAt, maxReviews = 100) {
   }
   return { generatedAt, plugins: out };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Source Finder's numbers
+
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const COUNT_RE = /^[a-z][a-z0-9_]{1,39}$/;
+const SHARE_OS = new Set(["mac", "windows", "linux"]);
+export const MAX_SHARE_COUNTS = 80;
+const FIRST_SHARE_DAY = "2026-12-01";
+
+/**
+ * A share from Source Finder's settings, through zoteroplugins.org/source-finder/share: what's new
+ * since that copy's last share, the days it covers, Source Finder's and Zotero's versions, the OS,
+ * and whether an email or a key is set (0 or 1). No ID. Null when anything is off; `now` bounds the
+ * dates.
+ */
+export function parseShare(body, now = new Date()) {
+  if (!body || typeof body !== "object") return null;
+  const token = str(body.turnstile, 4096);
+  const version = str(body.v, 20);
+  const zotero = str(body.zotero, 40);
+  const os = str(body.os, 10);
+  const from = str(body.from, 10);
+  const to = str(body.to, 10);
+  if (!token || !version || !/^\d+\.\d+\.\d+$/.test(version)) return null;
+  if (!zotero || !/^\d+(\.\d+){0,3}([-+][0-9A-Za-z.-]+)?$/.test(zotero)) return null;
+  if (!os || !SHARE_OS.has(os)) return null;
+  const tomorrow = new Date(now.getTime() + 86400000).toISOString().slice(0, 10);
+  const real = (d) => DAY_RE.test(d) && new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d;
+  if (
+    !from ||
+    !to ||
+    !real(from) ||
+    !real(to) ||
+    from > to ||
+    from < FIRST_SHARE_DAY ||
+    to > tomorrow
+  )
+    return null;
+  if (![0, 1].includes(body.key) || ![0, 1].includes(body.email)) return null;
+  const n = body.n;
+  if (!n || typeof n !== "object" || Array.isArray(n)) return null;
+  const entries = Object.entries(n);
+  if (!entries.length || entries.length > MAX_SHARE_COUNTS) return null;
+  const counts = {};
+  for (const [k, v] of entries.sort(([a], [b]) => (a < b ? -1 : 1))) {
+    if (!COUNT_RE.test(k) || !Number.isInteger(v) || v < 1 || v > 100000) return null;
+    counts[k] = v;
+  }
+  return { token, version, zotero, os, from, to, key: body.key, email: body.email, counts };
+}

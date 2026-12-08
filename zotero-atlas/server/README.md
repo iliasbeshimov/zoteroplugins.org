@@ -28,6 +28,15 @@ address, and nothing here logs request headers. Every rating waits as `new` unti
 private check publishes, holds or drops it; how fake reviews are spotted isn't published, so it
 can't be gamed.
 
+**Source Finder's numbers** (`POST /api/v1/source-finder/stats`, from the page
+zoteroplugins.org/source-finder/share, which Source Finder's settings open with the numbers in the
+part of the address after "#", which browsers don't send; the page shows them and posts them only
+when its Send button is pressed, after a Turnstile check). Per share: the day it arrived, the counts
+(what's new since that copy's last share), the days they cover, Source Finder's and Zotero's
+versions, the OS, and whether an email or key is set (0 or 1, never the value). No ID, no IP
+address, nothing linked to the plugin lists or ratings. Source Finder is a separate plugin by
+zoteroplugins.org; Zotero Atlas sends nothing here. Not published.
+
 Published: `GET /api/v1/ratings.json`, the published ratings per plugin and version (count,
 average, spread) and the reviews with text. The plugin lists are not published in any form; only
 the owner reads them, from the database:
@@ -63,6 +72,7 @@ wrangler d1 create zotero-atlas            # paste the database_id into wrangler
 wrangler d1 execute zotero-atlas --remote --file schema.sql
 # the live database, once per file in migrations/, in order
 wrangler d1 execute zotero-atlas --remote --file migrations/0002-ratings.sql
+wrangler d1 execute zotero-atlas --remote --file migrations/0003-source-finder.sql
 wrangler d1 execute zotero-atlas --remote --file migrations/0003-guides.sql
 # website reviews (without these the form answers that reviews aren't open yet)
 wrangler secret put TURNSTILE_SECRET       # the zoteroplugins.org Turnstile widget's secret

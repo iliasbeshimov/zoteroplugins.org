@@ -27,6 +27,15 @@
  * A rating is published only after a check that isn't part of this code: how fake reviews are
  * spotted isn't published, so it can't be gamed. Until then it's held, and its poster sees it.
  *
+ * Source Finder's numbers (Source Finder is a separate plugin by zoteroplugins.org)
+ * - POST   /api/v1/source-finder/stats   counts a Source Finder user chose to share, from its
+ *                                 settings through zoteroplugins.org/source-finder/share (a page
+ *                                 that shows them first): what's new since that copy's last share
+ *                                 (references looked up, found, added…), the days covered, Source
+ *                                 Finder's and Zotero's versions, the OS, and whether an email or a
+ *                                 key is set, never either one. No ID, nothing linked to Zotero
+ *                                 Atlas's records. Not published; the owner reads them.
+ *
  * What's stored: nothing from a request but the validated fields. Never an IP address. For ratings
  * and reviews only, a code made from the sender's address with a secret key that's replaced every
  * month, and the name of the network's operator (as Cloudflare reports it); codes older than 31
@@ -63,6 +72,7 @@ import {
   netPrefix,
   parseRating,
   parseReport,
+  parseShare,
   parseWebReview,
   previousMonth,
   publicRatings,
@@ -74,6 +84,7 @@ import {
 
 const MAX_BODY = 64 * 1024;
 const MAX_RATING_BODY = 8 * 1024;
+const MAX_SHARE_BODY = 8 * 1024;
 const MIN_GAP_MS = 10 * 60 * 1000;
 const SITE = "https://zoteroplugins.org";
 const RATINGS_PER_NETWORK_HOUR = 20;
@@ -122,6 +133,12 @@ export default {
         return answer(403, { error: "forbidden" });
       if (m === "POST" && path === "/api/v1/reviews") return review(request, env);
       if (m === "POST") return confirm(request, env);
+    }
+    if (path === "/api/v1/source-finder/stats") {
+      if (m === "OPTIONS") return reply(204, null, cors);
+      if (m === "POST" && request.headers.get("Origin") !== SITE)
+        return answer(403, { error: "forbidden" });
+      if (m === "POST") return sourceFinderShare(request, env);
     }
     return reply(404, "Not found");
   },
@@ -359,6 +376,34 @@ async function rate(request, env) {
     )
     .run();
   return reply(204);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Source Finder's numbers
+
+async function sourceFinderShare(request, env) {
+  if (!env.TURNSTILE_SECRET) return answer(503, { error: "not-open" });
+  const body = await readJson(request, MAX_SHARE_BODY);
+  if (body === undefined) return answer(413, { error: "too-large" });
+  const s = parseShare(body);
+  if (!s) return answer(400, { error: "invalid" });
+  if (!(await verifyTurnstile(s.token, request, env))) return answer(403, { error: "turnstile" });
+  await env.DB.prepare(
+    "INSERT INTO sf_shares (received_at, version, zotero, os, from_day, to_day, has_key, has_email, counts) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+  )
+    .bind(
+      new Date().toISOString().slice(0, 10),
+      s.version,
+      s.zotero,
+      s.os,
+      s.from,
+      s.to,
+      s.key,
+      s.email,
+      JSON.stringify(s.counts),
+    )
+    .run();
+  return answer(201, { ok: true });
 }
 
 async function verifyTurnstile(token, request, env) {
