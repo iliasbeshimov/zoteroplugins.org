@@ -19,6 +19,7 @@ plugins, see what each one's code does, and install in one click.</p>
   <a href="https://www.zotero.org/download/"><img src="https://zoteroatlas.com/badge/zotero.svg" alt="Works with Zotero 7 to 11"></a>
   <a href="#check-what-you-install"><img src="https://zoteroatlas.com/badge/build.svg" alt="Reproducible build, attested"></a>
   <a href="LICENSE"><img src="https://zoteroatlas.com/badge/license.svg" alt="MIT"></a>
+  <a href="https://zotero-chinese.com/plugins/"><img src="https://zotero-chinese.com/badges/listed.svg" alt="Listed in the Zotero Chinese community plugin store"></a>
 </p>
 
 <p align="center"><img src="docs/readme/search-demo.gif" width="880" alt="Searching in Zotero Atlas: each result shows the plugin's icon, its grade and the reason for it, how many people use it and what it needs, and a C-graded plugin says to read why first"></p>
