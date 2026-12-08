@@ -20,6 +20,7 @@ import SameIdRow from "../../components/SameIdRow.astro";
 import WorkingVersions from "../../components/WorkingVersions.astro";
 import { allPlugins, alternatives, bySlug, fmtDate, listedForks, type Plugin, sameIdGroupOf, sameIdOthers, sameIdText, workingVersions } from "../../lib/atlas.ts";
 import { galleryOf } from "../../lib/gallery.ts";
+import { howPagesFor } from "../../lib/how.ts";
 import { MIN_SHOWN, REVIEWS_OPEN, ratingsOf } from "../../lib/ratings.ts";
 import { starHistory } from "../../lib/stars.ts";
 import { indexable } from "../../lib/seo.ts";
@@ -42,6 +43,8 @@ const sidTop = sid ? sameIdOthers(sid, p) : [];
 const forks = listedForks(p);
 const better = alternatives(p, 3, p.grade);
 const working = workingVersions(p);
+// The /how pages that recommend it: forum requests this plugin answers.
+const asked = howPagesFor(p.slug);
 const data = p.areas.find((a) => a.key === "data")!;
 const job0 = p.jobs[0] ? JOB_BY_SLUG[p.jobs[0]] : null;
 const blocked = !!p.banner;
@@ -302,6 +305,20 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
               <div class="dashed-note">
                 <strong style="color:var(--ink)">Description coming soon.</strong> We haven't written a summary yet. {p.descSoon ? "" : "The line at the top is the developer's own description; "}the developer's README is linked above.
               </div>
+            )
+          }
+          {
+            asked.length > 0 && (
+              <p class="asked">
+                {asked.length === 1 ? "Answers a request on the Zotero forum: " : "Answers requests on the Zotero forum: "}
+                {asked.map((h, i) => (
+                  <>
+                    {i > 0 && (i === asked.length - 1 ? " and " : ", ")}
+                    <a href={h.path}>{h.title}</a>
+                    {i === asked.length - 1 && "."}
+                  </>
+                ))}
+              </p>
             )
           }
         </section>
@@ -922,6 +939,14 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
   }
   .muted {
     color: var(--ink-2);
+  }
+  .asked {
+    margin-top: 12px;
+    font-size: 15.5px;
+    line-height: 1.5;
+    max-width: 66ch;
+    color: var(--ink-2);
+    text-wrap: pretty;
   }
   .small {
     font-size: 14px;

@@ -74,3 +74,14 @@ export function howPages(): HowPage[] {
     .filter((p) => p.picks.length > 0);
   return pages;
 }
+
+let byPlugin: Map<string, HowPage[]> | undefined;
+/** The pages that name this plugin among their picks, so its own page can link back to them. */
+export function howPagesFor(slug: string): HowPage[] {
+  if (!byPlugin) {
+    byPlugin = new Map();
+    for (const page of howPages())
+      for (const p of page.picks) byPlugin.set(p.slug, [...(byPlugin.get(p.slug) ?? []), page]);
+  }
+  return byPlugin.get(slug) ?? [];
+}
