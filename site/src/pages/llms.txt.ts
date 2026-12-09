@@ -2,7 +2,7 @@ import { JOBS } from "@atlas/schema";
 import type { APIRoute } from "astro";
 import { allPlugins, fmtDate, shownPlugins } from "../lib/atlas.ts";
 import { GUIDES } from "../lib/guides.ts";
-import { REPO, SITE } from "../lib/links.ts";
+import { DATA_DOI, DATA_TITLE, REPO, SITE } from "../lib/links.ts";
 import { jobTitle } from "../lib/meta.ts";
 
 /**
@@ -68,6 +68,7 @@ export const GET: APIRoute = () => {
       "one row per plugin: name, repository, version, grade and the reason, Zotero compatibility, jobs, popularity and dates, where its data goes, what it can do, and the add-on ID Zotero installs it under",
     ),
     `- Each plugin page has a JSON version at ${SITE}/p/<slug>.json with the full profile.`,
+    `- [${DATA_TITLE}](${DATA_DOI}): a dated snapshot of the census in four tables, archived on Zenodo with a DOI, for citing (CC BY 4.0)`,
     "",
     "## Most-downloaded plugins",
     "",

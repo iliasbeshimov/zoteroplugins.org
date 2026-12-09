@@ -5,6 +5,12 @@ export const RESPOND_URL = `${REPO}/issues/new?template=card-response.yml`;
 /** Ideas sent with the suggestion box (components/IdeaBox.astro): public issues labelled `idea`. */
 export const IDEAS_URL = `${REPO}/issues?q=label%3Aidea`;
 export const SITE = "https://zoteroplugins.org";
+/**
+ * The census data archived on Zenodo, for citing: the concept DOI, which always resolves to the
+ * latest snapshot (the first, of 2026-12-08, is 10.5281/zenodo.24989734).
+ */
+export const DATA_DOI = "https://doi.org/10.5281/zenodo.24989733";
+export const DATA_TITLE = "Zotero plugins on GitHub: census data from zoteroplugins.org";
 /** Our accounts elsewhere: in the footer and in the Organization sameAs (lib/meta.ts). */
 export const BLUESKY = "https://bsky.app/profile/zoteroplugins.org";
 export const LINKEDIN = "https://www.linkedin.com/company/zoteroplugins/";

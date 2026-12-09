@@ -3,7 +3,7 @@ import StateChart from "../components/StateChart.astro";
 import Guide from "../layouts/Guide.astro";
 import { ecosystem } from "../lib/ecosystem.ts";
 import { breadcrumb, modifiedAt, PUBLISHER } from "../lib/guides.ts";
-import { REPO, SITE } from "../lib/links.ts";
+import { DATA_DOI, DATA_TITLE, REPO, SITE } from "../lib/links.ts";
 import { embedCode, num, pct, short, stateCharts } from "../lib/state-charts.ts";
 
 const e = ecosystem();
@@ -42,6 +42,13 @@ const graph = [
     isPartOf: { "@type": "WebSite", name: "Zotero Plugins Atlas", url: `${SITE}/` },
     author: PUBLISHER,
     publisher: PUBLISHER,
+    isBasedOn: {
+      "@type": "Dataset",
+      name: DATA_TITLE,
+      url: DATA_DOI,
+      identifier: DATA_DOI,
+      license: "https://creativecommons.org/licenses/by/4.0/",
+    },
   },
   breadcrumb(h1, path),
 ];
@@ -273,6 +280,7 @@ const graph = [
       <li>Dates are when a plugin's GitHub repository was created. Downloads are downloads of its GitHub release files, so every update a user installs counts again.</li>
       <li>What plugins contact comes from reading their code. Grades are explained in <a href="/how-we-grade">How we grade</a>.</li>
       <li>The census runs every night and this page is rebuilt from it. The data is open: <a href={`${REPO}/tree/main/data/census`}>census files</a> and <a href="/api/plugins.json">every plugin as JSON</a>.</li>
+      <li id="cite">To cite the data, use the snapshot archived on Zenodo: Beshimov, I. (2026). <em>{DATA_TITLE}</em> [Data set]. Zenodo. <a href={DATA_DOI}>{DATA_DOI}</a></li>
     </ul>
   </section>
 </Guide>
