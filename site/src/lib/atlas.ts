@@ -104,6 +104,12 @@ export interface Area {
   highlight?: boolean;
   groups: ItemGroup[];
   evidence: Evidence[];
+  /**
+   * "compat" only: its update file raised its release's range. Zotero reads that file when it
+   * installs a plugin or checks for plugin updates, not at the first start after a Zotero upgrade,
+   * so until then it can mark the plugin incompatible. The page says how to turn it back on.
+   */
+  raisedByUpdateFile?: boolean;
 }
 export interface Notice {
   kind:
@@ -783,6 +789,7 @@ function build(
             : "No Zotero version we know of",
     sub:
       raisedBy ?? (currentOk ? autoText : `Doesn't work with the current Zotero (${currentMajor})`),
+    ...(raisedBy && { raisedByUpdateFile: true }),
     groups: [
       {
         name: null,

@@ -11,6 +11,8 @@ interface Props {
   open?: string[];
 }
 const { p, open = [] } = Astro.props;
+// The plugin page renders its install sheet only when there's a file to install.
+const canInstall = !!p.installUrl;
 const LV: Record<string, ["few" | "review" | "serious" | "nodata" | "info", string, string | null]> = {
   low: ["few", "Low", "few"],
   medium: ["review", "Medium", "rev"],
@@ -180,6 +182,19 @@ const responseFor = (key: string) => p.responses.findLast((r) => AREA_OF[r.about
                     </div>
                   </div>
                 ))}
+                {a.raisedByUpdateFile && (
+                  <p class="upgnote">
+                    <b>Marked incompatible after upgrading Zotero?</b> Zotero reads the update file only when it
+                    installs a plugin or checks for plugin updates, so right after an upgrade it can switch this one
+                    off.{" "}
+                    {canInstall ? (
+                      <button type="button" class="linkbtn" data-open-install>Install it again</button>
+                    ) : (
+                      "Install it again"
+                    )}, or in Zotero open Tools › Plugins, click the gear and choose Check for Updates. Either turns
+                    it back on.
+                  </p>
+                )}
                 {a.evidence.length > 0 && (
                   <>
                     <span class="gname">Where we found it</span>
@@ -555,5 +570,30 @@ const responseFor = (key: string) => p.responses.findLast((r) => AREA_OF[r.about
   }
   .devptr a {
     font-weight: 600;
+  }
+  .upgnote {
+    margin: 0;
+    max-width: 66ch;
+    font-size: 14.5px;
+    line-height: 1.5;
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+  .upgnote b {
+    color: var(--ink);
+  }
+  /* Opens the install sheet; reads as a link in the sentence. */
+  .linkbtn {
+    font: inherit;
+    color: var(--accent-fg);
+    background: none;
+    border: 0;
+    padding: 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .linkbtn:hover {
+    color: var(--ink);
   }
 </style>
