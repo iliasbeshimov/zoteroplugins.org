@@ -24,6 +24,7 @@ const OWN_EVENT = new Set([
   "install_reveal",
   "install_download",
   "install_atlas",
+  "install_atlas_open",
   "search",
 ]);
 const CLICKABLE =

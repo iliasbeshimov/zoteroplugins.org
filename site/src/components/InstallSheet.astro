@@ -1,14 +1,26 @@
 ---
-import { capFirst, type Plugin } from "../lib/atlas.ts";
-import AtlasPitch from "./AtlasPitch.astro";
+import { bySlug, capFirst, type Plugin } from "../lib/atlas.ts";
+import AtlasIcon from "./AtlasIcon.astro";
 import GradeTag from "./GradeTag.astro";
 
 /**
  * Downloading is the moment of decision, so the grade shows again here. A and A+ go straight to
- * the steps, B asks you to read the reason first, C offers better-graded plugins before the
- * download. Nothing is ever blocked: the user decides. Under the steps, Zotero Atlas is offered
- * as the way to skip them, for plugins it can install: listed ones (its catalogue leaves out
- * hidden ones such as forks and Zotero 6-only plugins), and not on its own card.
+ * the choice, B asks you to read the reason first, C offers better-graded plugins first. Nothing
+ * is ever blocked: the user decides.
+ *
+ * Where Zotero Atlas can install the plugin (listed ones: its catalogue leaves out hidden ones such
+ * as forks and Zotero 6-only plugins; and not on Atlas's own card), the first view leads with
+ * Atlas: a box with what it does for you, then one button, "Get <plugin> via Zotero Atlas", then
+ * the plugin's own file as one line. Steps show only after a choice. The site can't tell whether
+ * Atlas is installed, so "already have Atlas?" is a line under the button; a visitor who came from
+ * inside Atlas (Base sets data-has-atlas) gets it as the main action instead.
+ *
+ * Two switches wait for Atlas releases. data-handoff="live" (set from the catalogue's Atlas version):
+ * the Atlas file downloaded here is named for the plugin, and Atlas installs that plugin once Atlas
+ * is in (a C plugin opens with its warning and waits for a click). data-link="live": the Open-in-Atlas link, once the release that
+ * handles it has spread: zotero://select/atlas/plugin/<slug>, which Zotero itself ignores when
+ * Atlas isn't there (no "open this link?" prompt), so it is safe to show to anyone. The link only
+ * opens the plugin in Atlas, never installs it. Until then both say "search for it in Atlas".
  */
 interface Props {
   p: Plugin;
@@ -19,6 +31,27 @@ const pause = p.grade === "B" || p.grade === "C";
 const why = capFirst(p.because);
 const job = p.jobs[0];
 const viaAtlas = !p.hidden && p.slug !== "zotero-atlas";
+const atlas = bySlug()["zotero-atlas"];
+/**
+ * What Atlas does for you: three short lines, each true of the released Atlas. The second is
+ * "hold updates until they're checked", which the first-run screen turns on unless you say no; it
+ * names this plugin because Atlas holds only plugins the catalogue lists (this one is).
+ */
+const ATLAS_DOES = [
+  "Installs the exact file we checked",
+  `Every ${p.name} update checked before it installs`,
+  "Warns you if a plugin turns risky",
+];
+const openInAtlas = `zotero://select/atlas/plugin/${p.slug}`;
+/**
+ * Atlas named for this plugin (functions/get/zotero-atlas/[slug].ts): the release we checked, saved
+ * as zotero-atlas+<slug>.xpi. From 1.7.0 Atlas reads that name and installs the plugin, so the
+ * steps say so once the catalogue lists 1.7.0 or later; before that the file is plain Atlas.
+ */
+const atlasGet = `/get/zotero-atlas/${p.slug}`;
+const [maj = 0, min = 0] = (atlas?.version ?? "").split(".").map(Number);
+const handoff = maj > 1 || (maj === 1 && min >= 7) ? "live" : "soon";
+const check = "M3.5 8.5l3 3 6-7";
 ---
 
 <dialog class="sheet" data-install data-track-section="install" aria-label={`Install ${p.name}`}>
@@ -41,7 +74,7 @@ const viaAtlas = !p.hidden && p.slug !== "zotero-atlas";
         </div>
         <div class="acts">
           <button type="button" class="btn" style="border:1.5px solid var(--ink)" data-reveal data-track="install_reveal">
-            I understand, show install steps
+            I understand, continue
           </button>
           {job && (
             <a href={`/c/${job}`} class="btn quiet">
@@ -77,41 +110,215 @@ const viaAtlas = !p.hidden && p.slug !== "zotero-atlas";
             Read what we found
           </a>
           <button type="button" class="linkish" data-reveal data-track="install_reveal">
-            Download anyway
+            Install anyway
           </button>
         </div>
       </div>
     )
   }
 
-  <div class="steps-wrap" data-steps hidden={pause}>
-    <ol class="steps">
-      <li>
-        <span class="n">1</span>
-        <span class="c">
-          <span>Download the plugin file</span>
-          <a href={p.installUrl ?? undefined} class="btn btn-primary" download data-track="install_download">
-            Download v{p.version}<span class="sz">.xpi · {p.size}</span>
+  {
+    viaAtlas ? (
+      <div class="body" data-steps data-view="choose" data-has="0" data-handoff={handoff} data-link="soon" hidden={pause}>
+        <div class="view" data-for="choose">
+          <section class="card only-new">
+            <h3>
+              <AtlasIcon size={30} />
+              Zotero Atlas
+            </h3>
+            <p class="sub">Free. Set it up once, then every plugin is one click.</p>
+            <ul class="does" data-does>
+              {ATLAS_DOES.map((d) => (
+                <li>
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d={check} />
+                  </svg>
+                  {d}
+                </li>
+              ))}
+            </ul>
+          </section>
+          <a
+            href={atlasGet}
+            class="btn btn-primary go only-new"
+            download
+            data-atlas-get
+            data-track="install_atlas"
+          >
+            Get {p.name} via Zotero Atlas
           </a>
-        </span>
-      </li>
-      <li><span class="n">2</span><span>In Zotero, open <strong>Tools › Plugins</strong></span></li>
-      <li>
-        <span class="n">3</span><span>Click the gear, choose <strong>Install Plugin From File…</strong> and pick the file</span>
-      </li>
-    </ol>
-    <a href="/install" class="guide">Step-by-step guide with pictures</a>
-    {
-      viaAtlas && (
-        <div class="atlas">
-          <AtlasPitch title="Or skip the download: use Zotero Atlas" medium="install-sheet" grade track="install_atlas">
-            Our free plugin finds {p.name} inside Zotero and installs it in one click; Zotero checks the file
-            against the one we graded. After that, Atlas holds its updates until we've checked them.
-          </AtlasPitch>
+          <p class="small only-new">
+            Already have Atlas? <span class="soon">Search for {p.name} in it.</span>
+            <a href={openInAtlas} class="live" data-atlas-open data-track="install_atlas_open">
+              Open {p.name} in Atlas
+            </a>
+          </p>
+          <a href={openInAtlas} class="btn btn-primary go only-has live" data-atlas-open data-track="install_atlas_open">
+            Open {p.name} in Zotero Atlas
+          </a>
+          <p class="lead has-soon only-has soon">
+            <AtlasIcon size={26} />
+            <span>
+              In Zotero, open <strong>Tools › Zotero Atlas</strong> and search for <strong>{p.name}</strong>.
+            </span>
+          </p>
+          <p class="small only-has">
+            Don't have Atlas?{" "}
+            <a href={atlasGet} download data-atlas-get data-track="install_atlas">
+              Get {p.name} via Zotero Atlas
+            </a>
+          </p>
+          <a href={p.installUrl ?? undefined} class="file" download data-file-get data-track="install_download">
+            Or download only {p.name} <span class="sz">v{p.version} · {p.size}</span>
+          </a>
         </div>
-      )
-    }
-  </div>
+
+        <div class="view" data-for="atlas">
+          <p class="lead">
+            <AtlasIcon size={26} />
+            <strong>Zotero Atlas is downloading</strong>
+          </p>
+          <ol class="steps">
+            <li>
+              <span class="n">1</span>
+              <span>
+                In Zotero, open <strong>Tools › Plugins</strong>
+              </span>
+            </li>
+            <li>
+              <span class="n">2</span>
+              <span>
+                Click the gear, <strong>Install Plugin From File…</strong>, and pick the Atlas file
+              </span>
+            </li>
+            <li>
+              <span class="n">3</span>
+              <span class="h-soon">
+                Open <strong>Tools › Zotero Atlas</strong>, search for <strong>{p.name}</strong> and click{" "}
+                <strong>Install</strong>
+              </span>
+              {p.grade === "C" ? (
+                <span class="h-live">
+                  Atlas opens on <strong>{p.name}</strong>: click <strong>Install</strong>
+                </span>
+              ) : (
+                <span class="h-live">
+                  Atlas installs <strong>{p.name}</strong> for you
+                </span>
+              )}
+            </li>
+          </ol>
+          <div class="foot">
+            <a href="/install" class="guide">
+              Guide with pictures
+            </a>
+            <button type="button" class="back" data-back>
+              Back
+            </button>
+          </div>
+        </div>
+
+        <div class="view" data-for="file">
+          <p class="lead">
+            <strong>{p.name} is downloading</strong>
+          </p>
+          <ol class="steps">
+            <li>
+              <span class="n">1</span>
+              <span>
+                In Zotero, open <strong>Tools › Plugins</strong>
+              </span>
+            </li>
+            <li>
+              <span class="n">2</span>
+              <span>
+                Click the gear, <strong>Install Plugin From File…</strong>, and pick the file
+              </span>
+            </li>
+          </ol>
+          <div class="foot">
+            <a href="/install" class="guide">
+              Guide with pictures
+            </a>
+            <button type="button" class="back" data-back>
+              Back
+            </button>
+          </div>
+          <p class="nudge">
+            <AtlasIcon size={20} />
+            <span>
+              Next time, skip the steps:{" "}
+              <a
+                href={atlasGet}
+                download
+                data-atlas-get
+                data-track="install_atlas"
+                data-track-value="after-file"
+              >
+                get Zotero Atlas
+              </a>
+            </span>
+          </p>
+        </div>
+
+        <div class="view" data-for="opened">
+          <p class="lead">
+            <AtlasIcon size={26} />
+            <strong>Look in Zotero</strong>
+          </p>
+          <p class="sub">
+            Atlas shows <strong>{p.name}</strong>: click <strong>Install</strong> there.
+          </p>
+          <p class="small">
+            Nothing opened?{" "}
+            <a href={atlasGet} download data-atlas-get data-track="install_atlas">
+              Get Zotero Atlas
+            </a>
+            . Already have it? Update it in Tools › Plugins.
+          </p>
+          <div class="foot">
+            <span />
+            <button type="button" class="back" data-back>
+              Back
+            </button>
+          </div>
+        </div>
+      </div>
+    ) : (
+      <div class="body" data-steps hidden={pause}>
+        <ol class="steps">
+          <li>
+            <span class="n">1</span>
+            <span class="c">
+              <span>Download the plugin file</span>
+              <a href={p.installUrl ?? undefined} class="btn btn-primary dl" download data-track="install_download">
+                <span class="nw">Download v{p.version}</span>
+                <span class="sz">.xpi · {p.size}</span>
+              </a>
+            </span>
+          </li>
+          <li>
+            <span class="n">2</span>
+            <span>
+              In Zotero, open <strong>Tools › Plugins</strong>
+            </span>
+          </li>
+          <li>
+            <span class="n">3</span>
+            <span>
+              Click the gear, <strong>Install Plugin From File…</strong>, and pick the file
+            </span>
+          </li>
+        </ol>
+        <div class="foot">
+          <a href="/install" class="guide">
+            Guide with pictures
+          </a>
+          <span />
+        </div>
+      </div>
+    )
+  }
 </dialog>
 
 <script>
@@ -127,6 +334,18 @@ const viaAtlas = !p.hidden && p.slug !== "zotero-atlas";
         dlg.querySelector<HTMLElement>("[data-steps]")!.hidden = false;
       });
     for (const c of dlg.querySelectorAll<HTMLElement>("[data-close]")) c.addEventListener("click", () => dlg.close());
+    const body = dlg.querySelector<HTMLElement>("[data-view]");
+    if (body) {
+      if (document.documentElement.hasAttribute("data-has-atlas")) body.dataset.has = "1";
+      const show = (view: string) => () => {
+        body.dataset.view = view;
+        dlg.scrollTop = 0;
+      };
+      for (const a of body.querySelectorAll("[data-atlas-get]")) a.addEventListener("click", show("atlas"));
+      for (const a of body.querySelectorAll("[data-file-get]")) a.addEventListener("click", show("file"));
+      for (const a of body.querySelectorAll("[data-atlas-open]")) a.addEventListener("click", show("opened"));
+      for (const a of body.querySelectorAll("[data-back]")) a.addEventListener("click", show("choose"));
+    }
   }
 </script>
 
@@ -177,7 +396,7 @@ const viaAtlas = !p.hidden && p.slug !== "zotero-atlas";
     font-weight: 650;
   }
   .pause[hidden],
-  .steps-wrap[hidden] {
+  .body[hidden] {
     display: none;
   }
   .box {
@@ -251,19 +470,164 @@ const viaAtlas = !p.hidden && p.slug !== "zotero-atlas";
     font-size: 14.5px;
     color: var(--ink-2);
   }
-  .steps {
-    margin: 0;
-    padding: 18px 24px 24px;
-    list-style: none;
-    display: flex;
+
+  .body {
+    padding: 18px 20px 20px;
+  }
+  .body > .steps + .foot {
+    margin-top: 16px;
+  }
+
+  /* One view at a time: the choice, then the steps for what was chosen. */
+  .view {
+    display: none;
     flex-direction: column;
     gap: 14px;
   }
+  [data-view="choose"] > [data-for="choose"],
+  [data-view="atlas"] > [data-for="atlas"],
+  [data-view="file"] > [data-for="file"],
+  [data-view="opened"] > [data-for="opened"] {
+    display: flex;
+  }
+  /* What waits for an Atlas release: the plugin-named download, the Open-in-Atlas link. */
+  [data-handoff="soon"] .h-live,
+  [data-handoff="live"] .h-soon,
+  [data-link="soon"] .live,
+  [data-link="live"] .soon,
+  [data-has="0"] .only-has,
+  [data-has="1"] .only-new {
+    display: none !important;
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px 18px 16px;
+    border-radius: 16px;
+    background: var(--atlas-bg);
+    color: var(--atlas-ink);
+    border: 1px solid var(--atlas-line);
+  }
+  .card h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+  .sub {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .does {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-size: 14.5px;
+    line-height: 1.35;
+  }
+  .does li {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr);
+    gap: 8px;
+    align-items: start;
+  }
+  .does svg {
+    width: 16px;
+    height: 16px;
+    margin-top: 1px;
+    fill: none;
+    stroke: #c7361f;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  /* The same button as Install on the plugin page and the plugin's own Download. */
+  .go {
+    flex-wrap: wrap;
+    column-gap: 8px;
+    row-gap: 0;
+    min-height: 46px;
+    margin-top: 2px;
+    padding: 8px 18px;
+    font-size: 16px;
+    font-weight: 700;
+    text-align: center;
+    box-shadow: var(--shadow-1);
+  }
+  .go:focus-visible,
+  .file:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .nw,
+  .sz {
+    white-space: nowrap;
+  }
+  .sz {
+    font: 500 12.5px var(--font-mono);
+    opacity: 0.8;
+  }
+  .small {
+    margin: -4px 0 0;
+    text-align: center;
+    font-size: 13.5px;
+    color: var(--ink-2);
+  }
+  .small a {
+    color: var(--ink);
+    font-weight: 650;
+  }
+  .file {
+    align-self: center;
+    text-align: center;
+    font-size: 14px;
+    color: var(--ink-2);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--line-strong);
+  }
+  .file:hover {
+    color: var(--ink);
+  }
+
+  .lead {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-size: 17px;
+  }
+  .has-soon {
+    font-size: 15.5px;
+    line-height: 1.45;
+  }
+  [data-for="opened"] .small {
+    text-align: left;
+    margin: 0;
+    color: var(--ink-2);
+  }
+  .steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
   .steps li {
     display: grid;
-    grid-template-columns: 28px minmax(0, 1fr);
-    gap: 10px;
-    font-size: 15.5px;
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 8px;
+    font-size: 15px;
     line-height: 1.45;
   }
   .n {
@@ -273,22 +637,46 @@ const viaAtlas = !p.hidden && p.slug !== "zotero-atlas";
   .c {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
   }
-  .c .btn {
+  .dl {
     align-self: flex-start;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    column-gap: 8px;
+    row-gap: 0;
+  }
+  .foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
   }
   .guide {
-    display: block;
-    margin: -8px 24px 22px 62px;
     font-size: 14px;
     font-weight: 600;
   }
-  .sz {
-    font: 500 12.5px var(--font-mono);
-    opacity: 0.85;
+  .back {
+    all: unset;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--ink-2);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
-  .atlas {
-    margin: 0 24px 24px;
+  .nudge {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 4px 0 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--atlas-bg);
+    color: var(--atlas-ink);
+    font-size: 14px;
+  }
+  .nudge a {
+    color: inherit;
+    font-weight: 650;
   }
 </style>
