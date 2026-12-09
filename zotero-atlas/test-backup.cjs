@@ -632,9 +632,11 @@ const blobCount = (dir) => {
       await fsp.writeFile(path.join(t.data, "zotero.sqlite"), "library damaged");
       // The power goes while files are being put back.
       t.fail = (op, p2) => (op === "copy" && p2.includes("paper.pdf") ? "power cut" : null);
-      // (Throwing from ask() stops the restore where it is, as a crash would.)
+      // (Throwing from ask() stops the restore where it is, as a crash would.) Restored from
+      // Notes's changes: Notes stays off, also when the restore is finished at the next start.
       await assert.rejects(
         t.b.restore(p.path, {
+          culprit: "notes@example.org",
           ask: async () => {
             throw new Error("power cut");
           },
@@ -657,13 +659,19 @@ const blobCount = (dir) => {
       const mkFile = path.join(t.profile, "zotero-atlas-restore.json");
       const late = JSON.parse(await fsp.readFile(mkFile, "utf8"));
       assert.equal(late.phase, "restarted");
-      for (const a of t.addons) if ((late.enable || []).includes(a.id)) a.isActive = true;
+      for (const a of t.addons)
+        if ((late.enable || []).includes(a.id) && a.id !== late.culprit) a.isActive = true;
+      assert.equal(late.culprit, "notes@example.org", "the marker keeps which plugin stays off");
       await fsp.writeFile(mkFile, JSON.stringify({ ...late, phase: "finish" }));
       await t.write("storage/AAAA1111/paper.pdf", "%PDF edited after the restore");
       t.quit = [];
       const done = await t.b.resume({});
       assert.equal(done.done, true);
       assert.deepEqual(t.quit, [], "no restart");
+      const notes = t.addons.find((a) => a.id === "notes@example.org");
+      assert.equal(notes.isActive, false, "Notes stays off");
+      assert.ok(done.stayedOff.includes("notes@example.org"));
+      notes.isActive = true; // "Turn Notes back on"
       assert.equal(await t.read("storage/AAAA1111/paper.pdf"), "%PDF edited after the restore");
       assert.equal(await t.b.marker(), null);
       // The undo point was made once, the first time.

@@ -546,15 +546,20 @@ function makeActivity(deps) {
   /** Who to name for a write to `obj`: the stack, else the plugin's transaction or bulk call. */
   function who(obj, wrapped) {
     const d = obj && typeof obj === "object" ? decided.get(obj) : null;
-    let w = null;
     if (d) decided.delete(obj);
-    if (d && Date.now() - d.t < 5000) w = d.w;
-    else {
-      try {
-        w = blame(new Error().stack, wrapped);
-      } catch (_e) {
-        w = null;
-      }
+    const claim = () => {
+      const c = obj?.key && claimed.get(obj.key);
+      return c && Date.now() - c.t < 60000 ? c.who : null;
+    };
+    // Through saveTx() or eraseTx(): decided as it was called. They open their own transaction,
+    // which Zotero runs after the one running now, so a plugin's running transaction isn't theirs
+    // (your edit while a plugin syncs stays yours).
+    if (d && Date.now() - d.t < 5000) return d.w || claim();
+    let w = null;
+    try {
+      w = blame(new Error().stack, wrapped);
+    } catch (_e) {
+      w = null;
     }
     if (w) return w;
     try {
@@ -562,9 +567,7 @@ function makeActivity(deps) {
     } catch (_e) {
       // no database
     }
-    const c = obj?.key && claimed.get(obj.key);
-    if (c && Date.now() - c.t < 60000) return c.who;
-    return null;
+    return claim();
   }
 
   function capture(obj, wrapped) {

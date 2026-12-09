@@ -668,6 +668,98 @@ async function undone(st) {
   await killer;
 }
 
+// "You": code in a file no plugin owns, started from a timer, so no plugin is on the stack (as
+// when you click). An import and a bulk edit; once "gate" opens, trash, empty-trash, an edit and
+// a delete.
+const YOU = `
+var edited, done = new Promise((resolve, reject) => {
+  let ok;
+  edited = new Promise((r) => { ok = r; });
+  win.setTimeout(function you() {
+    (async function () {
+      const tr = new Zotero.Translate.Import();
+      tr.setString(ris);
+      tr.setTranslator((await tr.getTranslators())[0]);
+      const items = await tr.translate({ libraryID: lib });
+      for (const it of items.slice(0, 21)) {
+        it.setField("title", it.getField("title") + " (edited)");
+        await it.saveTx();
+      }
+      ok();
+      await gate;
+      // All at once, while the plugin's transaction runs: Zotero queues each after it.
+      const one = items[25];
+      one.setField("title", "Edited once more");
+      await Promise.all([
+        Zotero.Items.trashTx(items.slice(21, 23).map((it) => it.id)),
+        Zotero.Items.erase(items.slice(23, 25).map((it) => it.id)),
+        one.saveTx(),
+        items[26].eraseTx(),
+      ]);
+      return items.map((it) => it.key);
+    })().then(resolve, reject);
+  }, 0);
+});
+`;
+
+/** Your own import and bulk edit, then trash, empty-trash, an edit and a delete while a plugin's
+ * transaction runs: none of it named after a plugin, no alert. */
+async function yours() {
+  const AC = A().activity;
+  const t0 = Date.now();
+  const alerts = AC.alerts().length;
+  const other = AC.counts().other;
+  const dir = PathUtils.join(TMP, "you");
+  await IOUtils.makeDirectory(dir, { ignoreExisting: true });
+  const file = PathUtils.join(dir, "you.js");
+  await IOUtils.writeUTF8(file, YOU);
+  let open;
+  const ris = Array.from(
+    { length: 27 },
+    (_, i) => `TY  - JOUR\nTI  - Imported paper ${i}\nAU  - Doe, Jane\nPY  - 2020\nER  - \n`,
+  ).join("\n");
+  const scope = {
+    Zotero,
+    win: Zotero.getMainWindow(),
+    ris,
+    lib: lib(),
+    gate: new Promise((r) => {
+      open = r;
+    }),
+  };
+  let keys = [];
+  try {
+    Services.scriptloader.loadSubScript(PathUtils.toFileURI(file), scope);
+    await scope.edited;
+    // A plugin's transaction (the driver's) is running when you trash and empty the trash.
+    const held = Zotero.DB.executeTransaction(async () => {
+      await delay(1500);
+    });
+    await until(() => Zotero.DB.inTransaction(), 5000, 20);
+    open();
+    keys = await scope.done;
+    await held;
+  } catch (e) {
+    await log("error", { error: `yours: ${e}`, stack: e?.stack });
+  }
+  await delay(4000); // past an alert's wait for the rest of a burst
+  const recs = (await AC.since(t0)).filter((r) => keys.includes(r.key));
+  await check("yours: an import, 22 edits, trash, empty-trash, a delete", keys.length === 27, {
+    n: keys.length,
+  });
+  await check("yours: none of it named after a plugin", recs.length === 0, {
+    n: recs.length,
+    who: [...new Set(recs.map((r) => `${r.plugin} ${r.op}`))],
+  });
+  await check("yours: no alert", AC.alerts().length === alerts, {
+    alerts: AC.alerts().slice(alerts),
+  });
+  await check("yours: counted as other changes", AC.counts().other > other, {
+    before: other,
+    after: AC.counts().other,
+  });
+}
+
 /** The backup folder: moved to another (a stand-in for a cloud folder), away, back, and read
  * from as another computer would. */
 async function folders() {
@@ -740,6 +832,7 @@ async function crashed(st) {
   });
   await check("restore points kept", pts.length >= 4, { n: pts.length });
   await folders();
+  await yours();
   if (!WIN) return finish();
   // Windows: a PDF open in another program (held with no sharing): Atlas asks; Try again works.
   await IOUtils.writeUTF8(st.uniPath, "%PDF changed while open elsewhere");
