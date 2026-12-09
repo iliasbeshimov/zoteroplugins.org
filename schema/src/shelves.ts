@@ -4,7 +4,7 @@
  */
 
 /**
- * "Our picks": plugins we chose by hand, each with a screenshot from its own README
+ * "Our picks": plugins we chose by hand, each with a picture from its own README
  * (site/public/shots/<slug>.jpg, at most 1200px wide). Picked for a grade of A or A+, a release
  * that works with the current Zotero, and a screenshot that shows what it does. Nobody pays to be
  * here. The site shows the first three that still qualify; Zotero Atlas shows the first three the
@@ -28,9 +28,9 @@ export const PICKS: Pick[] = [
   {
     slug: "zotero-source-finder",
     shot: "/shots/zotero-source-finder.jpg",
-    w: 870,
-    h: 520,
-    alt: "A reference selected in a PDF, with Source Finder's panel: the work it cites, Free copy available, and Add with PDF",
+    w: 1200,
+    h: 750,
+    alt: "Getting a cited paper by hand takes six steps: scroll to the references, copy the title, search for it, find a free PDF, download it, drag it into Zotero. With Source Finder: Find source, Add with PDF, then click the citation in the PDF and the paper opens in a new tab",
     ours: true,
   },
   {
