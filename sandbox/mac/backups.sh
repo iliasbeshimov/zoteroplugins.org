@@ -26,6 +26,7 @@ user_pref("extensions.zotero.automaticScraperUpdates", false);
 user_pref("extensions.zotero.sync.autoSync", false);
 user_pref("extensions.zotero.httpServer.enabled", false);
 user_pref("extensions.zotero.reportTranslationFailure", false);
+user_pref("extensions.zotero.debug.log", true);
 user_pref("extensions.zotero-atlas.updates", "off");
 user_pref("extensions.zotero-atlas.usage", "no");
 user_pref("network.dns.localDomains", "zoteroatlas.com");
@@ -45,18 +46,41 @@ mkdir -p "$OUT/atlas" && cp -R "$ROOT/zotero-atlas/src/." "$OUT/atlas/"
 printf '%s' "$OUT/atlas/" > "$P/extensions/atlas@zoteroatlas.com"
 printf '%s' "$ROOT/sandbox/backups/driver/" > "$P/extensions/driver@bt.invalid"
 
-ours() { pgrep -f -- "-profile $P" || true; }
+# Zotero started here, or restarted by itself: a restart on a Mac drops the arguments and
+# passes the profile as XRE_PROFILE_PATH instead.
+ours() {
+  ps -axeww -o pid=,command= | awk -v a="-profile $P" -v e="XRE_PROFILE_PATH=$P" \
+    '$2 ~ /\/Contents\/MacOS\/zotero$/ && (index($0, a) || index($0, e " ")) { print $1 }'
+}
+# The driver writes a line at least every few minutes: none for STALL seconds is a stall.
+stalled() {
+  local last
+  last=$(stat -f %m "$R/log.jsonl" 2> /dev/null || echo "$started")
+  [ $(( $(date +%s) - last )) -gt "${STALL:-300}" ]
+}
 start() {
   echo "launch at $(date +%T)" >> "$R/launches.txt"
   MOZ_HEADLESS=1 "$APP/Contents/MacOS/zotero" -profile "$P" -no-remote -ZoteroDebugText >> "$R/zotero.log" 2>&1 &
 }
 start
-end=$(( $(date +%s) + ${MINUTES:-30} * 60 ))
+started=$(date +%s)
+end=$(( started + ${MINUTES:-30} * 60 ))
 gone=0
 while [ "$(date +%s)" -lt "$end" ]; do
   sleep 1
   if [ -f "$R/done" ]; then [ -z "$(ours)" ] && break; continue; fi
-  if [ -n "$(ours)" ]; then gone=0; continue; fi
+  if [ -n "$(ours)" ]; then
+    gone=0
+    # Running but doing nothing: close it and open it again, as a person would.
+    if stalled; then
+      echo "stalled at $(date +%T): reopened" >> "$R/launches.txt"
+      for pid in $(ours); do kill -9 "$pid" 2> /dev/null || true; done
+      sleep 3
+      start
+      touch "$R/log.jsonl"
+    fi
+    continue
+  fi
   # Zotero restarts itself after a restore (a new process): give it time to appear.
   [ "$gone" = 0 ] && gone=$(date +%s) && continue
   [ $(( $(date +%s) - gone )) -lt 20 ] && continue
@@ -83,3 +107,4 @@ for line in lines:
         print("ERROR", o.get("error"))
 print(f"{n} checks, {bad} failed")
 PY
+grep -h "stalled" "$R/launches.txt" 2> /dev/null || true
