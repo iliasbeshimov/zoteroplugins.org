@@ -329,6 +329,7 @@ const user = load(
     trash(ids) { return Zotero.Items.trashTx(ids); },
     emptyTrash(ids) { return Zotero.Items.erase(ids); },
     untrash(it) { it.markDeleted(false); return it.saveTx(); },
+    eraseOne(it) { return it.eraseTx(); },
   }`,
   URL.pane,
 );
@@ -388,7 +389,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   });
 
   await run(
-    "your trash and empty-trash while a plugin's transaction runs: not the plugin's, no alert",
+    "your trash, empty-trash, edit and delete while a plugin's transaction runs: not its, no alert",
     async (t) => {
       const items = [];
       for (let i = 0; i < 30; i++) items.push(await t.make(`Paper ${i}`));
@@ -400,16 +401,21 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       const plugin = bad.slow(items[0], gate);
       await wait(5);
       assert.equal(t.Zotero.DB.inTransaction(), true, "the plugin's transaction is running");
-      // You, meanwhile: 24 papers to the trash, 5 deleted for good. Zotero runs these after it.
+      // You, meanwhile: 22 papers to the trash, 5 deleted for good, one edited, one deleted.
+      // Zotero runs each of these after the plugin's transaction.
       const mine = [
-        user.trash(items.slice(1, 25).map((it) => it.id)),
+        user.trash(items.slice(1, 23).map((it) => it.id)),
         user.emptyTrash(items.slice(25).map((it) => it.id)),
+        user.edit(items[23]),
+        user.eraseOne(items[24]),
       ];
       await wait(5);
       open();
       await Promise.all([plugin, ...mine]);
       assert.equal(items[3].deleted, true);
       assert.equal(t.Zotero.Items.get(items[27].id), false);
+      assert.equal(items[23].getField("title"), "Edited by me");
+      assert.equal(t.Zotero.Items.get(items[24].id), false);
       const recs = await t.a.since();
       assert.deepEqual(
         recs.map((r) => [r.plugin, r.op, r.key]),
