@@ -3,8 +3,8 @@
 <h1 align="center">Zotero Atlas</h1>
 
 <p align="center"><strong>Every Zotero plugin, one click away. Each one checked first.</strong><br>
-The <a href="https://zoteroplugins.org">zoteroplugins.org</a> catalogue inside Zotero: search 1,500+
-plugins, see what each one's code does, and install in one click.</p>
+The <a href="https://zoteroplugins.org">zoteroplugins.org</a> catalogue inside Zotero. We've checked the code of 2,200+
+Zotero plugins: find the one you need, see what it does, and install it in one click.</p>
 
 <p align="center">
   <a href="https://zoteroatlas.com/install?start"><strong>Download Zotero Atlas</strong></a> ·
