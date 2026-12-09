@@ -698,7 +698,8 @@ window.ZoteroAtlasBackups = ({ A, el, button, status }) => {
     const root = B.root();
     option(
       "On this computer",
-      "Fastest, and on a Mac takes no extra space until files change. Doesn't help if the computer breaks or is lost.",
+      // A Mac copies files as clones: no space used until one of them changes.
+      `${Zotero.isMac ? "Fastest, and takes no extra space until files change." : "Fastest."} Doesn't help if the computer breaks or is lost.`,
       B.defaultRoot(),
     );
     opts.append(el("p", "bk-group-h", "In a cloud folder: survives the computer breaking"));

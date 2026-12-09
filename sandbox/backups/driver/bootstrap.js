@@ -202,10 +202,16 @@ async function seed(st) {
       reason: pts1[0]?.reason,
     },
   );
-  await check(
-    "first point holds the template's PDF",
-    Object.keys(pts1[0]?.files || {}).some((f) => /^storage\/[A-Z0-9]{8}\/test\.pdf$/.test(f)),
-  );
+  // The Linux and Mac runs start from the test library (with a PDF); Windows from a new one.
+  const stored = await IOUtils.getChildren(
+    PathUtils.join(Zotero.DataDirectory.dir, "storage"),
+  ).catch(() => []);
+  if (stored.length)
+    await check(
+      "first point holds the template's PDF",
+      Object.keys(pts1[0]?.files || {}).some((f) => /^storage\/[A-Z0-9]{8}\/test\.pdf$/.test(f)),
+    );
+  else await log("no test library: a new one, its PDF added below");
   await check(
     "full-text index and Zotero's journals not in the point",
     !Object.keys(pts1[0]?.files || {}).some((f) => /^(fulltext|zotero)\.sqlite/.test(f)),
