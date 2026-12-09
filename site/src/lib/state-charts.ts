@@ -158,7 +158,7 @@ export function stateCharts(): StateChart[] {
 
 /** The frame's height where fit.js can't run: the chart, its caption and its credit line, with some room for names that wrap on a phone. */
 export const embedHeight = (c: StateChart) =>
-  c.kind === "columns" ? 380 : 90 + 36 * c.items.length;
+  c.kind === "columns" ? 400 : 110 + 36 * c.items.length;
 
 export const STATE_PATH = "/state-of-zotero-plugins";
 

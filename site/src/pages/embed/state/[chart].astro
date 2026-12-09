@@ -47,9 +47,12 @@ const updated = new Date().toLocaleDateString("en-US", { month: "short", day: "n
         color: var(--ink);
         font: 15px/1.5 var(--font-sans);
       }
-      body {
-        /* Room on the right for the last column's label, which is wider than its column. */
-        padding: 4px 14px 6px 2px;
+      /* A white card of its own, so the chart reads the same on a dark page as on a light one. */
+      .card {
+        background: #fff;
+        border-radius: 10px;
+        /* More room on the right for the last column's label, which is wider than its column. */
+        padding: 12px 22px 12px 12px;
         display: flex;
         flex-direction: column;
         gap: 10px;
@@ -78,8 +81,10 @@ const updated = new Date().toLocaleDateString("en-US", { month: "short", day: "n
     </style>
   </head>
   <body>
-    <StateChart id={c.id} />
-    <p class="by">Chart: <a href={`${SITE}${STATE_PATH}#${c.section}`}>zoteroplugins.org</a>, updated {updated}</p>
+    <main class="card">
+      <StateChart id={c.id} />
+      <p class="by">Chart: <a href={`${SITE}${STATE_PATH}#${c.section}`}>zoteroplugins.org</a>, updated {updated}</p>
+    </main>
     <script is:inline>
       // Tell the page framing this chart how tall it is (and again whenever that changes, as when
       // "Show the numbers" opens), for /embed/fit.js to size the frame.
