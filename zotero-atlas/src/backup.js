@@ -65,13 +65,15 @@ function makeBackups(deps) {
   // Never copied or put back: Zotero's database (snapshotted on its own), its backups, Atlas's own
   // data, logs and temporary files.
   const SKIP_TOP = new Set(["zotero-atlas", "logs", "tmp", "pipes", "cache"]);
-  const skipName = (name) =>
-    name === "zotero.sqlite" ||
-    name.startsWith("zotero.sqlite-") ||
-    name.startsWith("zotero.sqlite.") ||
-    name.endsWith(".bak") ||
-    name.startsWith(".atlas-") ||
-    name === ".DS_Store";
+  // In the data folder itself: Zotero's database and its journals and backups, and the full-text
+  // index (Zotero 10+: rebuilt from the .zotero-ft-cache files, so never kept).
+  const skipTopName = (name) =>
+    /^(zotero|fulltext)\.sqlite([-.].*)?$/.test(name) || name.endsWith(".bak");
+  // Anywhere.
+  const skipName = (name) => name.startsWith(".atlas-") || name === ".DS_Store";
+  // Plugins' own databases (Better BibTeX keeps one): a snapshot each, never the live journal.
+  const isDb = (rel) => rel.endsWith(".sqlite");
+  const isDbSide = (rel) => /\.sqlite-(wal|shm|journal)$/.test(rel);
 
   // Settings Zotero keeps per computer, and Atlas's own: left alone by a restore.
   const KEEP_PREF = [
@@ -266,6 +268,27 @@ function makeBackups(deps) {
     return cloned;
   }
 
+  /**
+   * A consistent copy of a database a plugin may have open: SQLite's VACUUM INTO, from a
+   * read-only connection. False if that can't be done (then the file is copied as it is, which
+   * holds everything up to the last checkpoint).
+   */
+  async function snapshotDb(src, dst) {
+    let conn = null;
+    try {
+      const { Sqlite } = ChromeUtils.importESModule("resource://gre/modules/Sqlite.sys.mjs");
+      conn = await Sqlite.openConnection({ path: src, readOnly: true });
+      await conn.execute("VACUUM INTO :dst", { dst });
+      return true;
+    } catch (e) {
+      Zotero.debug(`Zotero Atlas: no snapshot of ${src} (${e}); copying it`);
+      await IOUtils.remove(dst, { ignoreAbsent: true }).catch(() => {});
+      return false;
+    } finally {
+      await conn?.close().catch(() => {});
+    }
+  }
+
   // -------------------------------------------------------------------------------------------
   // Where backups go
 
@@ -379,7 +402,7 @@ function makeBackups(deps) {
         continue;
       }
       const rel = child.slice(base.length + 1).replace(/\\/g, "/");
-      if (dir === base && SKIP_TOP.has(name)) continue;
+      if (dir === base && (SKIP_TOP.has(name) || skipTopName(name))) continue;
       if (st.type === "directory") await walk(child, base, out, skipDirs);
       else if (st.type === "regular") out[rel] = { size: st.size, mtime: st.lastModified };
     }
@@ -625,9 +648,22 @@ function makeBackups(deps) {
     }
 
     // Which files aren't stored yet.
+    const dbs = [];
+    for (const rel of Object.keys(files)) {
+      if (!isDb(rel) || isDbSide(rel)) continue;
+      const w = files[`${rel}-wal`];
+      if (w) {
+        files[rel] = {
+          size: files[rel].size + w.size,
+          mtime: Math.max(files[rel].mtime, w.mtime),
+        };
+      }
+      dbs.push(rel);
+    }
+    for (const rel of Object.keys(files)) if (isDbSide(rel)) delete files[rel];
     const all = [];
     for (const [rel, m] of Object.entries(files))
-      all.push({ rel, src: join(data, ...relParts(rel)), ...m });
+      all.push({ rel, src: join(data, ...relParts(rel)), ...m, db: dbs.includes(rel) });
     for (const [abs, m] of Object.entries(linked))
       all.push({ rel: `linked:${abs}`, src: abs, ...m });
     for (const [rel, m] of Object.entries(pluginFiles))
@@ -672,7 +708,9 @@ function makeBackups(deps) {
       const dst = blobPath(base, f.id);
       try {
         await IOUtils.makeDirectory(PathUtils.parent(dst), { ignoreExisting: true });
-        if (await put(f.src, dst)) clones++;
+        if (f.db && (await snapshotDb(f.src, `${dst}.part`))) {
+          await IOUtils.move(`${dst}.part`, dst);
+        } else if (await put(f.src, dst)) clones++;
       } catch (e) {
         // A file that went away while we looked is simply not in this point.
         if (!(await IOUtils.exists(f.src))) {
@@ -715,6 +753,7 @@ function makeBackups(deps) {
         ...(await counts()),
         files: Object.keys(files).length + Object.keys(linked).length,
       },
+      dbs,
       dbSize,
       newBytes: bytesTotal,
       cloned: clones > 0,
@@ -866,29 +905,35 @@ function makeBackups(deps) {
     step({ phase: "Turning plugins off" });
     const AM = addonManager();
     const now = await addonsNow();
-    const turnedOff = mk.turnedOff || [];
+    // Which were on, written down before any is turned off (a crash may come in between).
+    if (!mk.turnedOff) {
+      mk.turnedOff = now.filter((a) => a.isActive).map((a) => a.id);
+      await writeJSON(markerPath(), mk);
+    }
     for (const a of now) {
-      if (a.isActive) {
-        try {
-          await a.disable();
-          if (!turnedOff.includes(a.id)) turnedOff.push(a.id);
-        } catch (e) {
-          Zotero.debug(`Zotero Atlas: couldn't turn off ${a.id}: ${e}`);
-        }
+      if (!a.isActive) continue;
+      try {
+        await a.disable();
+      } catch (e) {
+        Zotero.debug(`Zotero Atlas: couldn't turn off ${a.id}: ${e}`);
       }
     }
-    mk.turnedOff = turnedOff;
-    await writeJSON(markerPath(), mk);
 
     // 4. Files: put back what differs, remove what's new (it's in the point just made).
     const data = Zotero.DataDirectory.dir;
     const current = await dataFiles();
     const want = m.files || {};
     const jobs = [];
+    const later = [];
     for (const [rel, [id, size, mtime]] of Object.entries(want)) {
+      const job = { src: blobPath(base, id), dst: join(data, ...relParts(rel)), size, mtime, rel };
+      if (isDb(rel)) {
+        later.push(job);
+        continue;
+      }
       const c = current[rel];
       if (c && c.size === size && c.mtime === mtime) continue;
-      jobs.push({ src: blobPath(base, id), dst: join(data, ...relParts(rel)), size, mtime, rel });
+      jobs.push(job);
     }
     const cur = await linkedFiles().catch(() => ({}));
     const linkedLeft = [];
@@ -910,7 +955,10 @@ function makeBackups(deps) {
       if (c && c.size === size && c.mtime === mtime) continue;
       jobs.push({ src: blobPath(base, id), dst: abs, size, mtime, rel: abs, linked: true });
     }
-    const extra = Object.keys(current).filter((rel) => !want[rel]);
+    const extra = Object.keys(current).filter((rel) => !want[rel] && !isDb(rel) && !isDbSide(rel));
+    const extraLater = Object.keys(current).filter(
+      (rel) => !want[rel] && (isDb(rel) || isDbSide(rel)),
+    );
     const bytesTotal = jobs.reduce((n, j) => n + j.size, 0);
     step({
       phase: `Putting back ${jobs.length} file${jobs.length === 1 ? "" : "s"}`,
@@ -922,20 +970,23 @@ function makeBackups(deps) {
     let bytes = 0;
     let done = 0;
     const skipped = [];
-    for (const j of jobs) {
+    const putBack = async (j) => {
       for (;;) {
         try {
           await IOUtils.makeDirectory(PathUtils.parent(j.dst), { ignoreExisting: true });
           await put(j.src, j.dst);
           await IOUtils.setModificationTime(j.dst, j.mtime).catch(() => {});
-          break;
+          return;
         } catch (e) {
           const answer = ask ? await ask({ file: j.dst, error: String(e) }) : "skip";
           if (answer === "retry") continue;
           skipped.push(j.dst);
-          break;
+          return;
         }
       }
+    };
+    for (const j of jobs) {
+      await putBack(j);
       bytes += j.size;
       done++;
       step({ done, bytes });
@@ -969,7 +1020,16 @@ function makeBackups(deps) {
       for (const s of ["-wal", "-shm", "-journal"]) {
         await IOUtils.remove(dbFile + s, { ignoreAbsent: true });
       }
+      // Plugins' databases, and the full-text index (Zotero rebuilds it for this library).
+      for (const rel of extraLater) {
+        await IOUtils.remove(join(data, ...relParts(rel)), { ignoreAbsent: true }).catch(() => {});
+      }
+      for (const j of later) await putBack(j);
+      for (const s of ["", "-wal", "-shm", "-journal"]) {
+        await IOUtils.remove(join(data, `fulltext.sqlite${s}`), { ignoreAbsent: true });
+      }
       await IOUtils.move(incoming, dbFile);
+      mk.skipped = skipped;
       mk.phase = "restarted";
       await writeJSON(markerPath(), mk);
     } finally {
@@ -1172,6 +1232,21 @@ function makeBackups(deps) {
       out.trashed = await q(
         "SELECT key FROM items WHERE itemID IN (SELECT itemID FROM deletedItems) AND key NOT IN (SELECT I.key FROM rp.items I JOIN rp.deletedItems USING (itemID))",
       );
+      // Titles to show: items gone since are only in the point's copy.
+      out.titles = {};
+      const titled = async (db, keys) => {
+        for (let i = 0; i < keys.length && i < 400; i += 100) {
+          const part = keys.slice(i, i + 100);
+          const marks = part.map(() => "?").join(",");
+          const rows = await Zotero.DB.queryAsync(
+            `SELECT I.key AS k, COALESCE((SELECT V.value FROM ${db}itemData D JOIN ${db}itemDataValues V USING (valueID) JOIN ${db}fields F USING (fieldID) WHERE D.itemID=I.itemID AND F.fieldName='title'), (SELECT N.title FROM ${db}itemNotes N WHERE N.itemID=I.itemID), (SELECT A.path FROM ${db}itemAttachments A WHERE A.itemID=I.itemID)) AS t FROM ${db}items I WHERE I.key IN (${marks})`,
+            part,
+          );
+          for (const r of rows || []) out.titles[r.k] = String(r.t || "").replace(/^storage:/, "");
+        }
+      };
+      await titled("rp.", out.deleted);
+      await titled("", [...out.added, ...out.changed, ...out.trashed]);
     } finally {
       await Zotero.DB.queryAsync("DETACH DATABASE rp").catch(() => {});
       await IOUtils.remove(tmp, { ignoreAbsent: true });
@@ -1249,6 +1324,7 @@ function makeBackups(deps) {
     points,
     pointsIn,
     computersIn,
+    freeSpace,
     gather,
     dropSync,
     makePoint,

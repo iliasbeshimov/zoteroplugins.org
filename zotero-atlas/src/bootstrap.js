@@ -1629,10 +1629,10 @@ async function startBackups() {
     .catch(() => {});
   try {
     const r = await backups.resume({ ask: askAboutFile, onSync: onRestoreSync });
-    if (r?.done || r?.failed) restored(r);
+    if (r?.done || r?.failed) await restored(r);
   } catch (e) {
     Zotero.logError(e);
-    restored({ failed: true, error: String(e?.message || e) });
+    await restored({ failed: true, error: String(e?.message || e) });
   }
   if (started) backupTimer = setTimeout(dailyPoint, BACKUP_DELAY);
 }
@@ -1817,10 +1817,58 @@ function onRestoreSync(p) {
 }
 
 /** After a restart that finished (or gave up on) a restore: what the bar in the main window says. */
-function restored(r) {
-  restoreNote = { ...r, syncing: false };
+async function restored(r) {
+  const off = [];
+  for (const id of r.stayedOff || []) {
+    const a = await addonManager()
+      .getAddonByID(id)
+      .catch(() => null);
+    if (a) off.push({ id, name: a.name || id });
+  }
+  restoreNote = { ...r, stayedOff: off, syncing: false };
   if (r.done) saveBackup({ restoredAt: Date.now(), restoredTo: r.made });
   changed();
+}
+
+/**
+ * What a restore to this point will do, for the window to ask first: plugins installed since
+ * (they're turned off), plugins at another version then (they go back), whether the online
+ * library is replaced.
+ */
+async function restorePlan(path, { newComputer } = {}) {
+  const list = newComputer
+    ? (
+        await backups.computersIn(PathUtils.parent(PathUtils.parent(PathUtils.parent(path))))
+      ).flatMap((c) => c.points)
+    : await backups.points();
+  const p = list.find((x) => x.path === path);
+  if (!p) return null;
+  const then = new Map((p.plugins || []).map((x) => [x.id, x]));
+  const now = (await installed()).filter((a) => a.id !== ID);
+  const newer = now.filter((a) => !then.has(a.id) && a.enabled).map((a) => a.name || a.id);
+  const versions = now
+    .filter((a) => then.has(a.id) && then.get(a.id).version !== a.version)
+    .map((a) => ({ name: a.name || a.id, from: a.version, to: then.get(a.id).version }));
+  const back = [...then.values()]
+    .filter((x) => !now.some((a) => a.id === x.id))
+    .map((x) => x.name || x.id);
+  let sync = false;
+  try {
+    sync = Boolean(await Zotero.Sync.Data.Local.getAPIKey()) && !newComputer;
+  } catch (_e) {
+    sync = false;
+  }
+  return {
+    made: p.made,
+    reason: p.reason,
+    zotero: p.zotero,
+    newer,
+    versions,
+    back,
+    sync,
+    tooNew: Services.vc.compare(Zotero.version, p.zotero) < 0,
+    counts: p.counts,
+  };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -2713,6 +2761,10 @@ function paintWindow(win) {
                 : "Zotero Atlas",
     );
   }
+  if (parts.banner && restoreNote) {
+    paintRestoreBar(doc, parts.banner);
+    return;
+  }
   if (parts.banner) {
     const dismissed = state().dismissed || {};
     const crit = all.filter((a) => a.level === "critical" && !dismissed[a.key]);
@@ -2750,6 +2802,87 @@ function paintWindow(win) {
     bar.appendChild(close);
     parts.banner.removeAttribute("collapsed");
   }
+}
+
+/** "today 14:02", "yesterday 16:40", "Mon 7 Dec 09:00" */
+function when(t) {
+  const d = new Date(t);
+  const hm = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const day = new Date(d).setHours(0, 0, 0, 0);
+  const today = new Date().setHours(0, 0, 0, 0);
+  if (day === today) return `today ${hm}`;
+  if (today - day === DAY) return `yesterday ${hm}`;
+  return `${d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })} ${hm}`;
+}
+
+/** The bar after a restore: what happened, what's still to do, undo. Stays until closed. */
+function paintRestoreBar(doc, banner) {
+  const n = restoreNote;
+  const bar = banner.firstChild;
+  bar.textContent = "";
+  const msg = el(doc, "div", { class: "message" }, XHTML);
+  const link = (label, fn) => {
+    const a = el(doc, "a", { class: "link", href: "#" }, XHTML);
+    a.textContent = label;
+    a.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      Promise.resolve(fn()).catch((e) => Zotero.logError(e));
+    });
+    return a;
+  };
+  const links = [];
+  let closable = true;
+  const at = n.made ? when(n.made) : "the restore point";
+  if (n.failed) {
+    msg.textContent = `The restore to ${at} couldn't finish${n.error ? ` (${n.error})` : ""}. Sync is paused until you choose.`;
+    if (n.point) links.push(link("Try again", () => Atlas.backups.tryAgain()));
+    if (n.before) links.push(link("Put back how it was before", () => Atlas.backups.undo()));
+    links.push(link("Leave it", () => Atlas.backups.leaveIt()));
+    closable = false;
+  } else if (n.syncing) {
+    msg.textContent = `Zotero is back to ${at}. Updating your online library to match…`;
+    closable = false;
+  } else if (n.syncPending) {
+    msg.textContent = `Zotero is back to ${at} on this computer. Your online library isn't updated yet${n.online?.error ? ` (${n.online.error})` : ""}, so sync is paused: syncing now would bring back what you restored away.`;
+    links.push(link("Try again", () => Atlas.backups.retrySync()));
+    links.push(link("Keep the online library instead", () => Atlas.backups.keepOnline()));
+    closable = false;
+  } else {
+    const bits = [`Done. Zotero is back to ${at}${n.online?.ok ? ", online too" : ""}.`];
+    const off = n.stayedOff || [];
+    if (off.length === 1) bits.push(`${off[0].name} is turned off.`);
+    else if (off.length) bits.push(`${off.map((p) => p.name).join(", ")} are turned off.`);
+    if (n.skipped?.length) {
+      bits.push(
+        `${n.skipped.length} file${n.skipped.length === 1 ? "" : "s"} couldn't be put back (open in another program).`,
+      );
+    }
+    if (n.linkedLeft?.length) {
+      bits.push(
+        `${n.linkedLeft.length} linked file${n.linkedLeft.length === 1 ? " was" : "s were"} left out: ${n.linkedLeft.length === 1 ? "its folder isn't" : "their folders aren't"} on this computer.`,
+      );
+    }
+    msg.textContent = bits.join(" ");
+    if (off.length === 1)
+      links.push(link(`Turn ${off[0].name} back on`, () => Atlas.backups.turnOn(off[0].id)));
+    if (n.before) links.push(link("Undo restore", () => Atlas.backups.undo()));
+    links.push(link("Show backups", () => openWindow("backups")));
+  }
+  bar.appendChild(msg);
+  for (const a of links) bar.appendChild(a);
+  bar.appendChild(el(doc, "div", { class: "spacer" }, XHTML));
+  if (closable) {
+    const close = el(
+      doc,
+      "div",
+      { role: "button", class: "close-btn", title: "Close", tabindex: "0" },
+      XHTML,
+    );
+    close.appendChild(el(doc, "span", { class: "icon" }, XHTML));
+    close.addEventListener("click", () => Atlas.backups.clearNote());
+    bar.appendChild(close);
+  }
+  banner.removeAttribute("collapsed");
 }
 
 /** Something changed: repaint every window, the Plugins window and the Atlas window. */
@@ -3095,7 +3228,58 @@ const Atlas = {
     points: () => backups?.points() || Promise.resolve([]),
     make: () => backups.makePoint({ kind: "manual" }).then(pointMade, pointFailed),
     restore: (path, opts = {}) => backups.restore(path, { ask: askAboutFile, ...opts }),
+    plan: restorePlan,
+    homeDir: () => Services.dirsvc.get("Home", Components.interfaces.nsIFile).path,
     changesSince: (path) => backups.changesSince(path),
+    freeSpace: (path) => backups?.freeSpace(path) ?? Infinity,
+    pickFolder: async (win, title) => {
+      const fp = pickerOn(win, title || "Choose a folder", "modeGetFolder");
+      const rv = await fp.show();
+      return rv === fp.returnOK ? fp.file : null;
+    },
+    insideData: (path) => backups?.insideData(path),
+    // After a restore: the bar's buttons.
+    retrySync: async () => {
+      const r = await backups.resume({ ask: askAboutFile, onSync: onRestoreSync });
+      if (r?.done || r?.failed) await restored(r);
+      return r;
+    },
+    keepOnline: async () => {
+      await backups.dropSync();
+      restoreNote = null;
+      changed();
+    },
+    undo: () => {
+      const before = restoreNote?.before;
+      restoreNote = null;
+      changed();
+      return before ? backups.restore(before, { ask: askAboutFile }) : null;
+    },
+    tryAgain: () => {
+      const point = restoreNote?.point;
+      restoreNote = null;
+      changed();
+      return point ? backups.restore(point, { ask: askAboutFile }) : null;
+    },
+    leaveIt: () => {
+      if (restoreNote?.autoSync !== undefined && restoreNote?.autoSync !== null) {
+        Zotero.Prefs.set("sync.autoSync", restoreNote.autoSync);
+      }
+      restoreNote = null;
+      changed();
+    },
+    turnOn: async (id) => {
+      const a = await addonManager().getAddonByID(id);
+      if (a && !a.isActive) await a.enable();
+      if (restoreNote?.stayedOff) {
+        restoreNote = {
+          ...restoreNote,
+          stayedOff: restoreNote.stayedOff.filter((p) => p.id !== id),
+        };
+      }
+      changed();
+    },
+    marker: () => backups?.marker() || Promise.resolve(null),
     root: () => backups?.root(),
     defaultRoot: () => backups?.defaultRoot(),
     computer: () => backups?.computer(),

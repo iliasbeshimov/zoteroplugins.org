@@ -818,6 +818,64 @@ const blobCount = (dir) => {
   });
 
   await run(
+    "databases: plugins' own as snapshots without their journals, put back once Zotero's is closed; the full-text index never kept, and dropped on restore",
+    async (t) => {
+      await library(t);
+      await t.write("better-bibtex.sqlite", "bbt db v1");
+      await t.write("better-bibtex.sqlite-wal", "bbt wal 1");
+      await t.write("better-bibtex.sqlite-shm", "shm");
+      await t.write("fulltext.sqlite", "index");
+      await t.write("fulltext.sqlite-wal", "index wal");
+      await t.write("storage/EEEE5555/thesis.bak", "a user's file that ends in .bak");
+      await t.write("storage/EEEE5555/zotero.sqlite", "a user's attachment with that name");
+      const p = await t.b.makePoint({ kind: "manual" });
+      const m = (await t.b.points())[0];
+      const names = Object.keys(m.files);
+      assert.ok(names.includes("better-bibtex.sqlite"));
+      assert.ok(!names.some((n) => /sqlite-(wal|shm)$/.test(n)), "no journals");
+      assert.ok(!names.some((n) => n.startsWith("fulltext")), "no full-text index");
+      assert.ok(
+        names.includes("storage/EEEE5555/thesis.bak"),
+        "only Zotero's own .bak files are skipped",
+      );
+      assert.ok(names.includes("storage/EEEE5555/zotero.sqlite"));
+      assert.deepEqual(m.dbs, ["better-bibtex.sqlite", "storage/EEEE5555/zotero.sqlite"]);
+      // A change only in the journal is a new version of the database.
+      const id1 = m.files["better-bibtex.sqlite"][0];
+      await t.write("better-bibtex.sqlite-wal", "bbt wal 2, longer");
+      await t.b.makePoint({ kind: "manual" });
+      const id2 = (await t.b.points())[0].files["better-bibtex.sqlite"][0];
+      assert.notEqual(id1, id2);
+
+      // Restore the first point: databases go back after Zotero's database is closed.
+      await t.write("better-bibtex.sqlite", "bbt db v2");
+      let closed = false;
+      const close = t.Zotero.DB.closeDatabase;
+      t.Zotero.DB.closeDatabase = async () => {
+        closed = true;
+        return close();
+      };
+      const order = [];
+      t.fail = (op, p2) => {
+        if ((op === "copy" || op === "move") && p2.includes("better-bibtex.sqlite")) {
+          order.push(closed ? "after" : "before");
+        }
+        return null;
+      };
+      await t.b.restore(p.path, {});
+      t.fail = null;
+      assert.ok(order.length && order.every((o) => o === "after"), order.join());
+      assert.equal(await t.read("better-bibtex.sqlite"), "bbt db v1");
+      assert.ok(!t.has("better-bibtex.sqlite-wal"), "the journal of the other version is gone");
+      assert.ok(!t.has("better-bibtex.sqlite-shm"));
+      assert.ok(!t.has("fulltext.sqlite"), "Zotero rebuilds the index for this library");
+      assert.ok(!t.has("fulltext.sqlite-wal"));
+      assert.equal(await t.read("storage/EEEE5555/thesis.bak"), "a user's file that ends in .bak");
+      await t.b.resume({});
+    },
+  );
+
+  await run(
     "no space: the point isn't made, nothing half-made is left, and the reason says how much",
     withOpts({ free: 1000 }, async (t) => {
       await library(t);
