@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Git pre-push hook: before a push to main, run CI's checks (lint, typecheck,
+# tests, JSON Schema) on the exact commit being pushed, in a throwaway
+# worktree, so a push can't turn main's CI red. The site build is left to CI:
+# it renders PDFs with headless Chrome.
+#
+# Install (one copy serves every worktree of the clone):
+#   cp scripts/pre-push "$(git rev-parse --git-common-dir)/hooks/pre-push"
+set -euo pipefail
+
+zero=0000000000000000000000000000000000000000
+sha=""
+while read -r _local_ref local_sha remote_ref _remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ] && [ "$local_sha" != "$zero" ]; then
+    sha=$local_sha
+  fi
+done
+[ -n "$sha" ] || exit 0
+
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
+
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/pre-push.XXXXXX")
+cleanup() {
+  git worktree remove --force "$tmp/wt" >/dev/null 2>&1 || true
+  rm -rf "$tmp"
+  git worktree prune >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+
+short=$(git rev-parse --short "$sha")
+echo "pre-push: checking $short before it reaches main" >&2
+git worktree add -q --detach "$tmp/wt" "$sha"
+cd "$tmp/wt"
+
+step() {
+  local name=$1
+  shift
+  if ! "$@" >"$tmp/log" 2>&1; then
+    tail -n 80 "$tmp/log" >&2
+    echo >&2
+    echo "pre-push: $name fails on $short, so this push would turn main's CI red." >&2
+    echo "pre-push: fix it and push again, even if an earlier commit caused it." >&2
+    exit 1
+  fi
+  echo "pre-push: $name ok" >&2
+}
+
+step install pnpm install --frozen-lockfile --prefer-offline
+step lint pnpm lint
+step typecheck pnpm typecheck
+step tests pnpm test
+step schema pnpm schema:check
