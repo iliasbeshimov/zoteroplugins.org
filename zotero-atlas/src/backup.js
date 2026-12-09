@@ -704,6 +704,7 @@ function makeBackups(deps) {
     let bytes = 0;
     let done = 0;
     let clones = 0;
+    const missed = [];
     for (const f of todo) {
       const dst = blobPath(base, f.id);
       try {
@@ -712,11 +713,19 @@ function makeBackups(deps) {
           await IOUtils.move(`${dst}.part`, dst);
         } else if (await put(f.src, dst)) clones++;
       } catch (e) {
-        // A file that went away while we looked is simply not in this point.
-        if (!(await IOUtils.exists(f.src))) {
-          delete files[f.rel];
-          delete linked[f.rel.slice(7)];
-        } else throw e;
+        await IOUtils.remove(`${dst}.part`, { ignoreAbsent: true }).catch(() => {});
+        // A file that went away while we looked is simply not in this point. One that can't be
+        // read (another program holds it, on Windows) is left out and listed, so a restore
+        // leaves it alone; many such files mean something else is wrong.
+        const gone = !(await IOUtils.exists(f.src));
+        if (!gone) {
+          if (missed.length >= 20) throw e;
+          missed.push(f.rel);
+          Zotero.debug(`Zotero Atlas: couldn't keep ${f.src}: ${e}`);
+        }
+        if (f.rel.startsWith("linked:")) delete linked[f.rel.slice(7)];
+        else if (f.rel.startsWith("plugin:")) pluginFiles[f.rel].missing = true;
+        else delete files[f.rel];
       }
       bytes += f.size;
       done++;
@@ -746,7 +755,10 @@ function makeBackups(deps) {
       ),
       plugins: plugins.map((p) => ({
         ...p,
-        blob: p.file ? idOf(p.file, pluginFiles[p.file].size, pluginFiles[p.file].mtime) : null,
+        blob:
+          p.file && !pluginFiles[p.file].missing
+            ? idOf(p.file, pluginFiles[p.file].size, pluginFiles[p.file].mtime)
+            : null,
       })),
       ...settingsNow(addons),
       counts: {
@@ -754,6 +766,7 @@ function makeBackups(deps) {
         files: Object.keys(files).length + Object.keys(linked).length,
       },
       dbs,
+      missed,
       dbSize,
       newBytes: bytesTotal,
       cloned: clones > 0,
@@ -770,6 +783,7 @@ function makeBackups(deps) {
       root: r,
       newBytes: bytesTotal,
       files: done,
+      missed,
     };
   }
 
@@ -955,9 +969,16 @@ function makeBackups(deps) {
       if (c && c.size === size && c.mtime === mtime) continue;
       jobs.push({ src: blobPath(base, id), dst: abs, size, mtime, rel: abs, linked: true });
     }
-    const extra = Object.keys(current).filter((rel) => !want[rel] && !isDb(rel) && !isDbSide(rel));
+    // Not in the point: new since (removed), unless the point couldn't read it then.
+    const missed = new Set(m.missed || []);
+    const extra = Object.keys(current).filter(
+      (rel) => !want[rel] && !missed.has(rel) && !isDb(rel) && !isDbSide(rel),
+    );
     const extraLater = Object.keys(current).filter(
-      (rel) => !want[rel] && (isDb(rel) || isDbSide(rel)),
+      (rel) =>
+        !want[rel] &&
+        !missed.has(rel.replace(/-(wal|shm|journal)$/, "")) &&
+        (isDb(rel) || isDbSide(rel)),
     );
     const bytesTotal = jobs.reduce((n, j) => n + j.size, 0);
     step({

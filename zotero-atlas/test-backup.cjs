@@ -25,8 +25,8 @@ function compare(a, b) {
 // IOUtils and PathUtils as Firefox has them, on Node's fs. `fail(op, path)` can throw to stand in
 // for a locked file or a crash.
 function makeIO(t) {
-  const hit = (op, p) => {
-    const f = t.fail?.(op, p);
+  const hit = (op, p, src) => {
+    const f = t.fail?.(op, p, src);
     if (f) throw new Error(f);
   };
   const IOUtils = {
@@ -81,7 +81,7 @@ function makeIO(t) {
       };
     },
     async copy(a, b, o = {}) {
-      hit("copy", b);
+      hit("copy", b, a);
       const st = await fsp.stat(a);
       if (st.isDirectory()) {
         if (!o.recursive) throw new Error("copy: a folder needs recursive");
@@ -872,6 +872,32 @@ const blobCount = (dir) => {
       assert.ok(!t.has("fulltext.sqlite-wal"));
       assert.equal(await t.read("storage/EEEE5555/thesis.bak"), "a user's file that ends in .bak");
       await t.b.resume({});
+    },
+  );
+
+  await run(
+    "a file another program holds (can't be read): left out of the point and left alone by a restore",
+    async (t) => {
+      await library(t);
+      const io = t.b;
+      // Reading paper.pdf into the backup fails, as with a file held with no sharing.
+      t.fail = (op, dst, src) =>
+        op === "copy" && src?.endsWith("paper.pdf") && dst.includes(`${path.sep}files${path.sep}`)
+          ? "sharing violation"
+          : null;
+      const r = await io.makePoint({ kind: "manual" });
+      t.fail = null;
+      assert.deepEqual(r.missed, ["storage/AAAA1111/paper.pdf"]);
+      const m = (await io.points())[0];
+      assert.ok(!m.files["storage/AAAA1111/paper.pdf"]);
+      assert.deepEqual(m.missed, ["storage/AAAA1111/paper.pdf"]);
+      await io.restore(m.path, {});
+      assert.equal(
+        await t.read("storage/AAAA1111/paper.pdf"),
+        "%PDF original",
+        "not deleted as new",
+      );
+      await io.resume({});
     },
   );
 
