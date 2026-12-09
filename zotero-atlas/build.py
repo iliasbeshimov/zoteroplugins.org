@@ -24,6 +24,7 @@ FILES = [
     "content/atlas.css",
     "content/atlas.js",
     "content/atlas.xhtml",
+    "content/backups.js",
     "content/find.js",
     "content/findlib.js",
     "content/firstrun.css",

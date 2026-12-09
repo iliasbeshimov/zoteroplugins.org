@@ -64,6 +64,7 @@
   let rv = null; // the latest review of installed plugins
   let byId = new Map(); // addon ID → review item
   let tab = "find";
+  let backups = null; // the Backups tab (backups.js)
 
   function status(text) {
     $("status").textContent = text;
@@ -875,9 +876,11 @@
   }
 
   function showTab(which) {
-    tab = ["mine", "move", "about"].includes(which) ? which : "find";
+    tab = ["mine", "backups", "move", "about"].includes(which) ? which : "find";
     if (tab === "about") renderAbout();
-    for (const t of ["find", "mine", "move", "about"]) {
+    if (tab === "backups") backups?.show();
+    else backups?.hide();
+    for (const t of ["find", "mine", "backups", "move", "about"]) {
       $(t).hidden = tab !== t;
       $(`tab-${t}`).classList.toggle("on", tab === t);
     }
@@ -905,6 +908,9 @@
     $("tab-find").addEventListener("click", () => (tab === "find" ? find.home() : showTab("find")));
     $("tab-mine").addEventListener("click", () => showTab("mine"));
     $("tab-move").addEventListener("click", () => showTab("move"));
+    $("tab-backups").addEventListener("click", () => showTab("backups"));
+    backups = window.ZoteroAtlasBackups({ A, el, button, status });
+    backups.init();
     $("tab-about").addEventListener("click", () => showTab("about"));
     $("hold").addEventListener("change", () => A.updates.set($("hold").checked ? "hold" : "off"));
     $("share").addEventListener("change", () => A.usage.set($("share").checked ? "yes" : "no"));
@@ -947,6 +953,7 @@
       // In Find plugins, Escape closes the install sheet, empties the search box or goes back
       // before it closes the window; it never throws away a review being written.
       if (tab === "find" && find?.escape(ev)) return true;
+      if (tab === "backups" && backups?.escape()) return true;
       const writing = t?.localName === "textarea" && t.value.trim() !== "";
       // The remove sheet: Escape is Cancel, or Done once removed (Undo stays); not the window.
       const sheet = closeRemove;

@@ -9,6 +9,7 @@
   <script src="chrome://zotero/content/include.js"></script>
   <script src="chrome://zotero-atlas/content/findlib.js"></script>
   <script src="chrome://zotero-atlas/content/find.js"></script>
+  <script src="chrome://zotero-atlas/content/backups.js"></script>
   <script src="chrome://zotero-atlas/content/atlas.js"></script>
 </head>
 <body>
@@ -17,6 +18,7 @@
     <nav class="tabs">
       <button id="tab-find" class="tab on" type="button">Find plugins</button>
       <button id="tab-mine" class="tab" type="button">Your plugins <span id="mine-count" class="count"/></button>
+      <button id="tab-backups" class="tab" type="button">Backups</button>
       <button id="tab-move" class="tab" type="button" title="Move to another computer"><span class="long">Move to another computer</span><span class="short">Move</span></button>
       <button id="tab-about" class="tab" type="button">About</button>
     </nav>
@@ -46,6 +48,22 @@
       <div id="all"/>
       <div id="gone"/>
       <p class="fineprint" id="mine-foot"/>
+    </div>
+  </section>
+  <section id="backups" hidden="hidden">
+    <div class="page">
+      <div id="bk-status"/>
+      <div class="block">
+        <h2 class="h">Restore points</h2>
+        <p class="mnote">Restoring puts Zotero back exactly as it was at that moment.</p>
+        <div id="bk-list" class="box bk-list"/>
+      </div>
+      <div class="block bk-info">
+        <div class="box"><h3>What's in each one</h3><p class="mnote">Items, notes, highlights, PDFs (also ones kept outside the Zotero folder), plugins and their settings, styles.</p></div>
+        <div class="box"><h3>When Zotero Atlas makes one</h3><p class="mnote">Before any plugin installs or updates, once a day, and when you click Back up now.</p></div>
+        <div class="box"><h3>What's never saved</h3><p class="mnote">API keys and passwords. Restoring leaves them as they are now.</p></div>
+      </div>
+      <p class="fineprint">Keeps 30 days, at most 10 restore points. A file that hasn't changed is stored once, however many restore points include it. Backups stay if you remove Zotero Atlas. · <a href="#" id="bk-new">New computer? Restore from a backup folder…</a> · <a href="#" id="bk-onoff">Turn restore points off</a></p>
     </div>
   </section>
   <section id="move" hidden="hidden">
