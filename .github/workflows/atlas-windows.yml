@@ -10,7 +10,11 @@ on:
     # Branches only: path filters aren't applied to tag pushes, and the plugin check's tags
     # (check-v*) hold no Atlas code.
     branches: ["**"]
-    paths: ["zotero-atlas/src/**", "sandbox/windows/**", ".github/workflows/atlas-windows.yml"]
+    paths:
+      - "zotero-atlas/src/**"
+      - "sandbox/windows/**"
+      - "sandbox/backups/**"
+      - ".github/workflows/atlas-windows.yml"
   workflow_dispatch:
 
 permissions:
@@ -87,3 +91,53 @@ jobs:
             ${{ runner.temp }}/out/shots
             ${{ runner.temp }}/out/summary.json
             ${{ runner.temp }}/out/io
+
+  # Restore points end to end on Windows (sandbox/windows/backups.ps1): before installs and
+  # updates, restore, undo, a crash in mid-restore, a PDF held open by another program.
+  backups:
+    name: Restore points, ${{ matrix.os }}, Zotero ${{ matrix.zotero }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2025, arch: x64, zotero: "10.0.8" }
+          - { os: windows-11-arm, arch: arm64, zotero: "10.0.8" }
+          - { os: windows-2025, arch: x64, zotero: "7.0.32" }
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Zotero
+        shell: pwsh
+        run: |
+          $ua = "zoteroplugins.org atlas (+https://zoteroplugins.org)"
+          $zip = "Zotero-${{ matrix.zotero }}_win-${{ matrix.arch }}.zip"
+          curl.exe -sSfL -A $ua -o "$env:RUNNER_TEMP\zotero.zip" "https://download.zotero.org/client/release/${{ matrix.zotero }}/$zip"
+          Expand-Archive "$env:RUNNER_TEMP\zotero.zip" "$env:RUNNER_TEMP\zotero"
+          $exe = (Get-ChildItem "$env:RUNNER_TEMP\zotero" -Recurse -Filter zotero.exe | Select-Object -First 1).FullName
+          if (-not $exe) { throw "no zotero.exe in $zip" }
+          "ZOTERO_EXE=$exe" >> $env:GITHUB_ENV
+
+      - name: Zotero Atlas
+        shell: pwsh
+        run: |
+          python zotero-atlas/build.py
+          $v = (Get-Content zotero-atlas/src/manifest.json -Raw | ConvertFrom-Json).version
+          "ATLAS_XPI=$((Resolve-Path "zotero-atlas/dist/zotero-atlas-$v.xpi").Path)" >> $env:GITHUB_ENV
+
+      - name: Restore points
+        shell: pwsh
+        run: ./sandbox/windows/backups.ps1 -Zotero $env:ZOTERO_EXE -Xpi $env:ATLAS_XPI -Out "$env:RUNNER_TEMP\bt"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: atlas-backups-${{ matrix.os }}-${{ matrix.zotero }}
+          path: |
+            ${{ runner.temp }}/bt/results
+            ${{ runner.temp }}/bt/summary.json
