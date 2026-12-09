@@ -742,7 +742,10 @@ function makeActivity(deps) {
     // call while a plugin's transaction runs is someone else's (yours, emptying the trash).
     const bulk = (op, inside) => (args, wrapped) => {
       const w =
-        blame(new Error().stack, wrapped) || (inside && Zotero.DB.inTransaction() && txOwner);
+        blame(new Error().stack, wrapped) ||
+        (inside && Zotero.DB.inTransaction() && txOwner) ||
+        (op === "delete" && emptying?.who) ||
+        null;
       const ids = [].concat(args[0] || []).flat();
       if (!w) {
         if (op === "trash") counts.other += ids.length;
@@ -765,6 +768,21 @@ function makeActivity(deps) {
         },
       };
     };
+    // Zotero.Items.emptyTrash(libraryID) looks up what's in the trash (an await) and erases it:
+    // a plugin's call names the plugin for those erases while it runs. Yours, and Zotero's own
+    // 30-day clean-up, name no one.
+    let emptying = null;
+    hook(Zotero.Items, "emptyTrash", (_a, wrapped) => {
+      const w = blame(new Error().stack, wrapped);
+      if (!w) return;
+      const e = { who: w };
+      emptying = e;
+      return {
+        settled: () => {
+          if (emptying === e) emptying = null;
+        },
+      };
+    });
     hook(Zotero.Items, "erase", bulk("delete", false));
     hook(Zotero.Items, "trashTx", bulk("trash", false));
     hook(Zotero.Items, "trash", bulk("trash", true));

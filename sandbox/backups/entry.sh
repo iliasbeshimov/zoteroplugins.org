@@ -7,7 +7,12 @@ P=/tmp/profile; D=/tmp/data; R=/results
 mkdir -p "$P/extensions" "$D" /tmp/linked
 tar -xf /template/data.tar -C "$D"
 cp -R /bt/atlas /tmp/atlas; cp -R /bt/driver /tmp/driver
-printf '%s' /tmp/atlas/ > "$P/extensions/atlas@zoteroatlas.com"
+if [ "${BT_UPGRADE:-0}" = 1 ]; then
+  # An existing user: the released Atlas installed as Zotero installs it; the driver updates it.
+  cp /bt/xpi/atlas-old.xpi "$P/extensions/atlas@zoteroatlas.com.xpi"
+else
+  printf '%s' /tmp/atlas/ > "$P/extensions/atlas@zoteroatlas.com"
+fi
 printf '%s' /tmp/driver/ > "$P/extensions/driver@bt.invalid"
 cat > "$P/prefs.js" <<PREFS
 user_pref("extensions.zotero.dataDir", "$D");
@@ -21,6 +26,8 @@ user_pref("extensions.enabledScopes", 15);
 user_pref("app.update.enabled", false);
 user_pref("app.update.disabledForTesting", true);
 user_pref("extensions.bt.scale", ${BT_SCALE:-0});
+user_pref("extensions.bt.mode", "$( [ "${BT_UPGRADE:-0}" = 1 ] && echo upgrade )");
+user_pref("extensions.bt.newVersion", "${BT_NEW_VERSION:-}");
 PREFS
 export MOZ_CRASHREPORTER_DISABLE=1 DISPLAY=:99
 Xvfb :99 -screen 0 1400x900x24 -nolisten tcp > /dev/null 2>&1 &
