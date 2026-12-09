@@ -109,6 +109,26 @@ Zotero plugins: find the one you need, see what it does, and install it in one c
   the catalogue checked, the same way Install does. The file stays where you save it: Atlas sends
   nothing about it anywhere.
 
+### Restore points, and what plugins change
+
+- **A restore point before any plugin installs or updates.** It holds the library (items, notes,
+  highlights), every PDF and other attachment file (also ones linked from outside the Zotero
+  folder), the plugins with their settings, and styles. Atlas makes one before every install and
+  update, from anywhere and listed or not (the install waits the seconds it takes), once a day, and
+  when you click Back up now. A file that hasn't changed is stored once, however many restore
+  points include it. API keys and passwords are never put in one.
+- **One click puts Zotero back.** Backups › Restore… says what will happen, then Zotero restarts
+  as it was at that moment. Your library as it was just before is kept, so you can undo the
+  restore. If you sync, Zotero's own sync then replaces your online My Library with the restored
+  one. "See what changed" lists what's different since a restore point first.
+- **Kept where you choose.** By default in "Zotero Atlas Backups" next to the Zotero data folder;
+  pick a Google Drive, OneDrive, iCloud Drive or Dropbox folder and they survive the computer
+  breaking. Atlas never uploads them itself. A new computer can restore from that folder.
+- **What plugins change.** Each change a plugin makes to your library is noted with the plugin's
+  name and what it was before, on this computer, for 30 days. A plugin that deletes something for
+  good, or changes many items at once, gets a bar in Zotero's window; before a plugin deletes a
+  file for good, Atlas keeps a copy.
+
 Every grade comes from the catalogue's published checks: see
 [how plugins are graded](https://zoteroplugins.org/how-we-grade). The plugin itself is listed and
 graded there like any other.
@@ -155,9 +175,13 @@ when you post a rating. Links to zoteroplugins.org open in your browser with `?r
 which only tells the site not to show its note about Atlas; the site takes it out of the address
 before its analytics load.
 
-It stores four settings (`extensions.zotero-atlas.usage`, `.updates`, `.id`, `.state`) and the
-catalogue and the advisories in `zotero-atlas/` in your Zotero data directory. Uninstalling
-removes all of it.
+Restore points and the record of what plugins change are never sent anywhere: they stay on your
+computer, or in the folder you choose for restore points.
+
+It stores its settings (`extensions.zotero-atlas.*`), and in `zotero-atlas/` in your Zotero data
+directory the catalogue, the advisories, what plugins changed and copies of files plugins deleted.
+Restore points go in the backup folder. Uninstalling removes the settings and that folder's
+contents except the copies of deleted files; restore points stay where they are.
 
 ## Its own grade
 

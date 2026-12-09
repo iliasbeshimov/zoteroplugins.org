@@ -20,6 +20,7 @@ user_pref("extensions.autoDisableScopes", 0);
 user_pref("extensions.enabledScopes", 15);
 user_pref("app.update.enabled", false);
 user_pref("app.update.disabledForTesting", true);
+user_pref("extensions.bt.scale", ${BT_SCALE:-0});
 PREFS
 export MOZ_CRASHREPORTER_DISABLE=1 DISPLAY=:99
 Xvfb :99 -screen 0 1400x900x24 -nolisten tcp > /dev/null 2>&1 &

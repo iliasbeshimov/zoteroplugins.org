@@ -1,0 +1,85 @@
+#!/bin/bash
+# Zotero Atlas's restore points on a Mac: the same end-to-end run as the Linux sandbox
+# (sandbox/backups/), in the Zotero installed here, hidden (MOZ_HEADLESS), with a new profile and
+# data folder under <out>. Never touches another Zotero: it starts its own with -no-remote and
+# only ever waits for or stops the process started with <out>'s profile. Atlas sends nothing
+# (usage "no", zoteroatlas.com pointed at this computer).
+#
+#   sandbox/mac/backups.sh <out> [template data.tar] [Zotero.app]
+set -euo pipefail
+OUT=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
+TPL=${2:-}
+APP=${3:-/Applications/Zotero.app}
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+case "$OUT" in /private/tmp/* | /tmp/* | /var/folders/*) ;; *) echo "out must be a temporary folder" >&2; exit 2 ;; esac
+P="$OUT/profile"; D="$OUT/data"; R="$OUT/results"; T="$OUT/tmp"; X="$OUT/xpi"
+rm -rf "$OUT"
+mkdir -p "$P/extensions" "$D" "$R" "$T" "$X"
+python3 "$ROOT/sandbox/backups/make_xpis.py" "$X" > /dev/null
+[ -n "$TPL" ] && tar -xf "$TPL" -C "$D"
+cat > "$P/user.js" <<PREFS
+user_pref("extensions.zotero.dataDir", "$D");
+user_pref("extensions.zotero.useDataDir", true);
+user_pref("extensions.zotero.firstRun2", false);
+user_pref("extensions.zotero.firstRunGuidance", false);
+user_pref("extensions.zotero.automaticScraperUpdates", false);
+user_pref("extensions.zotero.sync.autoSync", false);
+user_pref("extensions.zotero.httpServer.enabled", false);
+user_pref("extensions.zotero.reportTranslationFailure", false);
+user_pref("extensions.zotero-atlas.updates", "off");
+user_pref("extensions.zotero-atlas.usage", "no");
+user_pref("network.dns.localDomains", "zoteroatlas.com");
+user_pref("extensions.autoDisableScopes", 0);
+user_pref("extensions.enabledScopes", 15);
+user_pref("extensions.update.enabled", false);
+user_pref("app.update.enabled", false);
+user_pref("app.update.auto", false);
+user_pref("app.update.disabledForTesting", true);
+user_pref("toolkit.telemetry.enabled", false);
+user_pref("datareporting.policy.dataSubmissionEnabled", false);
+user_pref("extensions.bt.results", "$R");
+user_pref("extensions.bt.xpi", "$X");
+user_pref("extensions.bt.tmp", "$T");
+PREFS
+mkdir -p "$OUT/atlas" && cp -R "$ROOT/zotero-atlas/src/." "$OUT/atlas/"
+printf '%s' "$OUT/atlas/" > "$P/extensions/atlas@zoteroatlas.com"
+printf '%s' "$ROOT/sandbox/backups/driver/" > "$P/extensions/driver@bt.invalid"
+
+ours() { pgrep -f -- "-profile $P" || true; }
+start() {
+  echo "launch at $(date +%T)" >> "$R/launches.txt"
+  MOZ_HEADLESS=1 "$APP/Contents/MacOS/zotero" -profile "$P" -no-remote -ZoteroDebugText >> "$R/zotero.log" 2>&1 &
+}
+start
+end=$(( $(date +%s) + ${MINUTES:-30} * 60 ))
+gone=0
+while [ "$(date +%s)" -lt "$end" ]; do
+  sleep 1
+  if [ -f "$R/done" ]; then [ -z "$(ours)" ] && break; continue; fi
+  if [ -n "$(ours)" ]; then gone=0; continue; fi
+  # Zotero restarts itself after a restore (a new process): give it time to appear.
+  [ "$gone" = 0 ] && gone=$(date +%s) && continue
+  [ $(( $(date +%s) - gone )) -lt 20 ] && continue
+  if [ -f "$R/relaunch" ]; then rm -f "$R/relaunch"; gone=0; start; continue; fi
+  break
+done
+for pid in $(ours); do kill -9 "$pid" 2> /dev/null || true; done
+python3 - "$R/log.jsonl" <<'PY'
+import json, sys
+n = bad = 0
+try:
+    lines = open(sys.argv[1], encoding="utf-8").readlines()
+except FileNotFoundError:
+    lines = []
+for line in lines:
+    o = json.loads(line)
+    if o["kind"] == "check":
+        n += 1
+        if not o["ok"]:
+            bad += 1
+            extra = {k: v for k, v in o.items() if k not in ("t", "kind", "name", "ok")}
+            print("FAIL", o["name"], json.dumps(extra)[:300])
+    elif o["kind"] == "error":
+        print("ERROR", o.get("error"))
+print(f"{n} checks, {bad} failed")
+PY

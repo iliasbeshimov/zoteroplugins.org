@@ -31,6 +31,18 @@
  *   (and, if you ask, their settings) to a file you choose; opened in Atlas on the other
  *   computer, it installs the checked files for those plugins and sets those settings. The file
  *   is only read and written on your computer; nothing about it is sent.
+ * - it makes restore points (backup.js): the library database, every attachment file (linked
+ *   files outside the Zotero folder too), the plugins with their settings, and styles. One before
+ *   any plugin installs or updates, listed or not (the install waits the seconds it takes), one a
+ *   day, and one when you ask; one confirmed click puts one back and restarts Zotero. They go to
+ *   a folder you can change (by default "Zotero Atlas Backups" beside the Zotero data folder; a
+ *   cloud-drive folder works), 30 days, at most 10. API keys and passwords are never put in one.
+ *   Atlas uploads none of it; after restoring a synced library, Zotero's own sync replaces the
+ *   online My Library with it. Removing Atlas leaves the restore points where they are.
+ * - it notes what plugins change in your library (activity.js): each change a plugin makes, with
+ *   what it was before, kept 30 days, and a copy of each file a plugin deletes for good. A bar in
+ *   Zotero's window when a plugin deletes something for good or changes many items at once.
+ *   Nothing about it is sent.
  *
  * What it contacts:
  * - raw.githubusercontent.com, the directory's public repository: the catalogue (catalog.json)
@@ -52,9 +64,10 @@
  *   for this Zotero (so rating again replaces your rating) and, while "Share my plugin list" is
  *   ticked, the random ID above (so the rating can say how long you had the plugin).
  *
- * What it stores: four settings (extensions.zotero-atlas.usage, .updates, .id, .state) and the
- * catalogue and advisories in <Zotero data directory>/zotero-atlas/. Uninstalling removes all
- * of it.
+ * What it stores: its settings (extensions.zotero-atlas.*) and, in <Zotero data
+ * directory>/zotero-atlas/, the catalogue, the advisories, what plugins changed and the copies of
+ * files they deleted. Uninstalling removes all of it but those copies (they're yours) and the
+ * restore points.
  */
 
 const ID = "atlas@zoteroatlas.com";
@@ -97,6 +110,8 @@ const PREF = {
   handoff: "extensions.zotero-atlas.handoff",
   // "off" to stop making restore points; anything else (a new install too) makes them.
   backups: "extensions.zotero-atlas.backups",
+  // "off" to stop noting what plugins change in the library; anything else notes it.
+  activity: "extensions.zotero-atlas.activity",
 };
 // The first-run screen's answers to "What do you use Zotero for?", as pack slugs. Built in: the
 // screen opens before the catalogue is fetched, so it can't wait for the catalogue's list.
@@ -144,6 +159,8 @@ let advisories = null; // { data, fetchedAt }
 let last = null; // the latest review(), for the windows and the Plugins window
 let backups = null; // restore points (backup.js), or null where it can't run
 let backupTimer = null;
+let activity = null; // what plugins change (activity.js), or null where it can't run
+let wantChanges = null; // { plugin, from }: "See what changed" in an alert, for the Atlas window
 const windows = new Map(); // main window → { menu, button, banner, style }
 const pages = new Set(); // open Plugins window documents we've added to
 const listeners = new Set(); // the Atlas window's refresh, while it's open
@@ -174,6 +191,9 @@ function startup({ id, version: v, rootURI: root }) {
   ]);
   Zotero.ZoteroAtlas = Atlas;
   backups = loadBackups();
+  activity = loadActivity();
+  // As early as Atlas starts, so a plugin's writes at startup are noted too.
+  if (activityOn()) activity.start().catch((e) => Zotero.logError(e));
   // A new install: sharing the plugin list starts on, without a question (the box in About, or
   // Zotero's settings, turns it off), and holding updates is asked on the first-run screen. An
   // update keeps whatever was chosen before, "Don't send" included. Set before the observers, so
@@ -226,6 +246,8 @@ function shutdown() {
   timer = advTimer = askTimer = refreshTimer = backupTimer = null;
   backups?.close();
   backups = null;
+  activity?.close();
+  activity = null;
   Services.prefs.removeObserver(PREF.usage, onUsagePref);
   Services.prefs.removeObserver(PREF.updates, onUpdatesPref);
   try {
@@ -253,8 +275,23 @@ function uninstall(_data, reason) {
   if (reason !== ADDON_UNINSTALL) return;
   removed();
   clearPrefs();
+  let keep = false;
   try {
-    dataFile().remove(true);
+    const kept = dataFile("deleted");
+    keep = kept.exists() && kept.directoryEntries.hasMoreElements();
+  } catch (_e) {
+    keep = false;
+  }
+  try {
+    const dir = dataFile();
+    if (keep) {
+      // Copies of files a plugin deleted for good: yours, so they stay.
+      const all = dir.directoryEntries;
+      while (all.hasMoreElements()) {
+        const f = all.nextFile;
+        if (f.leafName !== "deleted") f.remove(true);
+      }
+    } else dir.remove(true);
   } catch (_e) {
     // Nothing stored yet.
   }
@@ -1563,6 +1600,7 @@ async function checkAdvisories() {
 /** After changes in Zotero's add-ons: review again with what's already fetched. */
 function refreshSoon() {
   if (!started) return;
+  activity?.refresh(); // a plugin's files moved, came or went
   clearTimeout(refreshTimer);
   refreshTimer = setTimeout(() => {
     refreshTimer = null;
@@ -1580,10 +1618,138 @@ const addonListener = {
 };
 
 // ---------------------------------------------------------------------------------------------
+// What plugins change (activity.js): each change a plugin makes, named; big ones alerted.
+
+function loadActivity() {
+  if (typeof IOUtils === "undefined" || !Services.scriptloader || !Zotero.DataObject) return null;
+  try {
+    Services.scriptloader.loadSubScript(`${rootURI}activity.js`, SCOPE);
+    const a = SCOPE.makeActivity({
+      Zotero,
+      IOUtils,
+      PathUtils,
+      atlasId: ID,
+      addons: () => addonManager().getAllAddons(),
+      resolve: fileUrl,
+      setTimeout,
+      clearTimeout,
+    });
+    a.onAlert((s) => onActivityAlert(s).catch((e) => Zotero.logError(e)));
+    return a;
+  } catch (e) {
+    Zotero.debug(`Zotero Atlas: what plugins change can't be noted: ${e}`);
+    return null;
+  }
+}
+
+const activityOn = () => Boolean(activity) && pref(PREF.activity) !== "off";
+
+/** A chrome:// or resource:// URL as the file it comes from (jar:file:… or file:…). */
+let chromeReg = null;
+let resProto = null;
+function fileUrl(u) {
+  try {
+    const Ci = Components.interfaces;
+    if (u.startsWith("chrome://")) {
+      chromeReg ??= Components.classes["@mozilla.org/chrome/chrome-registry;1"].getService(
+        Ci.nsIChromeRegistry,
+      );
+      return chromeReg.convertChromeURL(Services.io.newURI(u)).spec;
+    }
+    if (u.startsWith("resource://")) {
+      resProto ??= Services.io
+        .getProtocolHandler("resource")
+        .QueryInterface(Ci.nsIResProtocolHandler);
+      return resProto.resolveURI(Services.io.newURI(u));
+    }
+  } catch (_e) {
+    // not a registered URL
+  }
+  return u;
+}
+
+function saveActivity(patch) {
+  return saveState({ activity: { ...(state().activity || {}), ...patch } });
+}
+
+/**
+ * A plugin deleted something for good, or changed many items at once: a bar in Zotero's window
+ * until you answer it. Unless you said that's fine for this plugin and this kind of change.
+ */
+async function onActivityAlert(s) {
+  const st = state().activity || {};
+  if (st.quiet?.[s.plugin]?.[s.kind]) return;
+  const alerts = st.alerts || [];
+  const before = alerts.find((a) => a.plugin === s.plugin);
+  let sum = s;
+  if (before && before.from < s.from && activity) {
+    // Still unanswered: one alert, from its first change on.
+    const recs = (await activity.since(before.from)).filter((r) => r.plugin === s.plugin);
+    sum = activity.summarize(recs)[0] || s;
+    sum.kind = before.kind === "delete" || s.kind === "delete" ? "delete" : "bulk";
+  }
+  const keep = {
+    plugin: sum.plugin,
+    name: sum.name,
+    kind: sum.kind,
+    text: sum.text,
+    from: sum.from,
+    to: sum.to,
+    items: sum.items,
+    deleted: sum.deleted,
+    files: sum.files,
+    rescued: sum.rescued,
+  };
+  saveActivity({ alerts: [keep, ...alerts.filter((a) => a.plugin !== s.plugin)].slice(0, 5) });
+  changed();
+}
+
+/** The bar for a plugin's big change: what it did, see it, or say it's fine. */
+function paintActivityBar(doc, banner, a) {
+  const bar = banner.firstChild;
+  bar.textContent = "";
+  // Deleted for good: red. Many changes: a warning.
+  if (a.kind === "delete") bar.removeAttribute("tone");
+  else bar.setAttribute("tone", "warn");
+  const msg = el(doc, "div", { class: "message" }, XHTML);
+  const n = (k, one, many) => `${k.toLocaleString()} ${k === 1 ? one : many}`;
+  if (a.kind === "delete" && a.deleted) {
+    // The deletion first: it's what can't be undone from Zotero's trash.
+    const what =
+      a.files === a.deleted ? n(a.deleted, "file", "files") : n(a.deleted, "item", "items");
+    const bits = [`${a.name} deleted ${what} for good (${when(a.from)}), not to Zotero's trash.`];
+    if (a.files && a.rescued === a.files)
+      bits.push(
+        a.files === 1
+          ? "Zotero Atlas kept a copy of the file."
+          : `Zotero Atlas kept a copy of all ${a.files} files.`,
+      );
+    const others = (a.items || 0) - a.deleted;
+    if (others > 0) bits.push(`It changed ${n(others, "other item", "other items")} too.`);
+    msg.textContent = bits.join(" ");
+  } else msg.textContent = `${a.name} ${a.text} (${when(a.from)}).`;
+  bar.appendChild(msg);
+  const link = (label, fn) => {
+    const l = el(doc, "a", { class: "link", href: "#" }, XHTML);
+    l.textContent = label;
+    l.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      Promise.resolve(fn()).catch((e) => Zotero.logError(e));
+    });
+    bar.appendChild(l);
+  };
+  link("See what changed", () => Atlas.activity.show(a.plugin, a.from));
+  link("That's fine", () => Atlas.activity.fine(a.plugin));
+  bar.appendChild(el(doc, "div", { class: "spacer" }, XHTML));
+  banner.removeAttribute("collapsed");
+}
+
+// ---------------------------------------------------------------------------------------------
 // Restore points (backup.js): before every plugin install and update, once a day, and on demand.
 // Restoring one puts the library, its files, the plugins and their settings back as they were.
 
 const BACKUP_DELAY = 60 * 1000; // after startup, before the daily restore point: let Zotero settle
+const RESUME_DELAY = 5 * 1000; // after startup, before finishing a restore that was cut off
 const POINT_FRESH = 2 * MINUTE; // a restore point this recent covers the next install too
 const SHOW_AFTER = 3000; // a job running longer gets a popup with a bar; a shorter one doesn't
 
@@ -1628,6 +1794,13 @@ async function startBackups() {
     })
     .catch(() => {});
   try {
+    // A restore cut off by a crash or a power cut: let Zotero finish starting, and the bar say
+    // what's happening, before Atlas closes the library and restarts Zotero again.
+    const mk = await backups.marker();
+    if (mk && mk.phase !== "restarted" && mk.phase !== "sync") {
+      await new Promise((r) => setTimeout(r, RESUME_DELAY));
+      if (!started) return;
+    }
     const r = await backups.resume({ ask: askAboutFile, onSync: onRestoreSync });
     if (r?.done || r?.failed) await restored(r);
   } catch (e) {
@@ -1826,7 +1999,13 @@ async function restored(r) {
     if (a) off.push({ id, name: a.name || id });
   }
   restoreNote = { ...r, stayedOff: off, syncing: false };
-  if (r.done) saveBackup({ restoredAt: Date.now(), restoredTo: r.made });
+  if (r.done) {
+    saveBackup({ restoredAt: Date.now(), restoredTo: r.made });
+    // Alerts about changes the restore undid go with them.
+    const alerts = state().activity?.alerts || [];
+    const left = alerts.filter((a) => a.from < r.made);
+    if (left.length !== alerts.length) saveActivity({ alerts: left });
+  }
   changed();
 }
 
@@ -2765,11 +2944,17 @@ function paintWindow(win) {
     paintRestoreBar(doc, parts.banner);
     return;
   }
+  const alert = activityOn() ? state().activity?.alerts?.[0] : null;
+  if (parts.banner && alert) {
+    paintActivityBar(doc, parts.banner, alert);
+    return;
+  }
   if (parts.banner) {
     const dismissed = state().dismissed || {};
     const crit = all.filter((a) => a.level === "critical" && !dismissed[a.key]);
     const bar = parts.banner.firstChild;
     bar.textContent = "";
+    bar.removeAttribute("tone");
     if (!crit.length) {
       parts.banner.setAttribute("collapsed", "true");
       return;
@@ -2820,6 +3005,9 @@ function paintRestoreBar(doc, banner) {
   const n = restoreNote;
   const bar = banner.firstChild;
   bar.textContent = "";
+  // Red only when it couldn't finish; waiting on sync is a warning; done is news.
+  if (n.failed) bar.removeAttribute("tone");
+  else bar.setAttribute("tone", n.syncPending ? "warn" : "info");
   const msg = el(doc, "div", { class: "message" }, XHTML);
   const link = (label, fn) => {
     const a = el(doc, "a", { class: "link", href: "#" }, XHTML);
@@ -3296,6 +3484,64 @@ const Atlas = {
       restoreNote = null;
       changed();
     },
+  },
+  activity: {
+    available: () => Boolean(activity),
+    on: activityOn,
+    async set(on) {
+      if (!activity) return;
+      setPref(PREF.activity, on ? "on" : "off");
+      if (on) await activity.start();
+      else await activity.stop();
+      changed();
+    },
+    since: (from, until) => (activity ? activity.since(from, until) : Promise.resolve([])),
+    summarize: (records) => (activity ? activity.summarize(records) : []),
+    fieldName: (f) => (activity ? activity.fieldName(f) : f),
+    counts: () => activity?.counts() || { other: 0, since: Date.now() },
+    alerts: () => state().activity?.alerts || [],
+    /** "See what changed": the Atlas window, at what this plugin changed since `from`. */
+    show(plugin, from) {
+      wantChanges = { plugin, from };
+      const w = openWindow("backups");
+      w?.zoteroAtlasBackups?.wanted?.();
+    },
+    takeWanted() {
+      const w = wantChanges;
+      wantChanges = null;
+      return w;
+    },
+    /** "That's fine": no more alerts for this plugin's kind of change (it's still noted). */
+    fine(plugin) {
+      const st = state().activity || {};
+      const a = (st.alerts || []).find((x) => x.plugin === plugin);
+      const quiet = { ...(st.quiet || {}) };
+      if (a) quiet[plugin] = { ...(quiet[plugin] || {}), [a.kind]: true };
+      saveActivity({ alerts: (st.alerts || []).filter((x) => x.plugin !== plugin), quiet });
+      changed();
+      if (a) {
+        popup(
+          "Zotero Atlas",
+          `It won't alert you again when ${a.name} ${a.kind === "delete" ? "deletes things" : "changes many items"}. What it changes is still listed under Backups.`,
+        );
+      }
+    },
+    /** Alerts again for a plugin you said was fine. */
+    unquiet(plugin) {
+      const quiet = { ...(state().activity?.quiet || {}) };
+      delete quiet[plugin];
+      saveActivity({ quiet });
+      changed();
+    },
+    quiet: () => state().activity?.quiet || {},
+    reveal(path) {
+      try {
+        Zotero.File.reveal(path);
+      } catch (_e) {
+        Zotero.launchFile?.(PathUtils.parent(path));
+      }
+    },
+    folder: () => activity?.folder(),
   },
   usage: {
     choice: () => pref(PREF.usage),

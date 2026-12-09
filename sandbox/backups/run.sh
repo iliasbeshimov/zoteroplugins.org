@@ -5,6 +5,7 @@
 # across Zotero's own restarts. The driver (driver/) writes every check to results/log.jsonl.
 #
 #   sandbox/backups/run.sh <zotero-version>...     e.g. 10.0.3 9.0.6 8.0.4 7.0.32 (in parallel)
+#   SCALE=20000 sandbox/backups/run.sh 10.0.3      then times restore points with 20,000 more files
 #
 # Results: .cache/sandbox-io/runs/backups-<version>/results/ (log.jsonl, *.png, zotero.log).
 # No network: the containers have none.
@@ -26,6 +27,7 @@ for v in "$@"; do
   "${PM[@]}" rm -f "backups-$v" > /dev/null 2>&1 || true
   "${PM[@]}" run -d --name "backups-$v" --network none --cap-drop ALL \
     --security-opt no-new-privileges --memory 3g --cpus 2 --entrypoint /bt/entry.sh \
+    --env "BT_SCALE=${SCALE:-0}" \
     -v "/io/runs/backups-$v/bt:/bt:ro" -v "/io/runs/backups-$v/results:/results" \
     -v "/io/template/$v/data.tar:/template/data.tar:ro" "atlas-zotero:$v" > /dev/null
   echo "started backups-$v"

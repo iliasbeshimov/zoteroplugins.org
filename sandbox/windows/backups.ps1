@@ -36,6 +36,8 @@ user_pref("extensions.zotero.sync.autoSync", false);
 user_pref("extensions.zotero.httpServer.enabled", false);
 user_pref("extensions.zotero.reportTranslationFailure", false);
 user_pref("extensions.zotero-atlas.updates", "off");
+user_pref("extensions.zotero-atlas.usage", "no");
+user_pref("network.dns.localDomains", "zoteroatlas.com");
 user_pref("extensions.autoDisableScopes", 0);
 user_pref("extensions.enabledScopes", 15);
 user_pref("extensions.update.enabled", false);

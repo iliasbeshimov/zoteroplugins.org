@@ -4,6 +4,7 @@
 // backup.js); this file only draws it.
 window.ZoteroAtlasBackups = ({ A, el, button, status }) => {
   const B = A.backups;
+  const AC = A.activity; // what plugins change
   const $ = (id) => document.getElementById(id);
   let points = [];
   let job = null;
@@ -220,6 +221,190 @@ window.ZoteroAtlasBackups = ({ A, el, button, status }) => {
   }
 
   // -------------------------------------------------------------------------------------------
+  // What plugins changed
+
+  const MONTH = 30 * 86400e3;
+
+  async function renderActivity() {
+    const box = $("bk-activity");
+    box.textContent = "";
+    $("bk-act-onoff").hidden = !AC?.available();
+    if (!AC?.available()) {
+      box.append(el("p", "mnote", "This version of Zotero doesn't let Zotero Atlas see this."));
+      return;
+    }
+    $("bk-act-onoff").textContent = AC.on()
+      ? "Stop noting what plugins change"
+      : "Note what plugins change";
+    if (!AC.on()) {
+      box.append(el("p", "mnote", "Off: Zotero Atlas isn't noting what plugins change."));
+      return;
+    }
+    const sums = AC.summarize(await AC.since(Date.now() - MONTH));
+    if (!sums.length) {
+      box.append(el("p", "mnote", "No plugin has changed your library in the last 30 days."));
+      return;
+    }
+    const quiet = AC.quiet();
+    for (const sum of sums) {
+      const row = el("div", "bk-row");
+      const t = el("div", "bk-when");
+      t.append(el("strong", "", sum.name), el("span", "muted", ` · ${sum.text}`));
+      const sub = el("div", "mnote", `Last ${lower(when(sum.to))}`);
+      if (quiet[sum.plugin]) {
+        sub.append(" · alerts off · ");
+        const on = el("a", "", "Turn them back on");
+        on.href = "#";
+        on.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          AC.unquiet(sum.plugin);
+          renderActivity();
+        });
+        sub.append(on);
+      }
+      t.append(sub);
+      const acts = el("div", "bk-row-acts");
+      acts.append(button("See the changes", "linkish", () => showPlugin(sum)));
+      row.append(t, acts);
+      box.append(row);
+    }
+  }
+
+  const field = (f) => {
+    const n = AC.fieldName(f);
+    return n.charAt(0).toUpperCase() + n.slice(1);
+  };
+
+  /** Item · Field · Before · Now, a row per change (the newest first), `limit` at first. */
+  function changeTable(records, limit = 8) {
+    const rows = [];
+    for (const r of [...records].reverse()) {
+      const item = r.op === "sql" ? `Zotero's database (${r.table || "?"})` : r.title || r.key;
+      // Before: null where there's no field (or Zotero didn't keep it), shown blank.
+      if (r.op === "save") {
+        for (const [f, [before, now]] of Object.entries(r.fields || {}))
+          rows.push([item, field(f), before, now, now === "" ? "bad" : "", r]);
+      } else if (r.op === "add") rows.push([item, "", null, "added", "", r]);
+      else if (r.op === "trash") rows.push([item, "", null, "moved to the trash", "", r]);
+      else if (r.op === "delete")
+        rows.push([item, r.file ? "File" : "", r.file || null, "deleted for good", "bad", r]);
+      else
+        rows.push([
+          item,
+          "",
+          null,
+          r.verb === "DELETE" ? "deleted rows directly" : "written directly",
+          r.verb === "DELETE" ? "bad" : "",
+          r,
+        ]);
+    }
+    // What can't be got back without a restore first (deleted for good, emptied), then newest first.
+    rows.sort((a, b) => (b[4] === "bad") - (a[4] === "bad"));
+    const wrap = el("div", "bk-changes");
+    const grid = el("div", "bk-table");
+    const head = ["Item", "Field", "Before", "Now"];
+    const draw = (n) => {
+      grid.textContent = "";
+      for (const h of head) grid.append(el("div", "bk-th", h));
+      for (const [item, f, before, now, cls, r] of rows.slice(0, n)) {
+        grid.append(
+          el("div", "", item),
+          el("div", "", f),
+          el("div", "muted", before === null ? "" : before === "" ? "(empty)" : before),
+        );
+        const cell = el("div", cls, now === "" ? "(empty)" : now);
+        if (r.rescued) {
+          cell.append(" · ");
+          const a = el("a", "", "Show the kept copy");
+          a.href = "#";
+          a.addEventListener("click", (ev) => {
+            ev.preventDefault();
+            AC.reveal(r.rescued);
+          });
+          cell.append(a);
+        }
+        grid.append(cell);
+      }
+    };
+    draw(limit);
+    wrap.append(grid);
+    if (rows.length > limit) {
+      const more = el("p", "mnote", `and ${(rows.length - limit).toLocaleString()} more · `);
+      const a = el("a", "", "Show all");
+      a.href = "#";
+      a.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        draw(Math.min(rows.length, 2000));
+        more.textContent =
+          rows.length > 2000 ? `and ${(rows.length - 2000).toLocaleString()} more` : "";
+      });
+      more.append(a);
+      wrap.append(more);
+    }
+    return wrap;
+  }
+
+  /** One plugin's changes, in a card: red when it deleted something for good. */
+  function pluginCard(sum, open) {
+    const d = el("details", `bk-plugin${sum.deleted || sum.sqlDeletes ? " bad" : ""}`);
+    if (open) d.open = true;
+    const span =
+      sum.from === sum.to
+        ? lower(when(sum.from))
+        : `${lower(when(sum.from))} – ${lower(when(sum.to)).replace(/^today |^yesterday /, "")}`;
+    const s = el("summary", "");
+    s.append(
+      el("strong", "", `${sum.name} · ${plural(sum.changes, "change")} · ${span}`),
+      el("span", "", sum.text),
+    );
+    d.append(s, changeTable(sum.records));
+    return d;
+  }
+
+  /** A plugin's changes over the last 30 days, and the restore point from before them. */
+  async function showPlugin(sum) {
+    const s = sheet(`What ${sum.name} changed`);
+    s.box.classList.add("wide");
+    s.box.append(
+      el("h2", "", `What ${sum.name} changed`),
+      el(
+        "p",
+        "muted",
+        `${sum.text.charAt(0).toUpperCase()}${sum.text.slice(1)}, from ${lower(when(sum.from))} to ${lower(when(sum.to))}.`,
+      ),
+      changeTable(sum.records, 50),
+    );
+    const before = points.find((p) => p.made <= sum.from);
+    s.box.append(
+      el(
+        "p",
+        "muted",
+        before
+          ? `To undo all of it, restore to ${lower(when(before.made))}, the last restore point before it. That also undoes everything else since then: see what changed first.`
+          : "There's no restore point from before these changes.",
+      ),
+      acts(
+        button("Close", before ? "" : "primary", s.close),
+        before &&
+          button(`See what changed since ${lower(when(before.made))}`, "primary", () =>
+            showChanges(before, sum.plugin),
+          ),
+      ),
+    );
+  }
+
+  /** "See what changed" in a plugin's alert. */
+  async function wanted() {
+    const w = AC?.takeWanted?.();
+    if (!w) return;
+    if (!points.length) points = await B.points().catch(() => []);
+    const before = points.find((p) => p.made <= w.from);
+    if (before) return showChanges(before, w.plugin);
+    const sum = AC.summarize((await AC.since(w.from)).filter((r) => r.plugin === w.plugin))[0];
+    if (sum) showPlugin(sum);
+  }
+
+  // -------------------------------------------------------------------------------------------
   // Sheets
 
   function sheet(label) {
@@ -264,9 +449,10 @@ window.ZoteroAtlasBackups = ({ A, el, button, status }) => {
     return a;
   };
 
-  // What changed since a point.
-  async function showChanges(p) {
+  // What changed since a point: each plugin's changes first, then everything else.
+  async function showChanges(p, focus) {
     const s = sheet("What changed");
+    s.box.classList.add("wide");
     s.box.append(
       el("h2", "", `What changed since ${lower(when(p.made))}`),
       el("p", "muted", "Comparing with the restore point…"),
@@ -295,8 +481,37 @@ window.ZoteroAtlasBackups = ({ A, el, button, status }) => {
       tiles.append(t);
     }
     s.box.append(tiles);
+    const sums = AC?.available() ? AC.summarize(await AC.since(p.made)) : [];
+    const theirs = new Set(sums.flatMap((x) => x.keys));
+    for (const x of sums)
+      s.box.append(pluginCard(x, focus ? x.plugin === focus : sums.length === 1));
+    const others = (keys) => keys.filter((k) => !theirs.has(k));
+    // storage/<key>/…: the files of an attachment a plugin deleted are that plugin's doing.
+    const otherFiles = (paths) => paths.filter((f) => !theirs.has(f.split("/")[1]));
+    const otherCount =
+      others(c.deleted).length +
+      others(c.trashed).length +
+      others(c.changed).length +
+      others(c.added).length +
+      otherFiles(files.missing).length +
+      otherFiles(files.changed).length +
+      otherFiles(files.added).length;
+    if (sums.length && otherCount) {
+      const h = el("div", "bk-other-h");
+      h.append(
+        el("strong", "", `Other changes · ${otherCount.toLocaleString()}`),
+        el(
+          "span",
+          "muted",
+          "made by you, by Zotero or sync, or by a plugin Zotero Atlas couldn't trace",
+        ),
+      );
+      s.box.append(h);
+    }
     const title = (k) => c.titles?.[k] || k;
-    const group = (head, keys, render) => {
+    const base = (r) => r.split("/").pop();
+    const group = (head, all, render) => {
+      const keys = render === base ? otherFiles(all) : others(all);
       if (!keys.length) return;
       const d = el("details", "bk-group");
       d.append(el("summary", "", `${head} · ${keys.length.toLocaleString()}`));
@@ -307,7 +522,6 @@ window.ZoteroAtlasBackups = ({ A, el, button, status }) => {
       d.append(ul);
       s.box.append(d);
     };
-    const base = (r) => r.split("/").pop();
     group("Deleted", c.deleted, title);
     group("Moved to the trash", c.trashed, title);
     group("Changed", c.changed, title);
@@ -610,6 +824,7 @@ window.ZoteroAtlasBackups = ({ A, el, button, status }) => {
     await renderStatus();
     renderList();
     $("bk-onoff").textContent = B.on() ? "Turn restore points off" : "Turn restore points on";
+    await renderActivity().catch(() => {});
   }
 
   let painting = null;
@@ -634,6 +849,12 @@ window.ZoteroAtlasBackups = ({ A, el, button, status }) => {
       ev.preventDefault();
       fromFolder();
     });
+    $("bk-act-onoff").addEventListener("click", async (ev) => {
+      ev.preventDefault();
+      await AC.set(!AC.on());
+      renderActivity();
+    });
+    window.zoteroAtlasBackups = { wanted: () => shown && wanted() };
     unwatch = B.watch(onJob) || null;
     window.addEventListener("unload", () => unwatch?.(), { once: true });
   }
@@ -642,7 +863,7 @@ window.ZoteroAtlasBackups = ({ A, el, button, status }) => {
     init,
     show() {
       shown = true;
-      refresh();
+      refresh().then(wanted);
     },
     hide() {
       shown = false;
