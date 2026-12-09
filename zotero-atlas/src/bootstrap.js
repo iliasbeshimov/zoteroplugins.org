@@ -2006,7 +2006,7 @@ async function restored(r) {
  * (they're turned off), plugins at another version then (they go back), whether the online
  * library is replaced.
  */
-async function restorePlan(path, { newComputer } = {}) {
+async function restorePlan(path, { newComputer, culprit } = {}) {
   const list = newComputer
     ? (
         await backups.computersIn(PathUtils.parent(PathUtils.parent(PathUtils.parent(path))))
@@ -2023,6 +2023,9 @@ async function restorePlan(path, { newComputer } = {}) {
   const back = [...then.values()]
     .filter((x) => !now.some((a) => a.id === x.id))
     .map((x) => x.name || x.id);
+  // The plugin whose changes are being undone: kept off after the restart (unless it's off
+  // anyway, or installed since and so turned off with the rest).
+  const c = culprit && now.find((a) => a.id === culprit && a.enabled && then.has(a.id));
   let sync = false;
   try {
     sync = Boolean(await Zotero.Sync.Data.Local.getAPIKey()) && !newComputer;
@@ -2036,6 +2039,7 @@ async function restorePlan(path, { newComputer } = {}) {
     newer,
     versions,
     back,
+    culprit: c ? c.name || c.id : null,
     sync,
     tooNew: Services.vc.compare(Zotero.version, p.zotero) < 0,
     counts: p.counts,

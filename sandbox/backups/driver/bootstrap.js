@@ -475,6 +475,22 @@ async function seed(st) {
   if (win) {
     await delay(1500);
     await shot(win, "window-plugin-changes");
+    // Restore from here: Plug Test stays off after the restart, and the sheet says so.
+    const go = [...win.document.querySelectorAll(".sheet button")].find((b) =>
+      b.textContent.startsWith("Restore to"),
+    );
+    go?.click();
+    const plan = await until(() => {
+      const ul = win.document.querySelector(".sheet .bk-plan");
+      return ul?.textContent.includes("restarts") ? ul : null;
+    }, 30000);
+    await check(
+      "restore from a plugin's changes: the sheet says it stays off",
+      Boolean(plan?.textContent.includes("Plug Test stays turned off after the restart")),
+      { text: plan?.textContent },
+    );
+    await delay(800);
+    await shot(win, "window-plugin-confirm");
     win.document.querySelector(".sheet-back:not(#sheet)")?.remove();
     await until(() => win.document.querySelector("#bk-activity .bk-row"), 10000);
     win.document.getElementById("bk-activity")?.scrollIntoView();
@@ -512,11 +528,12 @@ async function seed(st) {
   // The plugin that owns the database closes it when Atlas turns it off for the restore.
   await conn?.close();
   conn = null;
-  const r = await B().restore(st.target);
+  // As from Plug Test's changes: it stays off after the restart.
+  const r = await B().restore(st.target, { culprit: P });
   await log("restore returned", { r });
 }
 
-async function afterRestore(st, label, want, next) {
+async function afterRestore(st, label, want, next, { culprit } = {}) {
   // Atlas finishes the restore when it starts (plugins back on, auto-sync back): wait for it.
   const done = await until(
     async () => !(await B().marker?.()) && A().backups.status().note,
@@ -544,6 +561,31 @@ async function afterRestore(st, label, want, next) {
   await check(`${label}: the key stays as it is now`, got.apiKey === "secret-2", {
     apiKey: got.apiKey,
   });
+  if (culprit) {
+    // The plugin whose changes were undone: off, named in the bar, until it's turned back on.
+    await check(`${label}: that plugin stays off`, got.plugActive === false, {
+      plugActive: got.plugActive,
+    });
+    await check(
+      `${label}: the bar says so`,
+      (note?.stayedOff || []).some((p) => p.id === culprit),
+      { stayedOff: note?.stayedOff },
+    );
+    const main = Zotero.getMainWindow();
+    const bar = () => main.document.getElementById("zotero-atlas-banner")?.textContent || "";
+    await until(() => bar().includes("is turned off"), 10000);
+    await check(
+      `${label}: the bar in Zotero's window says so`,
+      /Plug Test is turned off/.test(bar()),
+      {
+        text: bar(),
+      },
+    );
+    await delay(800);
+    await shot(main, `main-${label}-plugin-off`);
+    await B().turnOn(culprit);
+    got.plugActive = (await addon(culprit))?.isActive ?? null;
+  }
   await check(`${label}: plugin on`, got.plugActive === true, { plugActive: got.plugActive });
   if (want.uniTime)
     await check(`${label}: file time put back`, got.uniTime === want.uniTime, {
@@ -561,7 +603,9 @@ async function afterRestore(st, label, want, next) {
 }
 
 async function restored(st) {
-  const { note } = await afterRestore(st, "restore", st.want);
+  const { note } = await afterRestore(st, "restore", st.want, null, {
+    culprit: "plugtest@bt.invalid",
+  });
   // The record of what plugins changed isn't in a restore point: a restore keeps it.
   const kept = await A().activity.since(st.damageAt);
   await check(
@@ -682,8 +726,9 @@ async function folders() {
 
 async function crashed(st) {
   // First start after the kill: Atlas picks the restore up and restarts Zotero; the driver waits.
+  // Past the restart ("restarted", "sync", "finish"), Atlas only finishes: go on.
   const mk = await B().marker();
-  if (mk && mk.phase !== "restarted" && mk.phase !== "sync") {
+  if (mk && !["restarted", "sync", "finish"].includes(mk.phase)) {
     await log("resuming after the crash", { phase: mk.phase, attempts: mk.attempts });
     return;
   }
