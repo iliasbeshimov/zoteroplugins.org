@@ -19,6 +19,7 @@ HERE = Path(__file__).resolve().parent
 SRC = HERE / "src"
 DIST = HERE / "dist"
 FILES = [
+    "activity.js",
     "backup.js",
     "bootstrap.js",
     "content/atlas.css",

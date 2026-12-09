@@ -109,13 +109,35 @@ function load(opts = {}) {
   };
   const file = (path) => ({
     path,
+    get leafName() {
+      return this.path.split("/").pop();
+    },
     append(n) {
       this.path += `/${n}`;
     },
-    exists: () => path in files || Object.keys(files).some((k) => k.startsWith(`${path}/`)),
+    exists() {
+      return this.path in files || Object.keys(files).some((k) => k.startsWith(`${this.path}/`));
+    },
     remove() {
       for (const k of Object.keys(files))
         if (k === this.path || k.startsWith(`${this.path}/`)) delete files[k];
+    },
+    // What's directly inside a folder.
+    get directoryEntries() {
+      const names = [
+        ...new Set(
+          Object.keys(files)
+            .filter((k) => k.startsWith(`${this.path}/`))
+            .map((k) => k.slice(this.path.length + 1).split("/")[0]),
+        ),
+      ];
+      const dir = this.path;
+      return {
+        hasMoreElements: () => names.length > 0,
+        get nextFile() {
+          return file(`${dir}/${names.shift()}`);
+        },
+      };
     },
   });
   // A tiny DOM: elements know their parent, children, attributes and listeners.
@@ -569,10 +591,18 @@ const run = async (name, fn) => {
       assert.equal(t.chrome, null);
       assert.ok(!t.s.Zotero.ZoteroAtlas);
       t.files["/data/zotero-atlas/catalog.json"] = "{}";
+      t.files["/data/zotero-atlas/activity.jsonl"] = "{}";
       t.prefs["extensions.zotero-atlas.id"] = "abc";
       t.s.uninstall({}, 6);
       assert.deepEqual(t.prefs, {});
       assert.deepEqual(t.files, {});
+      // Copies of files a plugin deleted for good are yours: removing Atlas keeps them.
+      t.files["/data/zotero-atlas/catalog.json"] = "{}";
+      t.files["/data/zotero-atlas/deleted/2026-12-09/ABCD1234/paper.pdf"] = "%PDF";
+      t.s.uninstall({}, 6);
+      assert.deepEqual(Object.keys(t.files), [
+        "/data/zotero-atlas/deleted/2026-12-09/ABCD1234/paper.pdf",
+      ]);
     },
   );
 
@@ -2558,6 +2588,7 @@ const run = async (name, fn) => {
       watch() {},
       points: async () => b.list,
       resume: async () => o.resume ?? null,
+      marker: async () => o.marker ?? null,
       gather: async () => 0,
       close() {},
       makePoint(reason) {

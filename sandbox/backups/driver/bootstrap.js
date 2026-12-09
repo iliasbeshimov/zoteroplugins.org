@@ -1,0 +1,709 @@
+// Drives Zotero Atlas's restore points through a real Zotero, across restarts. Each start reads
+// /results/state.json and carries on from its phase; every check goes to /results/log.jsonl.
+const { setTimeout } = ChromeUtils.importESModule("resource://gre/modules/Timer.sys.mjs");
+const { Sqlite } = ChromeUtils.importESModule("resource://gre/modules/Sqlite.sys.mjs");
+const delay = (ms) => new Promise((r) => setTimeout(r, ms));
+// Linux sandbox defaults; the Windows run sets these prefs.
+const R = Services.prefs.getStringPref("extensions.bt.results", "/results");
+const XPI = Services.prefs.getStringPref("extensions.bt.xpi", "/bt/xpi");
+const TMP = Services.prefs.getStringPref("extensions.bt.tmp", "/tmp");
+const WIN = Services.appinfo.OS === "WINNT";
+const STATE = `${R}/state.json`;
+let conn = null; // the plugin database, held open as a plugin would
+
+async function log(kind, data = {}) {
+  const line = `${JSON.stringify({ t: Date.now(), kind, ...data })}\n`;
+  await IOUtils.writeUTF8(`${R}/log.jsonl`, line, { mode: "appendOrCreate" });
+}
+async function check(name, ok, detail = {}) {
+  await log("check", { name, ok: Boolean(ok), ...detail });
+}
+async function readState() {
+  try {
+    return JSON.parse(await IOUtils.readUTF8(STATE));
+  } catch (_e) {
+    return { phase: "seed" };
+  }
+}
+async function saveState(s) {
+  await IOUtils.writeUTF8(STATE, JSON.stringify(s));
+}
+async function until(fn, ms, step = 500) {
+  const end = Date.now() + ms;
+  for (;;) {
+    let v;
+    try {
+      v = await fn();
+    } catch (_e) {
+      v = null;
+    }
+    if (v) return v;
+    if (Date.now() > end) return null;
+    await delay(step);
+  }
+}
+const A = () => Zotero.ZoteroAtlas;
+const B = () => Zotero.ZoteroAtlas?.backups;
+const lib = () => Zotero.Libraries.userLibraryID;
+
+async function installXpi(path) {
+  const { AddonManager } = ChromeUtils.importESModule(
+    "resource://gre/modules/AddonManager.sys.mjs",
+  );
+  const install = await AddonManager.getInstallForFile(Zotero.File.pathToFile(path));
+  const events = [];
+  install.addListener({
+    onInstallStarted: () => events.push("started"),
+    onInstallCancelled: () => events.push("cancelled"),
+    onInstallEnded: () => events.push("ended"),
+    onInstallFailed: () => events.push("failed"),
+  });
+  install.install();
+  return events;
+}
+async function addon(id) {
+  const { AddonManager } = ChromeUtils.importESModule(
+    "resource://gre/modules/AddonManager.sys.mjs",
+  );
+  return AddonManager.getAddonByID(id);
+}
+async function dbRows(path) {
+  const c = await Sqlite.openConnection({ path, readOnly: true });
+  try {
+    return (await c.execute("SELECT v FROM t ORDER BY v")).map((r) => r.getResultByName("v"));
+  } finally {
+    await c.close();
+  }
+}
+const fileText = (p) => IOUtils.readUTF8(p).catch(() => null);
+const mtime = async (p) => (await IOUtils.stat(p).catch(() => null))?.lastModified ?? null;
+
+async function snapshot(st) {
+  // What a restore must bring back (or, after undo, what it must bring back to).
+  const a = await Zotero.Items.getAsync(st.itemA);
+  const b = await Zotero.Items.getByLibraryAndKeyAsync(lib(), st.keyB);
+  const c = st.keyC ? await Zotero.Items.getByLibraryAndKeyAsync(lib(), st.keyC) : null;
+  const plug = await addon("plugtest@bt.invalid");
+  return {
+    titleA: a?.getField("title") ?? null,
+    hasB: Boolean(b && !b.deleted),
+    hasC: Boolean(c),
+    pdfB: await fileText(st.pdfB),
+    uni: await fileText(st.uniPath),
+    uniTime: await mtime(st.uniPath),
+    linked: await fileText(st.linkedPath),
+    newFile: await IOUtils.exists(st.newFile),
+    mode: Services.prefs.getStringPref("extensions.plugtest.mode", ""),
+    apiKey: Services.prefs.getStringPref("extensions.plugtest.apiKey", ""),
+    fontSize: Services.prefs.getStringPref("extensions.zotero.fontSize", ""),
+    plugVersion: plug?.version ?? null,
+    plugActive: plug?.isActive ?? null,
+    rows: await dbRows(st.dbPath).catch((e) => `error: ${e}`),
+    items: (await Zotero.Items.getAll(lib(), true, false, true)).length,
+  };
+}
+
+async function compare(label, got, want, keys) {
+  for (const k of keys) {
+    await check(`${label}: ${k}`, JSON.stringify(got[k]) === JSON.stringify(want[k]), {
+      got: got[k],
+      want: want[k],
+    });
+  }
+}
+
+/** A picture of a window, drawn by Zotero itself, into /results. */
+async function shot(win, name) {
+  try {
+    const doc = win.document;
+    const canvas = doc.createElementNS("http://www.w3.org/1999/xhtml", "canvas");
+    const w = win.innerWidth;
+    const h = win.innerHeight;
+    canvas.width = w;
+    canvas.height = h;
+    canvas.getContext("2d").drawWindow(win, 0, 0, w, h, "rgb(255,255,255)");
+    const b64 = canvas.toDataURL("image/png").split(",")[1];
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    await IOUtils.write(`${R}/${name}.png`, bytes);
+    await log("shot", { name, w, h });
+  } catch (e) {
+    await log("shot failed", { name, error: String(e) });
+  }
+}
+
+/** The Backups tab and its sheets, as people see them. */
+async function shootWindow(prefix) {
+  const win = A().openWindow("backups");
+  await until(
+    () => win.document?.readyState === "complete" && win.document.querySelector(".bk-row"),
+    30000,
+  );
+  await delay(1500);
+  await shot(win, `${prefix}-backups`);
+  const q = (sel) => win.document.querySelector(sel);
+  const press = async (sel, name) => {
+    const b = q(sel);
+    if (!b) return log("shot failed", { name, error: `no ${sel}` });
+    b.click();
+    await delay(2500);
+    await shot(win, name);
+    win.document.querySelector(".sheet-back:not(#sheet)")?.remove();
+  };
+  await press(".bk-row .linkish", `${prefix}-changes`);
+  await press(".bk-row button:not(.linkish)", `${prefix}-confirm`);
+  const change = [...win.document.querySelectorAll(".bk-acts button")].find((b) =>
+    b.textContent.startsWith("Change"),
+  );
+  if (change) {
+    change.click();
+    await delay(2500);
+    await shot(win, `${prefix}-folder`);
+    win.document.querySelector(".sheet-back:not(#sheet)")?.remove();
+  }
+  win.close();
+}
+
+async function searchFulltext(word) {
+  const s = new Zotero.Search();
+  s.libraryID = lib();
+  s.addCondition("fulltextContent", "contains", word);
+  return (await s.search()).length;
+}
+
+// -----------------------------------------------------------------------------------------------
+
+async function seed(st) {
+  await log("start", {
+    zotero: Zotero.version,
+    io: typeof IOUtils,
+    path: typeof PathUtils,
+    atlas: Boolean(A()),
+  });
+  const ok = await until(() => B()?.available(), 30000);
+  await check("Atlas loads backup.js (backups.available())", ok);
+  if (!ok) return finish();
+  await check("no restore point yet", (await B().points()).length === 0);
+
+  // A plugin installed from a file: Atlas stops it, makes a restore point, installs it again.
+  const t0 = Date.now();
+  const ev1 = await installXpi(PathUtils.join(XPI, "plugtest-1.0.xpi"));
+  const v1 = await until(
+    async () => (await addon("plugtest@bt.invalid"))?.version === "1.0",
+    300000,
+  );
+  const pts1 = await B().points();
+  await log("install-1", { ms: Date.now() - t0, events: ev1, points: pts1.map((p) => p.name) });
+  await check("file install goes through after the point", v1);
+  await check(
+    "file install: a restore point first",
+    pts1.length === 1 && pts1[0].reason.kind === "install",
+    {
+      reason: pts1[0]?.reason,
+    },
+  );
+  await check(
+    "first point holds the template's PDF",
+    Object.keys(pts1[0]?.files || {}).some((f) => /^storage\/[A-Z0-9]{8}\/test\.pdf$/.test(f)),
+  );
+  await check(
+    "full-text index and Zotero's journals not in the point",
+    !Object.keys(pts1[0]?.files || {}).some((f) => /^(fulltext|zotero)\.sqlite/.test(f)),
+    { files: Object.keys(pts1[0]?.files || {}) },
+  );
+  await check(
+    "hand-restore note written",
+    await IOUtils.exists(PathUtils.join(B().root(), "How to restore by hand.txt")),
+  );
+
+  // Settings, a key, a linked file, a stored file with a name in three scripts, a plugin database.
+  Services.prefs.setStringPref("extensions.plugtest.mode", "one");
+  Services.prefs.setStringPref("extensions.plugtest.apiKey", "secret-1");
+  Services.prefs.setStringPref("extensions.zotero.fontSize", "1.15");
+  // A library without a PDF (a new one, on Windows): one item with a file, like the template's.
+  let items = await Zotero.Items.getAll(lib(), true, false, false);
+  const hasFile = async () => {
+    for (const i of items) {
+      for (const id of i.isRegularItem() ? i.getAttachments() : []) {
+        const att = await Zotero.Items.getAsync(id);
+        if (att.isFileAttachment() && (await att.fileExists())) return true;
+      }
+    }
+    return false;
+  };
+  if (!(await hasFile())) {
+    for (const t of ["Deep learning", "Attention is all you need"]) {
+      const it = new Zotero.Item("journalArticle");
+      it.setField("title", t);
+      await it.saveTx();
+    }
+    const first = (await Zotero.Items.getAll(lib(), true, false, false))[0];
+    await IOUtils.makeDirectory(PathUtils.join(TMP, "src"), { ignoreExisting: true });
+    const pdf = PathUtils.join(TMP, "src", "test.pdf");
+    await IOUtils.writeUTF8(pdf, "%PDF-1.4 computational test document");
+    await Zotero.Attachments.importFromFile({ file: pdf, parentItemID: first.id });
+    items = await Zotero.Items.getAll(lib(), true, false, false);
+  }
+  let parentB = null;
+  let pdfB = null;
+  for (const i of items) {
+    for (const id of i.isRegularItem() ? i.getAttachments() : []) {
+      const att = await Zotero.Items.getAsync(id);
+      if (att.isFileAttachment() && (await att.fileExists())) {
+        parentB = i;
+        pdfB = att.getFilePath();
+      }
+    }
+  }
+  const itemA = items.find((i) => i.isRegularItem() && i !== parentB);
+  st.itemA = itemA.id;
+  st.keyB = parentB.key;
+  st.pdfB = pdfB;
+  st.titleA = itemA.getField("title");
+  const linkedFile = PathUtils.join(TMP, "linked", "Linked paper é.pdf");
+  await IOUtils.makeDirectory(PathUtils.join(TMP, "linked"), { ignoreExisting: true });
+  await IOUtils.writeUTF8(linkedFile, "%PDF linked original");
+  const linked = await Zotero.Attachments.linkFromFile({
+    file: linkedFile,
+    parentItemID: itemA.id,
+  });
+  st.linkedPath = linked.getFilePath();
+  const uniSrc = PathUtils.join(TMP, "src", "Résumé 論文 📄.pdf");
+  await IOUtils.makeDirectory(PathUtils.join(TMP, "src"), { ignoreExisting: true });
+  await IOUtils.writeUTF8(uniSrc, "%PDF unicode original");
+  const uni = await Zotero.Attachments.importFromFile({
+    file: uniSrc,
+    parentItemID: itemA.id,
+  });
+  st.uniPath = uni.getFilePath();
+  st.dbPath = PathUtils.join(Zotero.DataDirectory.dir, "plugtest.sqlite");
+  conn = await Sqlite.openConnection({ path: st.dbPath });
+  await conn.execute("PRAGMA journal_mode=WAL");
+  await conn.execute("CREATE TABLE t (v TEXT)");
+  await conn.execute("INSERT INTO t VALUES ('a'), ('b')");
+  st.newFile = PathUtils.join(Zotero.DataDirectory.dir, "storage", "NEWFILE1", "made later.txt");
+
+  st.ftBefore = await searchFulltext("computational");
+  await log("fulltext before", { found: st.ftBefore });
+  // The restore point to come back to, made by hand.
+  const t1 = Date.now();
+  const target = await B().make();
+  st.target = target?.path;
+  st.want = await snapshot(st);
+  const m = (await B().points()).find((p) => p.path === target?.path);
+  await log("target", {
+    ms: Date.now() - t1,
+    name: target?.name,
+    newBytes: m?.newBytes,
+    files: Object.keys(m?.files || {}).length,
+    linked: Object.keys(m?.linked || {}),
+    plugins: m?.plugins,
+    prefs: m?.prefs,
+    dbs: m?.dbs,
+    cloned: m?.cloned,
+    want: st.want,
+  });
+  await check("manual point made", Boolean(target?.path));
+  await check("point lists the linked file", Boolean(m?.linked?.[st.linkedPath]));
+  await check(
+    "point holds the plugin at 1.0 with its file",
+    m?.plugins?.some((p) => p.id === "plugtest@bt.invalid" && p.version === "1.0" && p.blob),
+  );
+  await check(
+    "point keeps the plugin's setting",
+    m?.prefs?.["extensions.plugtest.mode"] === "one",
+    { prefs: m?.prefs },
+  );
+  await check("point never keeps the key", !("extensions.plugtest.apiKey" in (m?.prefs || {})));
+  await check("plugin database in the point", (m?.dbs || []).includes("plugtest.sqlite"), {
+    dbs: m?.dbs,
+  });
+  await saveState(st);
+
+  // Two minutes on (a point that recent covers an install), an update from a file.
+  await delay(125000);
+  const t2 = Date.now();
+  const ev2 = await installXpi(PathUtils.join(XPI, "plugtest-2.0.xpi"));
+  const v2 = await until(
+    async () => (await addon("plugtest@bt.invalid"))?.version === "2.0",
+    300000,
+  );
+  const pts2 = await B().points();
+  await log("install-2", { ms: Date.now() - t2, events: ev2, points: pts2.map((p) => p.name) });
+  await check("update installs after its point", v2);
+  await check(
+    "update: a restore point first",
+    pts2[0]?.reason?.kind === "update" && pts2[0]?.reason?.plugin?.version === "2.0",
+    { reason: pts2[0]?.reason },
+  );
+  await check(
+    "the update keeps the setting",
+    Services.prefs.getStringPref("extensions.plugtest.mode", "") === "one",
+  );
+
+  // Damage: the library by Plug Test 2.0 (a packed plugin, so Atlas names it), the rest here.
+  const a = await Zotero.Items.getAsync(st.itemA);
+  const pdfKey = PathUtils.filename(PathUtils.parent(st.pdfB));
+  st.damageAt = Date.now();
+  const keys = await Zotero.PlugTest.damage({ itemA: st.itemA, parentB: parentB.id });
+  st.keyC = keys.keyC;
+  await IOUtils.writeUTF8(st.uniPath, "%PDF unicode overwritten");
+  await IOUtils.writeUTF8(st.linkedPath, "%PDF linked overwritten");
+  await IOUtils.makeDirectory(PathUtils.parent(st.newFile), { ignoreExisting: true });
+  await IOUtils.writeUTF8(st.newFile, "new");
+  Services.prefs.setStringPref("extensions.plugtest.mode", "two");
+  Services.prefs.setStringPref("extensions.plugtest.apiKey", "secret-2");
+  Services.prefs.setStringPref("extensions.zotero.fontSize", "2");
+  await conn.execute("INSERT INTO t VALUES ('c')");
+  st.damaged = await snapshot(st);
+  await log("damaged", { damaged: st.damaged });
+
+  // What plugins changed: every change named, Plug Test's, with what it was before.
+  const AC = A().activity;
+  const recs = await AC.since(st.damageAt);
+  await log("activity", { recs });
+  const P = "plugtest@bt.invalid";
+  const rec = (op, key) => recs.find((r) => r.op === op && r.key === key);
+  await check("activity: on by default", AC.on());
+  await check(
+    "activity: every change is Plug Test's",
+    recs.length >= 6 && recs.every((r) => r.plugin === P && r.name === "Plug Test"),
+    { n: recs.length, who: [...new Set(recs.map((r) => r.plugin))] },
+  );
+  await check(
+    "activity: the title, before and after",
+    JSON.stringify(rec("save", a.key)?.fields?.title) ===
+      JSON.stringify([st.titleA, "Changed by a bad plugin"]),
+    { fields: rec("save", a.key)?.fields },
+  );
+  await check(
+    "activity: the deleted item and its PDF",
+    Boolean(rec("delete", st.keyB) && rec("delete", pdfKey)),
+  );
+  const kept = rec("delete", pdfKey)?.rescued;
+  await check(
+    "activity: the deleted PDF copied aside",
+    Boolean(kept) && (await IOUtils.readUTF8(kept).catch(() => "")) === st.want.pdfB,
+    { kept },
+  );
+  await check(
+    "activity: added, trashed, SQL",
+    Boolean(
+      rec("add", keys.keyC) &&
+        rec("trash", keys.keyT) &&
+        recs.some((r) => r.op === "sql" && r.table === "items"),
+    ),
+  );
+  // The alert: a bar in Zotero's window, red (deleted for good).
+  const main = Zotero.getMainWindow();
+  const barText = () => {
+    const b = main.document.getElementById("zotero-atlas-banner");
+    return b && !b.parentNode.hasAttribute("collapsed") ? b.textContent : "";
+  };
+  await until(() => barText().includes("Plug Test"), 30000);
+  await check(
+    "alert: a bar in Zotero's window",
+    /Plug Test .*deleted .* for good/.test(barText()),
+    { text: barText() },
+  );
+  await delay(800);
+  await shot(main, "main-alert");
+  // "See what changed": the Atlas window, at Plug Test's changes.
+  AC.show(P, st.damageAt);
+  const win = await until(() => {
+    const w =
+      Services.wm.getMostRecentWindow("zotero-atlas") ||
+      [...Services.wm.getEnumerator(null)].find((x) => x.location?.href?.includes("atlas.xhtml"));
+    return w?.document?.querySelector(".bk-plugin") ? w : null;
+  }, 30000);
+  await check(
+    "alert: See what changed shows Plug Test's card",
+    Boolean(win?.document.querySelector(".bk-plugin")?.textContent.includes("Plug Test")),
+  );
+  if (win) {
+    await delay(1500);
+    await shot(win, "window-plugin-changes");
+    win.document.querySelector(".sheet-back:not(#sheet)")?.remove();
+    await until(() => win.document.querySelector("#bk-activity .bk-row"), 10000);
+    win.document.getElementById("bk-activity")?.scrollIntoView();
+    await delay(800);
+    await shot(win, "window-activity");
+    win.close();
+  }
+  // "That's fine": the bar goes, and Plug Test's deletes don't alert again.
+  AC.fine(P);
+  await check("alert: That's fine hides it", !barText().includes("Plug Test"));
+  await check("alert: quiet for Plug Test's deletes", AC.quiet()[P]?.delete === true);
+
+  // What changed since the target.
+  const ch = await B().changesSince(st.target);
+  await log("changes", {
+    added: ch.added,
+    deleted: ch.deleted,
+    changed: ch.changed,
+    trashed: ch.trashed,
+    files: ch.files,
+  });
+  await check("changes: the added item", ch.added.includes(st.keyC), { added: ch.added });
+  await check("changes: the deleted item", ch.deleted.includes(st.keyB), { deleted: ch.deleted });
+  await check("changes: the changed item", ch.changed.includes(a.key), { changed: ch.changed });
+  await check(
+    "changes: files",
+    ch.files.missing.length >= 1 && ch.files.changed.length >= 1 && ch.files.added.length >= 1,
+    { files: ch.files },
+  );
+
+  st.phase = "restored";
+  st.restoreAt = Date.now();
+  await saveState(st);
+  await log("restoring", { target: st.target });
+  // The plugin that owns the database closes it when Atlas turns it off for the restore.
+  await conn?.close();
+  conn = null;
+  const r = await B().restore(st.target);
+  await log("restore returned", { r });
+}
+
+async function afterRestore(st, label, want, next) {
+  // Atlas finishes the restore when it starts (plugins back on, auto-sync back): wait for it.
+  const done = await until(
+    async () => !(await B().marker?.()) && A().backups.status().note,
+    120000,
+  );
+  const note = A().backups.status().note;
+  await log(`${label}: note`, { note, ms: Date.now() - st.restoreAt });
+  await check(`${label}: finished after the restart`, Boolean(note?.done), { note });
+  const got = await snapshot(st);
+  await log(`${label}: state`, { got });
+  await compare(label, got, want, [
+    "titleA",
+    "hasB",
+    "hasC",
+    "pdfB",
+    "uni",
+    "linked",
+    "newFile",
+    "mode",
+    "fontSize",
+    "plugVersion",
+    "rows",
+    "items",
+  ]);
+  await check(`${label}: the key stays as it is now`, got.apiKey === "secret-2", {
+    apiKey: got.apiKey,
+  });
+  await check(`${label}: plugin on`, got.plugActive === true, { plugActive: got.plugActive });
+  if (want.uniTime)
+    await check(`${label}: file time put back`, got.uniTime === want.uniTime, {
+      got: got.uniTime,
+      want: want.uniTime,
+    });
+  const integrity = await Zotero.DB.valueQueryAsync("PRAGMA integrity_check");
+  await check(`${label}: database intact`, integrity === "ok", { integrity });
+  await check(
+    `${label}: sync setting back`,
+    Services.prefs.getBoolPref("extensions.zotero.sync.autoSync", null) === false,
+  );
+  if (next) await next(note);
+  return { done, note };
+}
+
+async function restored(st) {
+  const { note } = await afterRestore(st, "restore", st.want);
+  // The record of what plugins changed isn't in a restore point: a restore keeps it.
+  const kept = await A().activity.since(st.damageAt);
+  await check(
+    "activity: kept through the restore",
+    kept.some((r) => r.plugin === "plugtest@bt.invalid" && r.op === "delete"),
+    { n: kept.length },
+  );
+  await delay(1000);
+  await shot(Zotero.getMainWindow(), "main-after-restore");
+  await shootWindow("window");
+  // The full-text index (Zotero 10+: dropped and rebuilt) finds the template PDF's words again.
+  if (st.ftBefore > 0) {
+    const found = await until(
+      async () => (await searchFulltext("computational")) > 0,
+      120000,
+      2000,
+    );
+    await check("full-text search works after the restore", Boolean(found));
+  }
+  // Undo: the point made just before restoring.
+  st.phase = "undone";
+  st.restoreAt = Date.now();
+  st.undoFrom = note?.before;
+  await saveState(st);
+  await check("undo point named", Boolean(note?.before));
+  await B().restore(note.before);
+}
+
+async function undone(st) {
+  await afterRestore(st, "undo", { ...st.damaged, uniTime: null });
+  // A crash halfway: restore the target again, and kill Zotero once files are being put back.
+  st.phase = "crashed";
+  st.restoreAt = Date.now();
+  await saveState(st);
+  await IOUtils.writeUTF8(`${R}/relaunch`, "1");
+  const marker = PathUtils.join(
+    Services.dirsvc.get("ProfD", Ci.nsIFile).path,
+    "zotero-atlas-restore.json",
+  );
+  const killer = (async () => {
+    const hit = await until(
+      async () => JSON.parse(await IOUtils.readUTF8(marker)).phase === "files",
+      300000,
+      20,
+    );
+    await log("killing", { phase: hit ? "files" : "timeout" });
+    const p = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess);
+    const pid = String(Services.appinfo.processID);
+    if (WIN) {
+      p.init(Zotero.File.pathToFile("C:\\Windows\\System32\\taskkill.exe"));
+      p.run(false, ["/F", "/PID", pid], 3);
+    } else {
+      p.init(Zotero.File.pathToFile("/bin/kill"));
+      p.run(false, ["-9", pid], 2);
+    }
+  })();
+  B()
+    .restore(st.target)
+    .catch(() => {});
+  await killer;
+}
+
+async function crashed(st) {
+  // First start after the kill: Atlas picks the restore up and restarts Zotero; the driver waits.
+  const mk = await B().marker();
+  if (mk && mk.phase !== "restarted" && mk.phase !== "sync") {
+    await log("resuming after the crash", { phase: mk.phase, attempts: mk.attempts });
+    return;
+  }
+  await afterRestore(st, "after crash", st.want);
+  const pts = await B().points();
+  await log("points at the end", {
+    points: pts.map((p) => [p.name, p.reason.kind]),
+    usage: await B().usage(),
+  });
+  await check("restore points kept", pts.length >= 4, { n: pts.length });
+  if (!WIN) return finish();
+  // Windows: a PDF open in another program (held with no sharing): Atlas asks; Try again works.
+  await IOUtils.writeUTF8(st.uniPath, "%PDF changed while open elsewhere");
+  await IOUtils.writeUTF8(`${R}/lock-request`, st.uniPath);
+  const held = await until(() => IOUtils.exists(`${R}/lock-held`), 60000);
+  await check("windows: the file is held open elsewhere", Boolean(held));
+  st.phase = "locked";
+  st.restoreAt = Date.now();
+  st.asked = [];
+  await saveState(st);
+  await B().restore(st.target, {
+    ask: async ({ file, error }) => {
+      st.asked.push({ file, error });
+      await saveState(st);
+      if (st.asked.length > 1) return "skip";
+      await IOUtils.writeUTF8(`${R}/unlock-request`, "1");
+      await until(() => IOUtils.exists(`${R}/lock-released`), 60000);
+      return "retry";
+    },
+  });
+}
+
+async function locked(st) {
+  await afterRestore(st, "after lock", st.want);
+  await check("windows: Atlas asked about the open file once", st.asked?.length === 1, {
+    asked: st.asked,
+  });
+  await check(
+    "windows: the open file was the one asked about",
+    st.asked?.[0]?.file === st.uniPath,
+    { asked: st.asked?.[0]?.file, want: st.uniPath },
+  );
+  finish();
+}
+
+/** A big library: `n` attachment files (small, to keep the run short), then restore points timed. */
+async function scale(n) {
+  const data = Zotero.DataDirectory.dir;
+  const body = `%PDF-1.4 ${"x".repeat(4000)}`;
+  const file = (i) =>
+    PathUtils.join(data, "storage", `SC${String(i).padStart(6, "0")}`, "paper.pdf");
+  let t = Date.now();
+  for (let i = 0; i < n; i++) {
+    await IOUtils.makeDirectory(PathUtils.parent(file(i)), { ignoreExisting: true });
+    await IOUtils.writeUTF8(file(i), `${body}${i}`);
+  }
+  await log("scale: files written", { n, ms: Date.now() - t });
+  const time = async (label, fn) => {
+    t = Date.now();
+    const r = await fn();
+    const ms = Date.now() - t;
+    await log(`scale: ${label}`, { ms, files: r?.files, newBytes: r?.newBytes, name: r?.name });
+    return { r, ms };
+  };
+  const first = await time("first point", () => B().make());
+  const same = await time("next point, nothing changed", () => B().make());
+  for (let i = 0; i < 100; i++) await IOUtils.writeUTF8(file(i * 7), `${body} changed`);
+  const some = await time("next point, 100 files changed", () => B().make());
+  t = Date.now();
+  const ch = await B().changesSince(same.r.path);
+  await log("scale: what changed", { ms: Date.now() - t, changed: ch.files.changed.length });
+  t = Date.now();
+  const plan = await A().backups.plan(first.r.path);
+  await log("scale: restore plan", { ms: Date.now() - t, plan });
+  await check(`scale: a point of ${n} more files`, Boolean(first.r?.name), { ms: first.ms });
+  await check(
+    "scale: the next point, nothing changed, under 60 s",
+    Boolean(same.r?.name) && same.ms < 60000,
+    { ms: same.ms },
+  );
+  await check(
+    "scale: only the 100 changed files copied",
+    some.r?.newBytes > 0 && some.r.newBytes < 100 * 5000,
+    { newBytes: some.r?.newBytes },
+  );
+  await check("scale: what changed finds the 100", ch.files.changed.length === 100, {
+    n: ch.files.changed.length,
+  });
+}
+
+async function finish() {
+  const n = Services.prefs.getIntPref("extensions.bt.scale", 0);
+  if (n) {
+    try {
+      await scale(n);
+    } catch (e) {
+      await log("error", { error: `scale: ${e}`, stack: e.stack });
+    }
+  }
+  await log("finish");
+  await IOUtils.writeUTF8(`${R}/done`, "1");
+  Services.startup.quit(Ci.nsIAppStartup.eForceQuit);
+}
+
+async function main() {
+  const st = await readState();
+  await log("phase", { phase: st.phase });
+  await Zotero.uiReadyPromise;
+  await until(() => B(), 60000);
+  try {
+    if (st.phase === "seed") await seed(st);
+    else if (st.phase === "restored") await restored(st);
+    else if (st.phase === "undone") await undone(st);
+    else if (st.phase === "crashed") await crashed(st);
+    else if (st.phase === "locked") await locked(st);
+  } catch (e) {
+    await log("error", { phase: st.phase, error: String(e), stack: e?.stack });
+    finish();
+  }
+}
+
+function install() {}
+function uninstall() {}
+function startup() {
+  // Not awaited: Zotero waits for each plugin's startup().
+  main();
+}
+function shutdown() {
+  // As a plugin does: its database closed when it stops (or Zotero waits for it at quit).
+  conn?.close().catch(() => {});
+  conn = null;
+}
