@@ -352,19 +352,34 @@ function makeBackups(deps) {
   async function cloudFolders() {
     const homeDir = Services.dirsvc.get("Home", Ci.nsIFile).path;
     const found = [];
-    const add = async (name, path) => {
-      if (path && (await IOUtils.exists(path))) found.push({ name, path });
+    // The folder itself, through any shortcut (~/Google Drive is one to Drive's own folder).
+    const real = (p) => {
+      try {
+        const f = Zotero.File.pathToFile(p);
+        f.normalize();
+        return f.path;
+      } catch (_e) {
+        return p;
+      }
     };
-    // Mac: Google Drive, OneDrive, Dropbox and Box live under ~/Library/CloudStorage.
+    const add = async (name, path, account = "") => {
+      if (!path || !(await IOUtils.exists(path))) return;
+      // Google Drive's account folder takes no new folders: "My Drive" inside it does.
+      if (name === "Google Drive" && (await IOUtils.exists(join(path, "My Drive"))))
+        path = join(path, "My Drive");
+      found.push({ name, path, account, real: real(path) });
+    };
+    // Mac: Google Drive, OneDrive, Dropbox and Box live under ~/Library/CloudStorage, one folder
+    // per account ("GoogleDrive-you@example.com", "OneDrive-Personal").
     const cs = join(homeDir, "Library", "CloudStorage");
     if (await IOUtils.exists(cs)) {
       for (const p of await IOUtils.getChildren(cs)) {
         const n = PathUtils.filename(p);
-        const mine = n.startsWith("GoogleDrive-") ? join(p, "My Drive") : p;
-        if (n.startsWith("GoogleDrive-")) await add("Google Drive", mine);
-        else if (n.startsWith("OneDrive")) await add("OneDrive", p);
-        else if (n.startsWith("Dropbox")) await add("Dropbox", p);
-        else if (n.startsWith("Box")) await add("Box", p);
+        const account = n.includes("-") ? n.slice(n.indexOf("-") + 1) : "";
+        if (n.startsWith("GoogleDrive-")) await add("Google Drive", p, account);
+        else if (n.startsWith("OneDrive")) await add("OneDrive", p, account);
+        else if (n.startsWith("Dropbox")) await add("Dropbox", p, account);
+        else if (n.startsWith("Box")) await add("Box", p, account);
       }
     }
     await add("iCloud Drive", join(homeDir, "Library", "Mobile Documents", "com~apple~CloudDocs"));
@@ -378,7 +393,13 @@ function makeBackups(deps) {
       }
     }
     const seen = new Set();
-    return found.filter((f) => !seen.has(f.path) && seen.add(f.path));
+    const list = found.filter((f) => !seen.has(f.real) && seen.add(f.real));
+    // Two accounts of one service: say which is which.
+    return list.map(({ name, path, account }) => ({
+      name:
+        account && list.filter((f) => f.name === name).length > 1 ? `${name} (${account})` : name,
+      path,
+    }));
   }
 
   // -------------------------------------------------------------------------------------------

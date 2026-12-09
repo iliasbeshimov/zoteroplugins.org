@@ -187,7 +187,15 @@ async function setup(o = {}) {
         t.prefs[`extensions.zotero.${k}`] = v;
       },
     },
-    File: { pathToFile: (p) => ({ path: p, diskSpaceAvailable: t.free }) },
+    File: {
+      pathToFile: (p) => ({
+        path: p,
+        diskSpaceAvailable: t.free,
+        normalize() {
+          this.path = fs.realpathSync(this.path);
+        },
+      }),
+    },
     Attachments: { LINK_MODE_LINKED_FILE: 2 },
     Items: {
       getAsync: async (id) => ({ getFilePathAsync: async () => t.linked[id] }),
@@ -964,8 +972,17 @@ const blobCount = (dir) => {
       const oldHome = t.b.home();
       const drive = path.join(t.home, "Library", "CloudStorage", "GoogleDrive-a@b.c", "My Drive");
       await fsp.mkdir(drive, { recursive: true });
+      // Drive for desktop also puts a shortcut to the account folder in the home folder.
+      await fsp.symlink(path.dirname(drive), path.join(t.home, "Google Drive"));
       const found = await t.b.cloudFolders();
-      assert.deepEqual(found, [{ name: "Google Drive", path: drive }]);
+      assert.deepEqual(found, [{ name: "Google Drive", path: drive }], "one entry, in My Drive");
+      const second = path.join(t.home, "Library", "CloudStorage", "GoogleDrive-x@y.z", "My Drive");
+      await fsp.mkdir(second, { recursive: true });
+      assert.deepEqual(
+        (await t.b.cloudFolders()).map((f) => f.name),
+        ["Google Drive (a@b.c)", "Google Drive (x@y.z)"],
+      );
+      await fsp.rm(path.dirname(second), { recursive: true });
       const target = path.join(drive, "Zotero Atlas Backups");
       const r = await t.b.moveTo(target);
       assert.equal(r.moved, 2);

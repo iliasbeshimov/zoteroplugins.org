@@ -1,5 +1,6 @@
 // Drives Zotero Atlas's restore points through a real Zotero, across restarts. Each start reads
-// /results/state.json and carries on from its phase; every check goes to /results/log.jsonl.
+// <results>/state.json and carries on from its phase; every check goes to <results>/log.jsonl.
+// Paths are joined with PathUtils: Windows takes no "/" in a path.
 const { setTimeout } = ChromeUtils.importESModule("resource://gre/modules/Timer.sys.mjs");
 const { Sqlite } = ChromeUtils.importESModule("resource://gre/modules/Sqlite.sys.mjs");
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -8,12 +9,12 @@ const R = Services.prefs.getStringPref("extensions.bt.results", "/results");
 const XPI = Services.prefs.getStringPref("extensions.bt.xpi", "/bt/xpi");
 const TMP = Services.prefs.getStringPref("extensions.bt.tmp", "/tmp");
 const WIN = Services.appinfo.OS === "WINNT";
-const STATE = `${R}/state.json`;
+const STATE = PathUtils.join(R, "state.json");
 let conn = null; // the plugin database, held open as a plugin would
 
 async function log(kind, data = {}) {
   const line = `${JSON.stringify({ t: Date.now(), kind, ...data })}\n`;
-  await IOUtils.writeUTF8(`${R}/log.jsonl`, line, { mode: "appendOrCreate" });
+  await IOUtils.writeUTF8(PathUtils.join(R, "log.jsonl"), line, { mode: "appendOrCreate" });
 }
 async function check(name, ok, detail = {}) {
   await log("check", { name, ok: Boolean(ok), ...detail });
@@ -124,7 +125,7 @@ async function shot(win, name) {
     canvas.getContext("2d").drawWindow(win, 0, 0, w, h, "rgb(255,255,255)");
     const b64 = canvas.toDataURL("image/png").split(",")[1];
     const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-    await IOUtils.write(`${R}/${name}.png`, bytes);
+    await IOUtils.write(PathUtils.join(R, `${name}.png`), bytes);
     await log("shot", { name, w, h });
   } catch (e) {
     await log("shot failed", { name, error: String(e) });
@@ -543,7 +544,7 @@ async function undone(st) {
   st.phase = "crashed";
   st.restoreAt = Date.now();
   await saveState(st);
-  await IOUtils.writeUTF8(`${R}/relaunch`, "1");
+  await IOUtils.writeUTF8(PathUtils.join(R, "relaunch"), "1");
   const marker = PathUtils.join(
     Services.dirsvc.get("ProfD", Ci.nsIFile).path,
     "zotero-atlas-restore.json",
@@ -588,8 +589,8 @@ async function crashed(st) {
   if (!WIN) return finish();
   // Windows: a PDF open in another program (held with no sharing): Atlas asks; Try again works.
   await IOUtils.writeUTF8(st.uniPath, "%PDF changed while open elsewhere");
-  await IOUtils.writeUTF8(`${R}/lock-request`, st.uniPath);
-  const held = await until(() => IOUtils.exists(`${R}/lock-held`), 60000);
+  await IOUtils.writeUTF8(PathUtils.join(R, "lock-request"), st.uniPath);
+  const held = await until(() => IOUtils.exists(PathUtils.join(R, "lock-held")), 60000);
   await check("windows: the file is held open elsewhere", Boolean(held));
   st.phase = "locked";
   st.restoreAt = Date.now();
@@ -600,8 +601,8 @@ async function crashed(st) {
       st.asked.push({ file, error });
       await saveState(st);
       if (st.asked.length > 1) return "skip";
-      await IOUtils.writeUTF8(`${R}/unlock-request`, "1");
-      await until(() => IOUtils.exists(`${R}/lock-released`), 60000);
+      await IOUtils.writeUTF8(PathUtils.join(R, "unlock-request"), "1");
+      await until(() => IOUtils.exists(PathUtils.join(R, "lock-released")), 60000);
       return "retry";
     },
   });
@@ -675,7 +676,7 @@ async function finish() {
     }
   }
   await log("finish");
-  await IOUtils.writeUTF8(`${R}/done`, "1");
+  await IOUtils.writeUTF8(PathUtils.join(R, "done"), "1");
   Services.startup.quit(Ci.nsIAppStartup.eForceQuit);
 }
 
@@ -699,8 +700,9 @@ async function main() {
 function install() {}
 function uninstall() {}
 function startup() {
-  // Not awaited: Zotero waits for each plugin's startup().
-  main();
+  // Not awaited: Zotero waits for each plugin's startup(). A failure before the log exists goes
+  // to Zotero's debug output.
+  main().catch((e) => Zotero.debug(`backup test driver: ${e}\n${e?.stack}`, 1));
 }
 function shutdown() {
   // As a plugin does: its database closed when it stops (or Zotero waits for it at quit).
