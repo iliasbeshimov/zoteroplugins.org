@@ -14,8 +14,10 @@ interface Props {
   /** Add a line with Zotero Atlas's own grade, linked to its card. */
   grade?: boolean;
   size?: "sm" | "md";
+  /** The link's name in the click counts (lib/clicks.ts). */
+  track?: string;
 }
-const { title, medium, grade = false, size = "sm" } = Astro.props;
+const { title, medium, grade = false, size = "sm", track } = Astro.props;
 const own = grade ? bySlug()["zotero-atlas"] : undefined;
 ---
 
@@ -26,7 +28,7 @@ const own = grade ? bySlug()["zotero-atlas"] : undefined;
   </div>
   <p class="body"><slot /></p>
   <div class="acts">
-    <a href={atlasLink(medium)} class="go">Get Zotero Atlas <span aria-hidden="true">→</span></a>
+    <a href={atlasLink(medium)} class="go" data-track={track}>Get Zotero Atlas <span aria-hidden="true">→</span></a>
   </div>
   <p class="fine">
     It never sends your library, notes or files: only your list of plugins, which one click in its About tab turns off.

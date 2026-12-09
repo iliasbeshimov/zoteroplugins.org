@@ -4,7 +4,8 @@
 // or the visitor has turned it off. It never loads in a browser driven by a program
 // (navigator.webdriver). The country comes from Cloudflare's /cdn-cgi/trace on this site (from
 // the visitor's IP; only the country is read, and it's kept for the session). If the country
-// can't be told, the visitor is asked.
+// can't be told, the visitor is asked. Once it has loaded, lib/clicks.ts counts which buttons,
+// links and menus are used.
 //
 // An answer is kept in localStorage, never a cookie. Turning it off while it's loaded deletes
 // Google's cookies and reloads the page, so the tag is gone. Any element with data-consent-open
@@ -14,8 +15,8 @@
 <div class="consent" id="consent" role="region" aria-label="Analytics" hidden>
   <p>
     <strong data-consent-head>Google Analytics stays off unless you accept.</strong>
-    When it's on, it counts your visit: Google gets your IP address, your browser and the pages you
-    view here, searches included, and sets its cookies. <a href="/about#privacy">More about this</a>
+    When it's on, it counts your visit: Google gets your IP address, your browser, the pages you
+    view here (searches included) and the buttons and links you click, and sets its cookies. <a href="/about#privacy">More about this</a>
   </p>
   <div class="actions">
     <button type="button" class="btn" data-consent="denied">Decline</button>
@@ -24,6 +25,8 @@
 </div>
 
 <script>
+  import { trackClicks } from "../lib/clicks.ts";
+
   const KEY = "zp-analytics"; // "granted" or "denied"; absent until the visitor answers
   const GTM_ID = "GTM-K65TVR9W";
   // Where the visitor is asked first: the EEA (with the EU's outermost regions and Åland), the UK
@@ -63,6 +66,7 @@
     s.async = true;
     s.src = `https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`;
     document.head.append(s);
+    trackClicks(dataLayer);
   }
 
   // Google Analytics' cookies, set on this host or the registrable domain.

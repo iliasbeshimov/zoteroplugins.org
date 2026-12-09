@@ -54,7 +54,7 @@ const versions: [string, string][] = [
         </label>
         <label class="field jobfield">
           <span class="visually-hidden">Job</span>
-          <select data-job>
+          <select data-job data-track="filter_job">
             <option value="">Any job</option>
             {JOBS.map((j) => (
               <option value={j.slug}>{j.title}</option>
@@ -67,14 +67,14 @@ const versions: [string, string][] = [
   <div role="group" aria-label="Filters" class="bar">
     <label class="field">
       <span class="fl">Your Zotero</span>
-      <select data-zotero>
+      <select data-zotero data-track="filter_zotero">
         <option value="">Any version</option>
         {versions.map(([v, t]) => <option value={v}>{t}</option>)}
       </select>
     </label>
     {
       toggles.map(([k, t]) => (
-        <button type="button" class="chip-btn" aria-pressed="false" data-toggle={k}>
+        <button type="button" class="chip-btn" aria-pressed="false" data-toggle={k} data-track={`filter_${k}`}>
           <span aria-hidden="true" class="box" />
           {t}
         </button>
@@ -86,7 +86,7 @@ const versions: [string, string][] = [
     <div class="grades">
       {
         GRADES.map((g) => (
-          <button type="button" class="gbtn" aria-pressed="false" data-grade-btn={g.g} style={`--on-bg:var(--${g.tone}-bg);--on-bd:var(--${g.tone}-fg)`}>
+          <button type="button" class="gbtn" aria-pressed="false" data-grade-btn={g.g} data-track={`filter_grade_${g.g}`} style={`--on-bg:var(--${g.tone}-bg);--on-bd:var(--${g.tone}-fg)`}>
             <GradeTag grade={g.g} size="xs" />
             {g.g === "A+" ? "Tested in Zotero" : g.word}
             <span class="n" data-grade-n>{gradeCount[g.g] ?? 0}</span>
@@ -102,7 +102,7 @@ const versions: [string, string][] = [
     <span class="count" aria-live="polite"><span data-count>{plugins.length}</span> plugins</span>
     <label class="field">
       <span class="fl">Sort by</span>
-      <select data-sort>
+      <select data-sort data-track="sort">
         <option value="match" disabled>Best match</option>
         <option value="used">Most used</option>
         <option value="downloads" selected>Most downloaded</option>

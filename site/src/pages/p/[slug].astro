@@ -213,7 +213,7 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
     )
   }
 
-  <main class="page">
+  <main class="page" data-track-plugin={p.slug} data-track-grade={p.grade}>
     <span class="crumb"><a href="/browse">Plugins</a>{job0 && <> / <a href={`/c/${job0.slug}`}>{job0.title}</a></>}</span>
     <div class="phead">
       <span class="bigicon"><PluginIcon slug={p.slug} name={p.name} jobs={p.jobs} size={112} /></span>
@@ -241,7 +241,7 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
         {working.length > 0 && <div class="wv"><WorkingVersions p={p} versions={working} /></div>}
       </div>
       <div class="cta">
-        <button type="button" class="btn btn-primary install" disabled={!canInstall} data-open-install={canInstall ? "" : undefined}>{installLabel}</button>
+        <button type="button" class="btn btn-primary install" disabled={!canInstall} data-open-install={canInstall ? "" : undefined} data-track="install_open">{installLabel}</button>
         <a href={p.repoUrl} class="btn">View source</a>
         <span class="note">{ctaNote}</span>
       </div>
