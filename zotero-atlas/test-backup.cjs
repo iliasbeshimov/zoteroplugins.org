@@ -650,17 +650,90 @@ const blobCount = (dir) => {
       const befores = (await t.b.points()).filter((x) => x.reason.kind === "before-restore");
       assert.equal(befores.length, 1);
 
-      // A restore that keeps failing stops after three tries, and auto-sync comes back.
+      // A restore that keeps failing (here, swapping the library in) stops after three tries.
+      // Each try ends in a restart: Zotero can't go on with its database closed.
       t.prefs["extensions.zotero.sync.autoSync"] = true;
-      t.fail = (op, p2) => (op === "move" && p2.endsWith("zotero.sqlite") ? "disk error" : null);
+      t.quit = [];
+      const live = path.join(t.data, "zotero.sqlite");
+      t.fail = (op, p2) => (op === "move" && p2 === live ? "disk error" : null);
       await assert.rejects(t.b.restore(p.path, {}), /disk error/);
       await assert.rejects(t.b.resume({}), /disk error/);
       await assert.rejects(t.b.resume({}), /disk error/);
+      assert.deepEqual(t.quit, [true, true, true]);
       const gaveUp = await t.b.resume({});
       t.fail = null;
       assert.equal(gaveUp.failed, true);
       assert.equal(await t.b.marker(), null);
+      assert.equal(t.addons.find((a) => a.id === "notes@example.org").isActive, true, "plugins on");
+      // Sync stays off (the library may be half put back) until the person chooses; the result
+      // says what to put it back to.
+      assert.equal(t.prefs["extensions.zotero.sync.autoSync"], false);
+      assert.equal(gaveUp.autoSync, true);
+      assert.ok(gaveUp.before);
+    },
+  );
+
+  await run(
+    "online part fails (no connection): sync stays off and it's tried again; or leave the online copy",
+    withOpts({ apiKey: "k" }, async (t) => {
+      await library(t);
+      const p = await t.b.makePoint({ kind: "manual" });
+      await t.b.restore(p.path, {});
+      const sync = t.Zotero.Sync.Runner.sync;
+      // Zotero's sync doesn't throw: it reports errors through onError.
+      t.Zotero.Sync.Runner.sync = async (o) => {
+        o.onError(new Error("The connection timed out"));
+      };
+      const r1 = await t.b.resume({});
+      assert.equal(r1.syncPending, true);
+      assert.equal(r1.online.error, "The connection timed out");
+      assert.equal(t.prefs["extensions.zotero.sync.autoSync"], false);
+      assert.equal((await t.b.marker()).phase, "sync");
+      // Stopped early (a different account, or cancelled): false, also not done.
+      t.Zotero.Sync.Runner.sync = async () => false;
+      assert.equal((await t.b.resume({})).syncPending, true);
+      // Plugins went on once, at the first start.
+      assert.equal(t.log.filter((l) => l === "on:notes@example.org").length, 1);
+      // Next start, connected.
+      t.Zotero.Sync.Runner.sync = sync;
+      const r3 = await t.b.resume({});
+      assert.equal(r3.online.ok, true);
+      assert.equal(r3.syncPending, undefined);
       assert.equal(t.prefs["extensions.zotero.sync.autoSync"], true);
+      assert.equal(await t.b.marker(), null);
+
+      // Or: leave the online library as it is.
+      await t.b.restore(p.path, {});
+      t.Zotero.Sync.Runner.sync = async () => false;
+      await t.b.resume({});
+      assert.equal(await t.b.dropSync(), true);
+      assert.equal(t.prefs["extensions.zotero.sync.autoSync"], true);
+      assert.equal(await t.b.marker(), null);
+    }),
+  );
+
+  await run(
+    "a new computer's restore cut off: still a new computer's restore after the restart",
+    async (t) => {
+      await library(t);
+      t.apiKey = "k";
+      const p = await t.b.makePoint({ kind: "manual" });
+      t.fail = (op, p2) => (op === "copy" && p2.includes("paper.pdf") ? "power cut" : null);
+      await t.write("storage/AAAA1111/paper.pdf", "%PDF changed");
+      await assert.rejects(
+        t.b.restore(p.path, {
+          newComputer: true,
+          ask: async () => {
+            throw new Error("power cut");
+          },
+        }),
+      );
+      t.fail = null;
+      assert.equal((await t.b.marker()).newComputer, true);
+      assert.equal((await t.b.marker()).sync, false);
+      await t.b.resume({});
+      await t.b.resume({});
+      assert.equal(t.synced.length, 0, "a new computer never replaces the online library");
     },
   );
 
@@ -713,6 +786,38 @@ const blobCount = (dir) => {
   );
 
   await run(
+    "a point that can't be read (still downloading from the cloud): no file is removed",
+    async (t) => {
+      await library(t);
+      const first = await t.b.makePoint({ kind: "manual" });
+      await t.write("storage/AAAA1111/paper.pdf", "%PDF v2");
+      await t.b.makePoint({ kind: "manual" });
+      const files = path.join(t.b.home(), "files");
+      const before = blobCount(files);
+      // The first point's manifest is a cloud placeholder now; the second point is pruned away.
+      await fsp.writeFile(path.join(first.path, "manifest.json"), "");
+      const second = (await t.b.points())[0];
+      await fsp.rm(second.path, { recursive: true });
+      await t.write("storage/AAAA1111/paper.pdf", "%PDF v3");
+      await t.b.makePoint({ kind: "manual" });
+      assert.ok(blobCount(files) >= before, "the unreadable point's files are all still there");
+      await fsp.writeFile(path.join(first.path, "manifest.json"), "{}");
+      assert.equal((await t.b.points()).length, 1);
+    },
+  );
+
+  await run("the hand-restore note is rewritten when its text changes", async (t) => {
+    await library(t);
+    await t.b.makePoint({ kind: "manual" });
+    const note = path.join(t.b.root(), "How to restore by hand.txt");
+    await fsp.writeFile(note, "an old text");
+    await t.b.makePoint({ kind: "manual" });
+    const text = await fsp.readFile(note, "utf8");
+    assert.match(text, /hold Shift \(Windows\) or\n {3}Option \(Mac\)/);
+    assert.match(text, /Restart in Troubleshooting Mode/);
+  });
+
+  await run(
     "no space: the point isn't made, nothing half-made is left, and the reason says how much",
     withOpts({ free: 1000 }, async (t) => {
       await library(t);
@@ -737,6 +842,26 @@ const blobCount = (dir) => {
       assert.equal(r.fellBack, true);
       assert.equal(r.root, t.b.defaultRoot());
       assert.equal(t.b.root(), path.join(gone, "Backups"), "the choice stays for when it's back");
+      const listed = await t.b.points();
+      assert.equal(listed.length, 1, "the point kept meanwhile is listed");
+      assert.equal(listed[0].fallback, true);
+      assert.equal(await t.b.gather(), 0, "still away: nothing to move");
+      // The drive is back: the points kept meanwhile move there.
+      await fsp.rm(gone);
+      await fsp.mkdir(gone);
+      assert.equal(await t.b.gather(), 1);
+      const moved = await t.b.points();
+      assert.equal(moved.length, 1);
+      assert.equal(moved[0].fallback, undefined);
+      assert.ok(moved[0].path.startsWith(path.join(gone, "Backups")));
+      assert.ok(!fs.existsSync(t.b.home(t.b.defaultRoot())));
+      // A restore from there works.
+      await t.write("storage/AAAA1111/paper.pdf", "%PDF changed");
+      await t.b.restore(moved[0].path, {});
+      assert.equal(await t.read("storage/AAAA1111/paper.pdf"), "%PDF original");
+      await t.b.resume({});
+      await fsp.rm(gone, { recursive: true });
+      await fsp.writeFile(gone, "away again");
       // Both gone: an error, not a silent skip.
       t.b.setRoot(path.join(gone, "Backups"));
       t.Zotero.DataDirectory.dir = path.join(gone, "Zotero");

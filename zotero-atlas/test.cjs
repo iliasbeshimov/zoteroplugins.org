@@ -473,6 +473,30 @@ function load(opts = {}) {
       return inst;
     },
   };
+  if (opts.backups) {
+    // backup.js stood in for: makeBackups() hands back the test's own engine.
+    ctx.IOUtils = {};
+    ctx.PathUtils = {};
+    ctx.Services.scriptloader = {
+      loadSubScript: (url, scope) => {
+        t.log.push(`loaded:${url}`);
+        scope.makeBackups = (deps) => {
+          t.backupDeps = deps;
+          return opts.backups;
+        };
+      },
+    };
+  }
+  t.AM.getInstallForFile = async (f) => {
+    const inst = {
+      file: f,
+      install() {
+        t.log.push(`reinstall:${f.path}`);
+      },
+    };
+    t.installs.push(inst);
+    return inst;
+  };
   vm.createContext(ctx);
   vm.runInContext(code, ctx);
   t.s = ctx;
@@ -2520,6 +2544,138 @@ const run = async (name, fn) => {
     plain.s.startup({ id: "atlas@zoteroatlas.com", version: "1.7.0", rootURI: "r/" });
     await settle(10);
     assert.equal(plain.opened, undefined, "not Atlas's link: left to Zotero");
+  });
+
+  // A stand-in for backup.js: records restore points asked for; each takes until finish().
+  const fakeBackups = (o = {}) => {
+    const b = {
+      made: [],
+      list: o.list ?? [],
+      running: null,
+      waiting: [],
+      busy: () => b.running,
+      idle: () => Promise.resolve(),
+      watch() {},
+      points: async () => b.list,
+      resume: async () => o.resume ?? null,
+      gather: async () => 0,
+      close() {},
+      makePoint(reason) {
+        b.made.push(reason);
+        return new Promise((resolve) => {
+          b.waiting.push(() => {
+            const p = { made: Date.now(), name: "p", path: "/p" };
+            b.list.unshift(p);
+            resolve(p);
+          });
+        });
+      },
+      finish() {
+        for (const f of b.waiting.splice(0)) f();
+      },
+    };
+    return b;
+  };
+
+  await run(
+    "restore points: one before every install and update, from Atlas, Zotero or a file; the install waits for it",
+    async () => {
+      const b = fakeBackups();
+      const t = load({ backups: b });
+      t.s.startup({ id: "a", version: "1.0.0", rootURI: "r/" });
+      assert.ok(t.log.includes("loaded:r/backup.js"));
+      assert.equal(t.backupDeps.atlasId, "atlas@zoteroatlas.com");
+      const L = t.AM.installListeners[0];
+      const inst = (o) => ({
+        version: "2.0.0",
+        name: "Notes",
+        sourceURI: { scheme: "https" },
+        existingAddon: { id: "n@x", version: "1.0.0", name: "Notes" },
+        install() {
+          t.log.push(`resumed:${this.version}`);
+        },
+        ...o,
+      });
+      // Zotero's own update download: paused, a point made, then it goes on.
+      const up = inst();
+      assert.equal(L.onDownloadEnded(up), false);
+      await settle();
+      assert.deepEqual(b.made[0], {
+        kind: "update",
+        plugin: { id: "n@x", name: "Notes", version: "2.0.0", from: "1.0.0" },
+      });
+      assert.ok(!t.log.includes("resumed:2.0.0"), "waits for the point");
+      b.finish();
+      await settle();
+      assert.ok(t.log.includes("resumed:2.0.0"));
+      assert.equal(L.onInstallStarted(up), undefined, "and isn't stopped again");
+
+      // Within two minutes of a point: straight through.
+      const next = inst({ version: "2.0.1" });
+      assert.equal(L.onDownloadEnded(next), undefined);
+      assert.equal(L.onInstallStarted(next), undefined);
+      assert.equal(b.made.length, 1);
+
+      // A file dropped on Plugins, later: stopped, a point made, the same file installed again.
+      b.list[0].made -= 10 * 60e3;
+      t.s.Date = Date;
+      const file = { path: "/Downloads/new.xpi", exists: () => true };
+      const local = inst({
+        existingAddon: null,
+        addon: { id: "new@x", version: "0.1", name: "New" },
+        version: "0.1",
+        name: "New",
+        sourceURI: { scheme: "file" },
+        file,
+      });
+      // lastPointAt still says "fresh": pretend the last point was long ago.
+      t.s.Zotero.ZoteroAtlas.backups._lastPoint(0);
+      assert.equal(L.onInstallStarted(local), false);
+      await settle();
+      assert.equal(b.made[1].kind, "install");
+      assert.equal(b.made[1].plugin.name, "New");
+      b.finish();
+      await settle();
+      assert.ok(t.log.includes("reinstall:/Downloads/new.xpi"));
+      assert.equal(
+        L.onInstallStarted({ ...local, file }),
+        undefined,
+        "the second start goes ahead",
+      );
+
+      // Downloaded, then started without the download being shown to us: not stopped (a
+      // download's file can't be started again).
+      t.s.Zotero.ZoteroAtlas.backups._lastPoint(0);
+      assert.equal(L.onInstallStarted(inst({ version: "3.0.0" })), undefined);
+
+      // Atlas itself, a restore running, backups off: never stopped.
+      assert.equal(
+        L.onDownloadEnded(inst({ existingAddon: { id: "atlas@zoteroatlas.com", version: "1" } })),
+        undefined,
+      );
+      b.running = { kind: "restore" };
+      assert.equal(L.onDownloadEnded(inst({ version: "4.0.0" })), undefined);
+      b.running = null;
+      t.prefs["extensions.zotero-atlas.backups"] = "off";
+      assert.equal(L.onDownloadEnded(inst({ version: "5.0.0" })), undefined);
+      assert.equal(b.made.length, 2);
+
+      // A restore putting a plugin back is let through.
+      delete t.prefs["extensions.zotero-atlas.backups"];
+      t.backupDeps.allowInstall("n@x", "1.0.0");
+      assert.equal(
+        L.onInstallStarted(inst({ version: "1.0.0", sourceURI: { scheme: "file" }, file })),
+        undefined,
+      );
+      assert.equal(b.made.length, 2);
+    },
+  );
+
+  await run("restore points: none in offline tests, and Atlas works without them", async () => {
+    const t = load();
+    t.s.startup({ id: "a", version: "1.0.0", rootURI: "r/" });
+    assert.equal(t.s.Zotero.ZoteroAtlas.backups.available(), false);
+    assert.equal(t.AM.installListeners[0].onInstallStarted({ addon: { id: "x" } }), undefined);
   });
 })().catch((e) => {
   console.error(e);
