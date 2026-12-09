@@ -708,7 +708,7 @@ window.ZoteroAtlasBackups = ({ A, el, button, status }) => {
         c.name,
         `${c.path}${Number.isFinite(free) ? ` · ${size(free)} free on this disk` : ""}`,
         `${c.path}${c.path.includes("\\") ? "\\" : "/"}Zotero Atlas Backups`,
-        c.name === "Google Drive"
+        c.name.startsWith("Google Drive")
           ? 'If Google Drive is set to "Mirror files", it also keeps a copy on this computer. To free space here, choose "Stream files" in its settings.'
           : c.name === "OneDrive" || c.name === "iCloud Drive"
             ? "To free space here, let it keep files online only (it downloads them when Zotero Atlas needs them)."

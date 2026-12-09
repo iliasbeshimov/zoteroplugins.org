@@ -129,7 +129,7 @@ async function run() {
     sentAt: JSON.parse(atlasPref("state") || "{}").sentAt || 0,
   });
 
-  // About: four tabs that fit, the box ticked; unticking it turns sharing off. Then Escape.
+  // About: the tabs fit (4; 5 with Backups), the box ticked; unticking it turns sharing off. Then Escape.
   const ab = A.openWindow("about");
   if (await waitFor(() => ab.document?.getElementById("share"), 20000)) {
     await delay(1500);

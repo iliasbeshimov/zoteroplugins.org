@@ -274,7 +274,7 @@ if (-not $driverOut) {
   Check 'Sharing starts on; holding as answered (kept ticked)' ($ans.usage -eq 'yes' -and $ans.updates -eq 'hold') "usage = $($ans.usage), updates = $($ans.updates)"
   Check 'No report left this computer (zoteroatlas.com points here)' ($ans.sentAt -eq 0) "sentAt = $($ans.sentAt)"
   $ab = $by['about']
-  Check 'About: four tabs that fit, About shown, both boxes ticked' ([bool]($ab -and $ab.tabs -eq 4 -and $ab.tabsFit -and $ab.shown -and $ab.hold -and $ab.checked)) "$($ab | ConvertTo-Json -Compress)"
+  Check 'About: the tabs fit (4; 5 with Backups), About shown, both boxes ticked' ([bool]($ab -and $ab.tabs -in @(4, 5) -and $ab.tabsFit -and $ab.shown -and $ab.hold -and $ab.checked)) "$($ab | ConvertTo-Json -Compress)"
   Check 'About: unticking the box turns sharing off' ([bool]($ab -and $ab.usageAfter -eq 'no' -and -not $ab.checkedAfter)) "usage = $($ab.usageAfter)"
   Check 'Escape closes About' ([bool]$ab.closed) ''
   Check 'Escape closes the Atlas window' ([bool]$by['escape'].closed) ''
