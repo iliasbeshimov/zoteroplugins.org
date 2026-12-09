@@ -2588,7 +2588,6 @@ const run = async (name, fn) => {
       watch() {},
       points: async () => b.list,
       resume: async () => o.resume ?? null,
-      marker: async () => o.marker ?? null,
       gather: async () => 0,
       close() {},
       makePoint(reason) {
