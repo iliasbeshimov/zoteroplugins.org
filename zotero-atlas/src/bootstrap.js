@@ -95,6 +95,8 @@ const PREF = {
   start: "extensions.zotero-atlas.start",
   // The address of the Atlas file whose plugin was handed over (see handoff()), so it's done once.
   handoff: "extensions.zotero-atlas.handoff",
+  // "off" to stop making restore points; anything else (a new install too) makes them.
+  backups: "extensions.zotero-atlas.backups",
 };
 // The first-run screen's answers to "What do you use Zotero for?", as pack slugs. Built in: the
 // screen opens before the catalogue is fetched, so it can't wait for the catalogue's list.
@@ -124,6 +126,8 @@ const XHTML = "http://www.w3.org/1999/xhtml";
 // (build.py checks the two .xhtml pages; the two added here use `version`).
 const CONTENT = "chrome://zotero-atlas/content";
 
+// bootstrap.js's own scope: backup.js is loaded into it.
+const SCOPE = this;
 let rootURI = "";
 let version = "";
 let chromeHandle = null;
@@ -138,6 +142,8 @@ let handoffPage = ""; // a plugin's slug to open once the first-run screen is an
 let catalog = null; // { data, fetchedAt }
 let advisories = null; // { data, fetchedAt }
 let last = null; // the latest review(), for the windows and the Plugins window
+let backups = null; // restore points (backup.js), or null where it can't run
+let backupTimer = null;
 const windows = new Map(); // main window → { menu, button, banner, style }
 const pages = new Set(); // open Plugins window documents we've added to
 const listeners = new Set(); // the Atlas window's refresh, while it's open
@@ -167,6 +173,7 @@ function startup({ id, version: v, rootURI: root }) {
     ["content", "zotero-atlas", "content/"],
   ]);
   Zotero.ZoteroAtlas = Atlas;
+  backups = loadBackups();
   // A new install: sharing the plugin list starts on, without a question (the box in About, or
   // Zotero's settings, turns it off), and holding updates is asked on the first-run screen. An
   // update keeps whatever was chosen before, "Don't send" included. Set before the observers, so
@@ -202,10 +209,12 @@ function startup({ id, version: v, rootURI: root }) {
   Zotero.uiReadyPromise.then(() => {
     if (!started) return;
     const win = Zotero.getMainWindows()[0];
-    if (!win) return;
-    addToWindow(win);
-    maybeAsk(win);
-    handoff().catch((e) => Zotero.debug(`Zotero Atlas: handoff failed: ${e}`));
+    if (win) {
+      addToWindow(win);
+      maybeAsk(win);
+      handoff().catch((e) => Zotero.debug(`Zotero Atlas: handoff failed: ${e}`));
+    }
+    startBackups();
   });
   timer = setTimeout(check, START_DELAY);
 }
@@ -213,8 +222,10 @@ function startup({ id, version: v, rootURI: root }) {
 function shutdown() {
   if (!started) return;
   started = false;
-  for (const t of [timer, advTimer, askTimer, refreshTimer]) clearTimeout(t);
-  timer = advTimer = askTimer = refreshTimer = null;
+  for (const t of [timer, advTimer, askTimer, refreshTimer, backupTimer]) clearTimeout(t);
+  timer = advTimer = askTimer = refreshTimer = backupTimer = null;
+  backups?.close();
+  backups = null;
   Services.prefs.removeObserver(PREF.usage, onUsagePref);
   Services.prefs.removeObserver(PREF.updates, onUpdatesPref);
   try {
@@ -1569,6 +1580,207 @@ const addonListener = {
 };
 
 // ---------------------------------------------------------------------------------------------
+// Restore points (backup.js): before every plugin install and update, once a day, and on demand.
+// Restoring one puts the library, its files, the plugins and their settings back as they were.
+
+const BACKUP_DELAY = 60 * 1000; // after startup, before the daily restore point: let Zotero settle
+const POINT_FRESH = 2 * MINUTE; // a restore point this recent covers the next install too
+const SHOW_AFTER = 3000; // a job running longer gets a popup with a bar; a shorter one doesn't
+
+function loadBackups() {
+  if (typeof IOUtils === "undefined" || !Services.scriptloader) return null;
+  try {
+    Services.scriptloader.loadSubScript(`${rootURI}backup.js`, SCOPE);
+    return SCOPE.makeBackups({
+      Zotero,
+      Services,
+      IOUtils,
+      PathUtils,
+      atlasId: ID,
+      addonManager,
+      addonFile,
+      declaredPrefs,
+      prefBranches,
+      prefValues,
+      isSecretPref,
+      setTimeout,
+      version: () => version,
+      allowInstall: (id, v) => allowOnce.add(`${id}@${v}`),
+    });
+  } catch (e) {
+    Zotero.debug(`Zotero Atlas: restore points unavailable: ${e}`);
+    return null;
+  }
+}
+
+const backupsOn = () => Boolean(backups) && pref(PREF.backups) !== "off";
+
+async function startBackups() {
+  if (!backups) return;
+  backups.watch(showJob);
+  try {
+    const r = await backups.resume({ ask: askAboutFile, onSync: onRestoreSync });
+    if (r?.done) restored(r);
+  } catch (e) {
+    Zotero.logError(e);
+  }
+  if (started) backupTimer = setTimeout(dailyPoint, BACKUP_DELAY);
+}
+
+/** The first full backup, then one restore point a day. */
+async function dailyPoint() {
+  backupTimer = null;
+  if (!started) return;
+  if (backupsOn()) {
+    const list = await backups.points().catch(() => []);
+    if (!list.length || Date.now() - list[0].made > DAY) {
+      await backups
+        .makePoint({ kind: list.length ? "daily" : "first" })
+        .then(pointMade, pointFailed);
+    }
+  }
+  if (started) backupTimer = setTimeout(dailyPoint, HOUR);
+}
+
+/** A restore point right before a plugin is installed or updated, unless one was just made. */
+async function pointBefore(kind, plugin) {
+  if (!backupsOn()) return null;
+  if (!backups.busy()) {
+    const list = await backups.points().catch(() => []);
+    if (list[0] && Date.now() - list[0].made < POINT_FRESH) return list[0];
+  }
+  return backups.makePoint({ kind, plugin }).then(pointMade, pointFailed);
+}
+
+function pointMade(r) {
+  saveState({ backup: { ok: true, at: r.made, fellBack: Boolean(r.fellBack) } });
+  if (r.fellBack) {
+    popup(
+      "Saved on this computer for now",
+      "Your backup folder isn't available, so this restore point is on this computer. Atlas copies it over when the folder is back.",
+    );
+  }
+  changed();
+  return r;
+}
+
+function pointFailed(e) {
+  const info = e?.atlas || { code: "error", message: String(e?.message || e) };
+  saveState({ backup: { ok: false, at: Date.now(), ...info } });
+  if (info.code === "space") {
+    const gb = (n) => `${(n / 1e9).toFixed(1)} GB`;
+    popup(
+      "Your PDFs aren't backed up yet",
+      `A full backup needs ${gb(info.need)} and there's ${gb(info.free)} free. Open Zotero Atlas › Backups to choose another folder.`,
+    );
+  }
+  Zotero.debug(`Zotero Atlas: no restore point: ${info.message || info.code}`);
+  changed();
+  return null;
+}
+
+let jobWin = null;
+let jobItem = null;
+let jobTimer = null;
+
+/** A popup with a bar for any job that runs longer than a moment; quick ones show nothing. */
+function showJob(job) {
+  if (!job) {
+    clearTimeout(jobTimer);
+    jobTimer = null;
+    if (jobWin) {
+      try {
+        jobItem?.setProgress(100);
+        jobWin.startCloseTimer(4000);
+      } catch (_e) {
+        // closed already
+      }
+    }
+    jobWin = jobItem = null;
+    return;
+  }
+  const age = Date.now() - job.startedAt;
+  if (!jobWin && age < SHOW_AFTER) {
+    if (!jobTimer) {
+      jobTimer = setTimeout(
+        () => {
+          jobTimer = null;
+          const now = backups?.busy();
+          if (now) showJob(now);
+        },
+        SHOW_AFTER - age + 50,
+      );
+    }
+    return;
+  }
+  try {
+    if (!jobWin) {
+      jobWin = new Zotero.ProgressWindow({ closeOnClick: false });
+      jobWin.changeHeadline("Zotero Atlas");
+      jobItem = new jobWin.ItemProgress(null, job.text);
+      jobWin.show();
+    }
+    const gb = (n) => `${(n / 1e9).toFixed(1)} GB`;
+    const pct = job.bytesTotal
+      ? Math.round((100 * (job.bytes || 0)) / job.bytesTotal)
+      : job.total
+        ? Math.round((100 * (job.done || 0)) / job.total)
+        : 0;
+    const detail = job.bytesTotal > 50e6 ? ` · ${gb(job.bytes || 0)} of ${gb(job.bytesTotal)}` : "";
+    jobItem.setText(`${job.text}${job.phase ? `: ${job.phase}` : ""}${detail}`);
+    jobItem.setProgress(pct);
+  } catch (e) {
+    Zotero.debug(`Zotero Atlas: couldn't show progress: ${e}`);
+  }
+}
+
+/** A popup that stays a while (closing on click), for news about backups. */
+function popup(headline, text) {
+  try {
+    const w = new Zotero.ProgressWindow();
+    w.changeHeadline(headline);
+    w.addDescription(text);
+    w.show();
+    w.startCloseTimer(15000);
+  } catch (e) {
+    Zotero.debug(`Zotero Atlas: ${headline}: ${text} (${e})`);
+  }
+}
+
+/** A file that can't be put back (open in another program, on Windows): try again or skip. */
+async function askAboutFile({ file }) {
+  const ps = Services.prompt;
+  const flags =
+    ps.BUTTON_POS_0 * ps.BUTTON_TITLE_IS_STRING + ps.BUTTON_POS_1 * ps.BUTTON_TITLE_IS_STRING;
+  const name = file.split(/[\\/]/).pop();
+  const i = ps.confirmEx(
+    Zotero.getMainWindow(),
+    "Zotero Atlas",
+    `Can't put back "${name}". It may be open in another program. Close it there, then click Try again.`,
+    flags,
+    "Try again",
+    "Skip this file",
+    null,
+    null,
+    {},
+  );
+  return i === 0 ? "retry" : "skip";
+}
+
+let restoreNote = null; // what the bar after a restore says, until closed
+
+function onRestoreSync(p) {
+  restoreNote = { ...(restoreNote || {}), syncing: p.phase !== "done" };
+  changed();
+}
+
+function restored(r) {
+  restoreNote = { ...r, syncing: false };
+  saveState({ backup: { ...(state().backup || {}), restoredAt: Date.now(), restoredTo: r.made } });
+  changed();
+}
+
+// ---------------------------------------------------------------------------------------------
 // Holding updates: Zotero downloads an update, asks its install listeners, and installs it only
 // if none says no. Atlas says no until the directory has checked the file.
 
@@ -2763,6 +2975,29 @@ const Atlas = {
     asking: () => asking(last),
     later,
     payload: ratingPayload,
+  },
+  backups: {
+    on: backupsOn,
+    available: () => Boolean(backups),
+    set: (on) => setPref(PREF.backups, on ? "on" : "off"),
+    status: () => ({ ...(state().backup || {}), busy: backups?.busy() || null, note: restoreNote }),
+    points: () => backups?.points() || Promise.resolve([]),
+    make: () => backups.makePoint({ kind: "manual" }).then(pointMade, pointFailed),
+    restore: (path, opts = {}) => backups.restore(path, { ask: askAboutFile, ...opts }),
+    changesSince: (path) => backups.changesSince(path),
+    root: () => backups?.root(),
+    defaultRoot: () => backups?.defaultRoot(),
+    computer: () => backups?.computer(),
+    cloudFolders: () => backups?.cloudFolders() || Promise.resolve([]),
+    computersIn: (folder) => backups.computersIn(folder),
+    moveTo: (folder) => backups.moveTo(folder),
+    usage: () => backups?.usage(),
+    watch: (fn) => backups?.watch(fn),
+    pointBefore,
+    clearNote: () => {
+      restoreNote = null;
+      changed();
+    },
   },
   usage: {
     choice: () => pref(PREF.usage),
