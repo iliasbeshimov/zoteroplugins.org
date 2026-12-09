@@ -52,8 +52,9 @@ function makeBackups(deps) {
     "======================\n\n" +
     "Zotero Atlas puts Zotero back from here with one click (Zotero Atlas > Backups). If Zotero\n" +
     "won't open because of a plugin:\n\n" +
-    "1. Start Zotero in Troubleshoot Mode (Help > Troubleshoot Mode, or hold Shift on Windows and\n" +
-    "   Linux, Option on a Mac, while Zotero starts). Plugins stay off.\n" +
+    "1. Start Zotero in Troubleshooting Mode, where plugins stay off: hold Shift (Windows) or\n" +
+    "   Option (Mac) while Zotero starts, or use Help > Restart in Troubleshooting Mode. On\n" +
+    "   Linux, start it from a terminal with: zotero -safe-mode\n" +
     "2. In Tools > Plugins, turn off the plugin you installed or updated last.\n" +
     "3. Restart Zotero normally and open Zotero Atlas > Backups.\n\n" +
     "Without Zotero Atlas: quit Zotero, then in the Zotero data folder replace zotero.sqlite with\n" +
@@ -69,6 +70,7 @@ function makeBackups(deps) {
     name.startsWith("zotero.sqlite-") ||
     name.startsWith("zotero.sqlite.") ||
     name.endsWith(".bak") ||
+    name.startsWith(".atlas-") ||
     name === ".DS_Store";
 
   // Settings Zotero keeps per computer, and Atlas's own: left alone by a restore.
@@ -82,6 +84,7 @@ function makeBackups(deps) {
 
   let busy = null; // the job running now: { kind, text, done, total, bytes, bytesTotal }
   const queue = [];
+  const idleWaiters = [];
   const watchers = new Set();
   let cloneFn;
   let cloneLib = null;
@@ -132,7 +135,13 @@ function makeBackups(deps) {
       busy = null;
       notify();
       if (queue.length) next();
+      else for (const w of idleWaiters.splice(0)) w();
     }
+  }
+
+  /** Resolves once no job is running or waiting. */
+  function idle() {
+    return queue.length ? new Promise((r) => idleWaiters.push(r)) : Promise.resolve();
   }
 
   /** Two 32-bit FNV-1a hashes side by side: a short, stable name for a file's version. */
@@ -224,7 +233,7 @@ function makeBackups(deps) {
     let ok = false;
     const clone = cloner();
     if (clone) {
-      const src = join(PathUtils.tempDir, `atlas-clone-probe-${Date.now()}`);
+      const src = join(Zotero.DataDirectory.dir, `.atlas-clone-probe-${Date.now()}`);
       const dst = join(r, `.atlas-clone-probe-${Date.now()}`);
       try {
         await IOUtils.writeUTF8(src, "probe");
@@ -299,7 +308,8 @@ function makeBackups(deps) {
     await IOUtils.makeDirectory(join(r, computer(), "files"), { ignoreExisting: true });
     await IOUtils.makeDirectory(join(r, computer(), "points"), { ignoreExisting: true });
     const hand = join(r, "How to restore by hand.txt");
-    if (!(await IOUtils.exists(hand))) await IOUtils.writeUTF8(hand, HAND);
+    const was = await IOUtils.readUTF8(hand).catch(() => null);
+    if (was !== HAND) await IOUtils.writeUTF8(hand, HAND).catch(() => {});
   }
 
   /** The folder is there and takes a file (a cloud folder whose app isn't running may not). */
@@ -471,8 +481,76 @@ function makeBackups(deps) {
     return out.sort((a, b) => b.made - a.made);
   }
 
+  /** This computer's restore points, newest first, with any kept next to Zotero meanwhile. */
   async function points() {
-    return pointsIn(home());
+    const list = await pointsIn(home());
+    if (root() !== defaultRoot()) {
+      for (const p of await pointsIn(home(defaultRoot()))) list.push({ ...p, fallback: true });
+      list.sort((a, b) => b.made - a.made);
+    }
+    return list;
+  }
+
+  /** Copy one computer's restore points from one folder to another (files, then each point). */
+  async function copyHome(from, to) {
+    const list = await pointsIn(from);
+    const all = (await blobs(from)).filter((f) => !f.endsWith(".part"));
+    const size = (f) => Number(PathUtils.filename(f).split("-")[1]) || 0;
+    const bytesTotal =
+      all.reduce((n, f) => n + size(f), 0) + list.reduce((n, p) => n + (p.dbSize || 0), 0);
+    const space = freeSpace(PathUtils.parent(to));
+    if (space < bytesTotal + 50e6) {
+      const e = new Error("Not enough space there");
+      e.atlas = { code: "space", need: bytesTotal, free: space, folder: PathUtils.parent(to) };
+      throw e;
+    }
+    step({ done: 0, total: all.length + list.length, bytes: 0, bytesTotal });
+    let done = 0;
+    let bytes = 0;
+    for (const f of all) {
+      const id = PathUtils.filename(f);
+      const dst = blobPath(to, id);
+      if (!(await IOUtils.exists(dst))) {
+        await IOUtils.makeDirectory(PathUtils.parent(dst), { ignoreExisting: true });
+        await put(f, dst);
+      }
+      done++;
+      bytes += size(f);
+      step({ done, bytes });
+    }
+    for (const p of list) {
+      const dst = join(to, "points", p.name);
+      if (!(await IOUtils.exists(dst))) {
+        const tmp = join(to, "points", `.${p.name}`);
+        await IOUtils.remove(tmp, { recursive: true, ignoreAbsent: true });
+        await IOUtils.makeDirectory(tmp);
+        await put(join(p.path, "zotero.sqlite"), join(tmp, "zotero.sqlite"));
+        await IOUtils.copy(join(p.path, "manifest.json"), join(tmp, "manifest.json"));
+        await IOUtils.move(tmp, dst);
+      }
+      done++;
+      bytes += p.dbSize || 0;
+      step({ done, bytes });
+    }
+    return list.length;
+  }
+
+  /**
+   * The chosen folder is back (drive plugged in, cloud app running): move points kept next to
+   * Zotero meanwhile into it. Returns how many moved; 0 when there was nothing to do.
+   */
+  async function gather() {
+    const r = root();
+    if (r === defaultRoot()) return 0;
+    const from = home(defaultRoot());
+    if (!(await pointsIn(from)).length || !(await usable(r))) return 0;
+    return run("move", "Moving restore points to your backup folder", async () => {
+      await ensureHome(r);
+      const n = await copyHome(from, home(r));
+      await prune(home(r));
+      await IOUtils.remove(from, { recursive: true, ignoreAbsent: true });
+      return n;
+    });
   }
 
   /**
@@ -674,6 +752,12 @@ function makeBackups(deps) {
         await IOUtils.remove(p, { recursive: true, ignoreAbsent: true }).catch(() => {});
       }
     }
+    // A point that can't be read (still downloading from the cloud, or from a newer Atlas) may
+    // use any file: then no file is removed.
+    const dirs = (await IOUtils.getChildren(join(base, "points")).catch(() => [])).filter(
+      (p) => !PathUtils.filename(p).startsWith("."),
+    );
+    if (dirs.length > keep.length) return sizeOf(base);
     const used = new Set();
     for (const p of keep) {
       for (const v of Object.values(p.files || {})) used.add(v[0]);
@@ -746,10 +830,12 @@ function makeBackups(deps) {
         autoSync: Zotero.Prefs.get("sync.autoSync"),
         sync: syncOn && !newComputer,
         culprit: culprit || null,
+        newComputer: Boolean(newComputer),
         at: Date.now(),
         attempts: 0,
       };
     }
+    newComputer = mk.newComputer;
     mk.attempts = (mk.attempts || 0) + 1;
     await writeJSON(markerPath(), mk);
 
@@ -879,15 +965,19 @@ function makeBackups(deps) {
     const incoming = `${dbFile}.atlas-restore`;
     await IOUtils.copy(join(pointPath, "zotero.sqlite"), incoming);
     await Zotero.DB.closeDatabase(true);
-    for (const s of ["-wal", "-shm", "-journal"])
-      await IOUtils.remove(dbFile + s, { ignoreAbsent: true });
-    await IOUtils.move(incoming, dbFile);
-    mk.phase = "restarted";
-    await writeJSON(markerPath(), mk);
-
-    // 8. Restart.
-    step({ phase: "Restarting Zotero", final: true });
-    Zotero.Utilities.Internal.quit(true);
+    try {
+      for (const s of ["-wal", "-shm", "-journal"]) {
+        await IOUtils.remove(dbFile + s, { ignoreAbsent: true });
+      }
+      await IOUtils.move(incoming, dbFile);
+      mk.phase = "restarted";
+      await writeJSON(markerPath(), mk);
+    } finally {
+      // 8. Restart (also when the swap failed: Zotero can't go on without its database, and the
+      // next start tries again).
+      step({ phase: "Restarting Zotero", final: true });
+      Zotero.Utilities.Internal.quit(true);
+    }
     return { restarting: true, skipped };
   }
 
@@ -961,60 +1051,102 @@ function makeBackups(deps) {
   async function resume({ onSync, ask } = {}) {
     const mk = await marker();
     if (!mk) return null;
-    if (mk.phase !== "restarted") {
+    const AM = addonManager();
+    const turnOn = async (ids) => {
+      for (const id of ids) {
+        try {
+          const a = await AM.getAddonByID(id);
+          if (a && !a.isActive) await a.enable();
+        } catch (e) {
+          Zotero.debug(`Zotero Atlas: couldn't turn ${id} back on: ${e}`);
+        }
+      }
+    };
+    if (mk.phase !== "restarted" && mk.phase !== "sync") {
       if ((mk.attempts || 0) >= 3 || !(await IOUtils.exists(join(mk.point, "manifest.json")))) {
-        // Tried three times, or the point is gone (a cloud folder offline): stop, and say so.
-        if (mk.autoSync !== null && mk.autoSync !== undefined)
-          Zotero.Prefs.set("sync.autoSync", mk.autoSync);
+        // Tried three times, or the point is gone (a cloud folder offline): stop, put the plugins
+        // back on, and say so. Sync stays off: the library may be part restored; the person
+        // chooses (try again, undo, or leave it), and auto-sync comes back with that choice.
+        await turnOn(mk.turnedOff || []);
         await IOUtils.remove(markerPath(), { ignoreAbsent: true });
-        return { done: false, failed: true, made: mk.label, before: mk.before, phase: mk.phase };
+        return {
+          done: false,
+          failed: true,
+          made: mk.label,
+          point: mk.point,
+          before: mk.before,
+          phase: mk.phase,
+          autoSync: mk.autoSync,
+        };
       }
       // Cut off (Zotero quit or the computer turned off): do it again from the files on.
       return run("restore", "Finishing the restore that was interrupted", () =>
         restoreNow(mk.point, { ask, resumed: true }),
       );
     }
-    const AM = addonManager();
-    for (const id of mk.enable || []) {
-      try {
-        const a = await AM.getAddonByID(id);
-        if (a && !a.isActive && id !== mk.culprit) await a.enable();
-      } catch (e) {
-        Zotero.debug(`Zotero Atlas: couldn't turn ${id} back on: ${e}`);
-      }
+    if (mk.phase === "restarted") {
+      await turnOn((mk.enable || []).filter((id) => id !== mk.culprit));
+      mk.phase = mk.sync ? "sync" : "finish";
+      await writeJSON(markerPath(), mk);
     }
-    let online = null;
-    if (mk.sync) {
-      online = await replaceOnline(onSync).catch((e) => ({ ok: false, error: String(e) }));
-    }
-    if (mk.autoSync !== null && mk.autoSync !== undefined)
-      Zotero.Prefs.set("sync.autoSync", mk.autoSync);
-    await IOUtils.remove(markerPath(), { ignoreAbsent: true });
-    // Plugins that were on before the restore and aren't now: newer than the point, or the culprit.
-    const on = new Set((mk.enable || []).filter((id) => id !== mk.culprit));
-    const stayedOff = (mk.turnedOff || []).filter((id) => !on.has(id));
-    return {
+    const result = {
       done: true,
       made: mk.label,
       culprit: mk.culprit,
-      online,
+      online: null,
       skipped: mk.skipped || [],
       linkedLeft: mk.linkedLeft || [],
-      stayedOff,
+      // On before the restore and not now: newer than the point, or the one that caused it.
+      stayedOff: (mk.turnedOff || []).filter(
+        (id) => id === mk.culprit || !(mk.enable || []).includes(id),
+      ),
       before: mk.before,
     };
+    if (mk.phase === "sync") {
+      result.online = await replaceOnline(onSync).catch((e) => ({ ok: false, error: String(e) }));
+      if (!result.online.ok) {
+        // Not online yet (no connection, the server said no): sync stays off, or the next sync
+        // would bring the online copy, with whatever went wrong, back. Tried again next start.
+        mk.syncTries = (mk.syncTries || 0) + 1;
+        await writeJSON(markerPath(), mk);
+        result.syncPending = true;
+        return result;
+      }
+    }
+    if (mk.autoSync !== null && mk.autoSync !== undefined) {
+      Zotero.Prefs.set("sync.autoSync", mk.autoSync);
+    }
+    await IOUtils.remove(markerPath(), { ignoreAbsent: true });
+    return result;
   }
 
-  /** Zotero's own "Replace Online Library" for My Library: the server takes this computer's. */
+  /** After a restore whose online part failed: leave the online library as it is, sync again. */
+  async function dropSync() {
+    const mk = await marker();
+    if (!mk || mk.phase !== "sync") return false;
+    if (mk.autoSync !== null && mk.autoSync !== undefined) {
+      Zotero.Prefs.set("sync.autoSync", mk.autoSync);
+    }
+    await IOUtils.remove(markerPath(), { ignoreAbsent: true });
+    return true;
+  }
+
+  /**
+   * Zotero's own "Replace Online Library" for My Library: the server takes this computer's.
+   * Zotero's sync doesn't throw: errors come through onError, and false means it stopped early.
+   */
   async function replaceOnline(onSync) {
     const lib = Zotero.Libraries.userLibraryID;
+    const errors = [];
     onSync?.({ phase: "start" });
-    await Zotero.Sync.Runner.sync({
+    const r = await Zotero.Sync.Runner.sync({
       libraries: [lib],
       resetMode: Zotero.Sync.Runner.RESET_MODE_TO_SERVER,
+      onError: (e) => errors.push(String(e?.message || e)),
     });
-    onSync?.({ phase: "done" });
-    return { ok: true };
+    const ok = r !== false && !errors.length;
+    onSync?.({ phase: "done", ok });
+    return ok ? { ok: true } : { ok: false, error: errors[0] || "Sync stopped" };
   }
 
   // -------------------------------------------------------------------------------------------
@@ -1097,56 +1229,13 @@ function makeBackups(deps) {
         e.atlas = { code: "inside" };
         throw e;
       }
-      const list = await pointsIn(from);
-      const all = (await blobs(from)).filter((f) => !f.endsWith(".part"));
-      const size = (f) => Number(PathUtils.filename(f).split("-")[1]) || 0;
-      const bytesTotal =
-        all.reduce((n, f) => n + size(f), 0) + list.reduce((n, p) => n + (p.dbSize || 0), 0);
-      const space = freeSpace(newRoot);
-      if (space < bytesTotal + 50e6) {
-        const e = new Error("Not enough space there");
-        e.atlas = { code: "space", need: bytesTotal, free: space, folder: newRoot };
-        throw e;
-      }
-      step({
-        phase: "Copying restore points",
-        done: 0,
-        total: all.length + list.length,
-        bytes: 0,
-        bytesTotal,
-      });
-      let done = 0;
-      let bytes = 0;
-      for (const f of all) {
-        const id = PathUtils.filename(f);
-        const dst = blobPath(to, id);
-        if (!(await IOUtils.exists(dst))) {
-          await IOUtils.makeDirectory(PathUtils.parent(dst), { ignoreExisting: true });
-          await put(f, dst);
-        }
-        done++;
-        bytes += size(f);
-        step({ done, bytes });
-      }
-      for (const p of list) {
-        const dst = join(to, "points", p.name);
-        if (!(await IOUtils.exists(dst))) {
-          const tmp = join(to, "points", `.${p.name}`);
-          await IOUtils.remove(tmp, { recursive: true, ignoreAbsent: true });
-          await IOUtils.makeDirectory(tmp);
-          await put(join(p.path, "zotero.sqlite"), join(tmp, "zotero.sqlite"));
-          await IOUtils.copy(join(p.path, "manifest.json"), join(tmp, "manifest.json"));
-          await IOUtils.move(tmp, dst);
-        }
-        done++;
-        bytes += p.dbSize || 0;
-        step({ done, bytes });
-      }
+      step({ phase: "Copying restore points" });
+      const moved = await copyHome(from, to);
       Services.prefs.setStringPref(PREF_DIR, newRoot === defaultRoot() ? "" : newRoot);
       await IOUtils.remove(from, { recursive: true, ignoreAbsent: true }).catch((e) =>
         Zotero.debug(`Zotero Atlas: couldn't remove the old backups: ${e}`),
       );
-      return { moved: list.length, from, to };
+      return { moved, from, to };
     });
   }
 
@@ -1160,6 +1249,8 @@ function makeBackups(deps) {
     points,
     pointsIn,
     computersIn,
+    gather,
+    dropSync,
     makePoint,
     restore,
     resume,
@@ -1169,6 +1260,7 @@ function makeBackups(deps) {
     setRoot: (r) => Services.prefs.setStringPref(PREF_DIR, !r || r === defaultRoot() ? "" : r),
     insideData,
     busy: () => (busy ? { ...busy } : null),
+    idle,
     watch(fn) {
       watchers.add(fn);
       return () => watchers.delete(fn);

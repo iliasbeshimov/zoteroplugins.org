@@ -1605,7 +1605,10 @@ function loadBackups() {
       isSecretPref,
       setTimeout,
       version: () => version,
-      allowInstall: (id, v) => allowOnce.add(`${id}@${v}`),
+      allowInstall: (id, v) => {
+        allowOnce.add(`${id}@${v}`);
+        pointed.add(`${id}@${v}`);
+      },
     });
   } catch (e) {
     Zotero.debug(`Zotero Atlas: restore points unavailable: ${e}`);
@@ -1618,22 +1621,38 @@ const backupsOn = () => Boolean(backups) && pref(PREF.backups) !== "off";
 async function startBackups() {
   if (!backups) return;
   backups.watch(showJob);
+  backups
+    .points()
+    .then((l) => {
+      lastPointAt = Math.max(lastPointAt, l[0]?.made || 0);
+    })
+    .catch(() => {});
   try {
     const r = await backups.resume({ ask: askAboutFile, onSync: onRestoreSync });
-    if (r?.done) restored(r);
+    if (r?.done || r?.failed) restored(r);
   } catch (e) {
     Zotero.logError(e);
+    restored({ failed: true, error: String(e?.message || e) });
   }
   if (started) backupTimer = setTimeout(dailyPoint, BACKUP_DELAY);
+}
+
+function saveBackup(patch) {
+  return saveState({ backup: { ...(state().backup || {}), ...patch } });
 }
 
 /** The first full backup, then one restore point a day. */
 async function dailyPoint() {
   backupTimer = null;
   if (!started) return;
-  if (backupsOn()) {
+  if (backupsOn() && !backups.busy()) {
+    await backups.gather().catch((e) => Zotero.debug(`Zotero Atlas: points not moved: ${e}`));
     const list = await backups.points().catch(() => []);
-    if (!list.length || Date.now() - list[0].made > DAY) {
+    const last = state().backup || {};
+    // After a failure, wait before trying again: a day when space ran out, six hours otherwise.
+    const wait = last.ok === false ? (last.code === "space" ? DAY : 6 * HOUR) : 0;
+    const due = !list.length || Date.now() - list[0].made > DAY;
+    if (due && Date.now() - (last.failedAt || 0) > wait) {
       await backups
         .makePoint({ kind: list.length ? "daily" : "first" })
         .then(pointMade, pointFailed);
@@ -1642,22 +1661,38 @@ async function dailyPoint() {
   if (started) backupTimer = setTimeout(dailyPoint, HOUR);
 }
 
-/** A restore point right before a plugin is installed or updated, unless one was just made. */
+/**
+ * A restore point right before a plugin is installed or updated, unless one was just made. Waits
+ * for a job already running (the first full backup), then looks again. Never during a restore:
+ * a restore puts plugins back itself.
+ */
 async function pointBefore(kind, plugin) {
-  if (!backupsOn()) return null;
-  if (!backups.busy()) {
-    const list = await backups.points().catch(() => []);
-    if (list[0] && Date.now() - list[0].made < POINT_FRESH) return list[0];
+  if (!backupsOn() || backups.busy()?.kind === "restore") return null;
+  await backups.idle();
+  const list = await backups.points().catch(() => []);
+  if (list[0] && Date.now() - list[0].made < POINT_FRESH) {
+    lastPointAt = Math.max(lastPointAt, list[0].made);
+    return list[0];
   }
   return backups.makePoint({ kind, plugin }).then(pointMade, pointFailed);
 }
 
+/** A popup about backups at most once a day for the same thing. */
+function popupOnce(key, headline, text) {
+  const shown = state().backup?.shown || {};
+  if (Date.now() - (shown[key] || 0) < DAY) return;
+  saveBackup({ shown: { ...shown, [key]: Date.now() } });
+  popup(headline, text);
+}
+
 function pointMade(r) {
-  saveState({ backup: { ok: true, at: r.made, fellBack: Boolean(r.fellBack) } });
+  lastPointAt = Math.max(lastPointAt, r.made || 0);
+  saveBackup({ ok: true, at: r.made, fellBack: Boolean(r.fellBack), code: null, failedAt: 0 });
   if (r.fellBack) {
-    popup(
+    popupOnce(
+      "fellBack",
       "Saved on this computer for now",
-      "Your backup folder isn't available, so this restore point is on this computer. Atlas copies it over when the folder is back.",
+      "Your backup folder isn't available, so this restore point is on this computer. Atlas moves it there when the folder is back.",
     );
   }
   changed();
@@ -1666,12 +1701,19 @@ function pointMade(r) {
 
 function pointFailed(e) {
   const info = e?.atlas || { code: "error", message: String(e?.message || e) };
-  saveState({ backup: { ok: false, at: Date.now(), ...info } });
+  saveBackup({
+    ok: false,
+    failedAt: Date.now(),
+    code: info.code,
+    need: info.need,
+    free: info.free,
+  });
   if (info.code === "space") {
     const gb = (n) => `${(n / 1e9).toFixed(1)} GB`;
-    popup(
+    popupOnce(
+      "space",
       "Your PDFs aren't backed up yet",
-      `A full backup needs ${gb(info.need)} and there's ${gb(info.free)} free. Open Zotero Atlas › Backups to choose another folder.`,
+      `A backup needs ${gb(info.need)} and there's ${gb(info.free)} free. Open Zotero Atlas › Backups to choose another folder.`,
     );
   }
   Zotero.debug(`Zotero Atlas: no restore point: ${info.message || info.code}`);
@@ -1774,9 +1816,10 @@ function onRestoreSync(p) {
   changed();
 }
 
+/** After a restart that finished (or gave up on) a restore: what the bar in the main window says. */
 function restored(r) {
   restoreNote = { ...r, syncing: false };
-  saveState({ backup: { ...(state().backup || {}), restoredAt: Date.now(), restoredTo: r.made } });
+  if (r.done) saveBackup({ restoredAt: Date.now(), restoredTo: r.made });
   changed();
 }
 
@@ -1786,17 +1829,79 @@ function restored(r) {
 
 const installListener = {
   onDownloadEnded(inst) {
+    let held;
     try {
-      return onUpdateDownloaded(inst);
+      held = onUpdateDownloaded(inst);
     } catch (e) {
       Zotero.debug(`Zotero Atlas: couldn't judge an update: ${e}`);
-      return undefined;
     }
+    if (held === false) return false;
+    return pointFirst(inst, true);
+  },
+  onInstallStarted(inst) {
+    return pointFirst(inst, false);
   },
   onInstallEnded() {
     refreshSoon();
   },
 };
+
+// Installs and updates with a restore point made for them ("id@version"), or that need none (a
+// restore putting a plugin back): let through once.
+const pointed = new Set();
+let lastPointAt = 0;
+
+/**
+ * Before any plugin is installed or updated, from anywhere (Atlas, Zotero's update check, a file
+ * dropped on Plugins): a restore point. A download is paused while it's made, then goes on; a
+ * file install can't be paused, so it's stopped and started again from the same file. Says
+ * nothing (returns undefined) when a point was made in the last two minutes.
+ */
+function pointFirst(inst, downloaded) {
+  try {
+    const id = inst.existingAddon?.id || inst.addon?.id;
+    const v = inst.version || inst.addon?.version || "";
+    if (!id || id === ID || !backupsOn()) return undefined;
+    const key = `${id}@${v}`;
+    if (pointed.delete(key)) return undefined;
+    if (backups.busy()?.kind === "restore") return undefined;
+    if (Date.now() - lastPointAt < POINT_FRESH) {
+      if (downloaded) pointed.add(key); // onInstallStarted comes next: no second look
+      return undefined;
+    }
+    const plugin = {
+      id,
+      name: inst.name || inst.addon?.name || inst.existingAddon?.name || id,
+      version: v,
+      from: inst.existingAddon?.version || null,
+    };
+    const kind = inst.existingAddon ? "update" : "install";
+    if (downloaded) {
+      pointBefore(kind, plugin).finally(() => {
+        pointed.add(key);
+        inst.install();
+      });
+      return false;
+    }
+    // Not downloaded: only a file on this computer can be started again.
+    const file = inst.file;
+    if (inst.sourceURI?.scheme !== "file" || !file?.exists?.()) return undefined;
+    pointBefore(kind, plugin).finally(async () => {
+      pointed.add(key);
+      try {
+        const again = await addonManager().getInstallForFile(file);
+        again?.install();
+      } catch (e) {
+        pointed.delete(key);
+        Zotero.logError(e);
+      }
+    });
+    return false;
+  } catch (e) {
+    Zotero.debug(`Zotero Atlas: no restore point before an install: ${e}`);
+    return undefined;
+  }
+}
 
 function onUpdateDownloaded(inst) {
   const existing = inst.existingAddon;
@@ -1849,6 +1954,12 @@ async function letUpdate(id, v) {
   const inst = paused.get(id);
   paused.delete(id);
   const AM = addonManager();
+  // The restore point first: a paused download, started again, isn't shown to listeners again.
+  const had = await AM.getAddonByID(id).catch(() => null);
+  if (backupsOn()) {
+    await pointBefore("update", { id, name: had?.name || id, version: v, from: had?.version });
+    pointed.add(`${id}@${v}`);
+  }
   if (inst && inst.state === AM.STATE_DOWNLOADED && inst.version === v) {
     allowOnce.delete(`${id}@${v}`); // it won't ask the listeners again
     inst.install();
@@ -2994,6 +3105,9 @@ const Atlas = {
     usage: () => backups?.usage(),
     watch: (fn) => backups?.watch(fn),
     pointBefore,
+    _lastPoint: (t) => {
+      lastPointAt = t;
+    },
     clearNote: () => {
       restoreNote = null;
       changed();
