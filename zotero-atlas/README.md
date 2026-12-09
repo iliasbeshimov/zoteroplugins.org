@@ -41,9 +41,15 @@ Zotero plugins: find the one you need, see what it does, and install it in one c
   asks what you use Zotero for (undergraduate work, a master's thesis, a PhD, research and
   teaching, or just looking) and opens the matching pack. Nothing installs until you choose, and
   the answer stays on your computer.
-- **Install the file we checked.** Every install, a whole pack included, goes through one sheet
-  that shows the grade and its reason first, then what the plugin needs, then the file. Install
-  hands that release file to Zotero's own installer with the SHA-256 of the file we analysed.
+- **Straight to the plugin you came for.** Atlas downloaded from a plugin's page on
+  zoteroplugins.org is named for that plugin (`zotero-atlas+zoplicate.xpi`). Once, when it starts,
+  Atlas installs that plugin if it's graded A+, A or B and works with your Zotero (the file we
+  checked, as below), then opens its page. For any other plugin, it only opens the page. A link
+  like `zotero://select/atlas/plugin/zoplicate` opens a plugin's page in Atlas and never installs
+  anything.
+- **Install the file we checked.** Every install you start, a whole pack included, goes through
+  one sheet that shows the grade and its reason first, then what the plugin needs, then the file.
+  Install hands that release file to Zotero's own installer with the SHA-256 of the file we analysed.
   Zotero refuses the file if it doesn't match, so what you get is exactly what the card
   describes. A file we haven't analysed can't be installed from here.
 

@@ -93,6 +93,8 @@ const PREF = {
   // The plugin pack picked on the first-run screen ("" for none): Discover shows it first. Kept
   // on this computer only, never sent.
   start: "extensions.zotero-atlas.start",
+  // The address of the Atlas file whose plugin was handed over (see handoff()), so it's done once.
+  handoff: "extensions.zotero-atlas.handoff",
 };
 // The first-run screen's answers to "What do you use Zotero for?", as pack slugs. Built in: the
 // screen opens before the catalogue is fetched, so it can't wait for the catalogue's list.
@@ -132,6 +134,7 @@ let askTimer = null;
 let refreshTimer = null;
 let asked = false;
 let atlasWindow = null;
+let handoffPage = ""; // a plugin's slug to open once the first-run screen is answered
 let catalog = null; // { data, fetchedAt }
 let advisories = null; // { data, fetchedAt }
 let last = null; // the latest review(), for the windows and the Plugins window
@@ -191,6 +194,9 @@ function startup({ id, version: v, rootURI: root }) {
   });
   for (const win of Zotero.getMainWindows()) addToWindow(win);
   watchPluginsWindows(true);
+  Zotero.initializationPromise.then(() => {
+    if (started) addLinkHandler();
+  });
   // At Zotero's start the main window opens after plugins; installed while Zotero is open, it
   // won't load again. Either way, wait for it here rather than for onMainWindowLoad alone.
   Zotero.uiReadyPromise.then(() => {
@@ -199,6 +205,7 @@ function startup({ id, version: v, rootURI: root }) {
     if (!win) return;
     addToWindow(win);
     maybeAsk(win);
+    handoff().catch((e) => Zotero.debug(`Zotero Atlas: handoff failed: ${e}`));
   });
   timer = setTimeout(check, START_DELAY);
 }
@@ -218,6 +225,7 @@ function shutdown() {
     // Zotero is closing.
   }
   watchPluginsWindows(false);
+  removeLinkHandler();
   for (const doc of [...pages]) undecorate(doc);
   for (const win of [...windows.keys()]) removeFromWindow(win);
   if (atlasWindow && !atlasWindow.closed) atlasWindow.close();
@@ -1885,6 +1893,155 @@ async function installFile({ id, name, version: v, build }) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Handoff: Atlas downloaded from a plugin's page on zoteroplugins.org
+
+/**
+ * From a plugin's page, zoteroplugins.org serves the Atlas file as "zotero-atlas+<slug>.xpi".
+ * Zotero remembers the file an add-on was installed from (its sourceURI), so once Atlas is in, it
+ * knows which plugin you came for. The name only picks a plugin the catalogue lists; the file is
+ * the catalogue's, checked against its hash like every install. Copies a browser renames ("… (1)",
+ * "…-1") count too.
+ */
+const HANDOFF_NAME = /^zotero-atlas\+([a-z0-9][a-z0-9._-]{0,99}?)(?: ?\(\d+\))?\.xpi$/i;
+// Installed by themselves; anything else opens on its page, where Install shows why first.
+const HANDOFF_GRADES = new Set(["A+", "A", "B"]);
+
+/** The slugs a file's address could name, most likely first, or [] when it names none. */
+function handoffSlugs(spec) {
+  if (typeof spec !== "string" || !spec) return [];
+  let name = spec.split(/[?#]/)[0].split("/").pop() || "";
+  try {
+    name = decodeURIComponent(name);
+  } catch (_e) {
+    return [];
+  }
+  const m = HANDOFF_NAME.exec(name);
+  if (!m) return [];
+  const slug = m[1].toLowerCase();
+  // Safari names a second copy "…-1.xpi", which a slug can also end in: try both.
+  const bare = slug.replace(/-\d+$/, "");
+  return bare && bare !== slug ? [slug, bare] : [slug];
+}
+
+/**
+ * What to do for the plugin the Atlas file was downloaded for: "install" (A+, A or B, a file
+ * for this Zotero, not installed yet), "page" (anything else listed), or null (not listed).
+ */
+function handoffPlan(entry, { have, zv }) {
+  if (!entry) return null;
+  if (have || entry.blocked || !HANDOFF_GRADES.has(entry.grade)) return "page";
+  return cantInstall(entry, fileFor(entry, zv)) ? "page" : "install";
+}
+
+/**
+ * Once Atlas is in: install the plugin its file was downloaded for, or open its page. Once per
+ * file: the file's address is remembered, so a restart, or removing the plugin later, does
+ * nothing. Installing Atlas from another plugin's page, over this one, hands over that plugin.
+ */
+async function handoff() {
+  const me = await addonManager().getAddonByID(ID);
+  const spec = me?.sourceURI?.spec || "";
+  const slugs = handoffSlugs(spec);
+  if (!slugs.length || pref(PREF.handoff) === spec) return;
+  // Offline: try again at the next start.
+  const data = await fetchCatalog(false);
+  if (!started) return;
+  setPref(PREF.handoff, spec);
+  const plugins = data?.plugins || [];
+  const entry = slugs.map((s) => plugins.find((p) => p.slug === s)).find(Boolean);
+  const have = entry && (await installed()).some((a) => a.id === entry.id);
+  const plan = handoffPlan(entry, { have, zv: Zotero.version });
+  if (!plan) return;
+  if (plan === "install") {
+    const build = fileFor(entry, Zotero.version);
+    const r = await installFile({ id: entry.id, name: entry.name, version: entry.version, build });
+    toast(r.ok ? `${entry.name} is installed.` : r.message);
+  }
+  // Its page: right away, or once the first-run screen is answered.
+  if (pref(PREF.updates) === "ask") handoffPage = entry.slug;
+  else openWindow("find", "", entry.slug);
+}
+
+/** A few seconds of Zotero's own notice, bottom right. */
+function toast(text) {
+  try {
+    const pw = new Zotero.ProgressWindow({ closeOnClick: true });
+    pw.changeHeadline("Zotero Atlas");
+    pw.addDescription(text);
+    pw.show();
+    pw.startCloseTimer(8000);
+  } catch (e) {
+    Zotero.debug(`Zotero Atlas: ${text} (${e})`);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The link zoteroplugins.org shows to open a plugin here: zotero://select/atlas/plugin/<slug>
+
+/**
+ * Zotero hands a zotero:// link to the first handler whose prefix it starts with, in the order
+ * they were added. zotero://select is Zotero's own and ignores a path it doesn't know (no prompt,
+ * no loop), so without Atlas the link does nothing. Atlas adds its handler and moves Zotero's
+ * after it, so it sees these links first; every other zotero://select link still reaches Zotero.
+ * The link only opens the plugin's page: it never installs anything.
+ */
+const LINK = "zotero://select/atlas/";
+const LINK_PLUGIN = /^zotero:\/\/select\/atlas\/plugin\/([a-z0-9][a-z0-9._-]{0,99})\/?$/i;
+let linkHandler = null; // the protocol handler Atlas added itself to
+
+/** The plugin a link names, "" for another Atlas link, or null for a link that isn't Atlas's. */
+function linkSlug(spec) {
+  const url = typeof spec === "string" ? spec.split(/[?#]/)[0] : "";
+  if (!url.toLowerCase().startsWith(LINK)) return null;
+  const m = LINK_PLUGIN.exec(url);
+  return m ? m[1].toLowerCase() : "";
+}
+
+function onLink(spec) {
+  const slug = linkSlug(spec);
+  if (slug === null) return;
+  // A link can start Zotero: wait for its window.
+  Zotero.uiReadyPromise.then(() => {
+    if (started) openWindow("find", "", slug);
+  });
+}
+
+function addLinkHandler() {
+  try {
+    const ph = Services.io.getProtocolHandler("zotero").wrappedJSObject;
+    if (!ph?._extensions || ph._extensions[LINK]) return;
+    const select = ph._extensions["zotero://select"];
+    delete ph._extensions["zotero://select"];
+    ph._extensions[LINK] = {
+      noContent: true,
+      doAction: (uri) => onLink(uri.spec),
+      newChannel(uri) {
+        onLink(uri.spec);
+      },
+    };
+    if (select) ph._extensions["zotero://select"] = select;
+    linkHandler = ph;
+  } catch (e) {
+    Zotero.debug(`Zotero Atlas: no link handler: ${e}`);
+  }
+  // A link that started Zotero came before Atlas was there to take it; Zotero keeps it here.
+  try {
+    const { CommandLineOptions } = ChromeUtils.importESModule(
+      "chrome://zotero/content/modules/commandLineOptions.mjs",
+    );
+    const spec = CommandLineOptions.url?.spec;
+    if (spec) onLink(spec);
+  } catch (_e) {
+    // Older Zotero: the link reaches the handler once it's in.
+  }
+}
+
+function removeLinkHandler() {
+  if (linkHandler?._extensions) delete linkHandler._extensions[LINK];
+  linkHandler = null;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Ratings: stars and an optional review, sent only when you click Post
 
 let rater = null;
@@ -2013,10 +2170,13 @@ function ask(window) {
   }
   setPref(PREF.updates, answer.updates === "off" ? "off" : "hold");
   // A pack picked: Discover shows it first from now on, and Done opens it. Nothing installs.
-  if (START_PACKS.includes(answer.start)) {
-    setPref(PREF.start, answer.start);
-    if (answer.done) openWindow("find", answer.start);
-  }
+  // Atlas downloaded from a plugin's page opens on that plugin instead, however the screen closed.
+  if (START_PACKS.includes(answer.start)) setPref(PREF.start, answer.start);
+  if (handoffPage) {
+    const slug = handoffPage;
+    handoffPage = "";
+    openWindow("find", "", slug);
+  } else if (START_PACKS.includes(answer.start) && answer.done) openWindow("find", answer.start);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -2289,14 +2449,15 @@ function changed() {
 }
 
 /** The Atlas window, on a tab; `pack`, a pack's slug, opens Find plugins at that pack. */
-function openWindow(tab, pack) {
+function openWindow(tab, pack, plugin) {
   if (atlasWindow && !atlasWindow.closed) {
     atlasWindow.focus();
     if (tab) atlasWindow.zoteroAtlasShow?.(tab);
-    if (pack) atlasWindow.zoteroAtlasFind?.openPack(pack);
+    if (plugin) atlasWindow.zoteroAtlasFind?.showPlugin(plugin);
+    else if (pack) atlasWindow.zoteroAtlasFind?.openPack(pack);
     return atlasWindow;
   }
-  const args = { tab: tab || "find", pack: pack || "" };
+  const args = { tab: tab || "find", pack: pack || "", plugin: plugin || "" };
   args.wrappedJSObject = args;
   const main = Zotero.getMainWindow();
   // Zotero doesn't shrink a window it opens to fit the screen, and centring one taller than the

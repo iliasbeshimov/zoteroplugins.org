@@ -94,6 +94,13 @@ function load(opts = {}) {
         throw new Error("offline");
       }),
     installError: opts.installError ?? 0,
+    protocol: {
+      _extensions: {
+        "zotero://attachment": { name: "attachment" },
+        "zotero://select": { name: "select" },
+        "zotero://open": { name: "open" },
+      },
+    },
     flush() {
       const due = timers.splice(0);
       for (const x of due) x.fn();
@@ -259,7 +266,10 @@ function load(opts = {}) {
       interfaces: { amIAddonManagerStartup: {} },
     },
     ChromeUtils: {
-      importESModule: () => ({ AddonManager: t.AM }),
+      importESModule: (url) =>
+        String(url).includes("commandLineOptions")
+          ? { CommandLineOptions: { url: opts.startUrl ? { spec: opts.startUrl } : null } }
+          : { AddonManager: t.AM },
       import: () => ({ AddonManager: t.AM }),
     },
     Services: {
@@ -272,7 +282,11 @@ function load(opts = {}) {
         },
         getEnumerator: () => [],
       },
-      io: { newURI: (s) => s },
+      io: {
+        newURI: (s) => s,
+        // Zotero's zotero:// handler: its extensions in the order they were added.
+        getProtocolHandler: () => ({ wrappedJSObject: t.protocol }),
+      },
       vc: { compare },
       uuid: { generateUUID: () => ({ toString: () => "{12345678-1234-4123-8123-123456789abc}" }) },
       prefs: {
@@ -337,6 +351,7 @@ function load(opts = {}) {
       PreferencePanes: { register: (o) => log.push(`pane:${o.src}`) },
       getMainWindows: () => t.mainWindows ?? [],
       uiReadyPromise: Promise.resolve(),
+      initializationPromise: Promise.resolve(),
       getMainWindow: () => t.window,
       launchURL: (u) => log.push(`open:${u}`),
       Users: { getLocalUserKey: () => t.localKey ?? "AbCd2345" },
@@ -2290,6 +2305,222 @@ const run = async (name, fn) => {
       }
     },
   );
+
+  await run(
+    "handoffSlugs: the plugin an Atlas file was downloaded for, renamed copies too",
+    async () => {
+      const t = load();
+      const slugs = (spec) => [...t.s.handoffSlugs(spec)];
+      assert.deepEqual(slugs("file:///Users/a/Downloads/zotero-atlas+zoplicate.xpi"), [
+        "zoplicate",
+      ]);
+      assert.deepEqual(slugs("file:///C:/Users/a/Downloads/zotero-atlas%2Bzoplicate%20(1).xpi"), [
+        "zoplicate",
+      ]);
+      assert.deepEqual(slugs("file:///tmp/zotero-atlas+zoplicate(2).xpi"), ["zoplicate"]);
+      assert.deepEqual(slugs("file:///tmp/zotero-atlas+Zotero-Legal-Translators.xpi"), [
+        "zotero-legal-translators",
+      ]);
+      // Safari's second copy: "-1", which a slug can also end in.
+      assert.deepEqual(slugs("file:///tmp/zotero-atlas+zoplicate-1.xpi"), [
+        "zoplicate-1",
+        "zoplicate",
+      ]);
+      for (const no of [
+        "",
+        null,
+        "file:///tmp/zotero-atlas.xpi",
+        "file:///tmp/zotero-atlas-1.6.3.xpi",
+        "https://github.com/iliasbeshimov/zotero-atlas/releases/download/v1.6.3/zotero-atlas.xpi",
+        "file:///tmp/zotero-atlas+.xpi",
+        "file:///tmp/zotero-atlas+https%3A%2F%2Fevil.example%2Fx.xpi",
+        "file:///tmp/zotero-atlas+..%2Fx.xpi",
+        "file:///tmp/zotero-atlas+%E0%A4%A.xpi",
+      ])
+        assert.deepEqual(slugs(no), [], String(no));
+    },
+  );
+
+  const handoffRun = async ({ spec, plugins, addons = [], updates, firstRun }) => {
+    const t = load({
+      firstRun,
+      addons: [
+        {
+          id: "atlas@zoteroatlas.com",
+          type: "extension",
+          version: "1.7.0",
+          isActive: true,
+          sourceURI: { spec },
+        },
+        ...addons,
+      ],
+      http: (m) => (m === "POST" ? { status: 204 } : ok200(catalogJson(plugins))),
+    });
+    if (updates) {
+      t.prefs["extensions.zotero-atlas.usage"] = "yes";
+      t.prefs["extensions.zotero-atlas.updates"] = updates;
+    }
+    t.mainWindows = [t.window];
+    t.s.startup({ id: "atlas@zoteroatlas.com", version: "1.7.0", rootURI: "r/" });
+    await settle(30);
+    return t;
+  };
+  const FROM = "file:///Users/a/Downloads/zotero-atlas+x.xpi";
+
+  await run(
+    "handoff: a new install from an A plugin's page installs it (hash-checked), then opens its page after the first-run screen",
+    async () => {
+      const t = await handoffRun({ spec: FROM, plugins: [entry({ grade: "A" })] });
+      assert.equal(t.installs.length, 1, "installed by itself");
+      assert.equal(t.installs[0].url, build({}).url);
+      assert.equal(t.installs[0].opts.hash, `sha256:${"a".repeat(64)}`, "the catalogue's hash");
+      assert.deepEqual(t.notices, ["X is installed."]);
+      assert.equal(t.prefs["extensions.zotero-atlas.handoff"], FROM, "remembered");
+      assert.equal(t.opened, undefined, "the page waits for the first-run screen");
+      t.flush();
+      await settle(20);
+      assert.equal(t.firstRun, 1);
+      assert.match(t.opened[0], /atlas\.xhtml$/);
+      assert.equal(t.opened[3].plugin, "x", "then its page");
+      // A restart, or the plugin removed later: never again for the same file.
+      const before = t.installs.length;
+      await t.s.handoff();
+      assert.equal(t.installs.length, before);
+    },
+  );
+
+  await run(
+    "handoff: B installs too; a C plugin, or one not graded, opens on its page",
+    async () => {
+      const b = await handoffRun({ spec: FROM, plugins: [entry({ grade: "B" })], updates: "hold" });
+      assert.equal(b.installs.length, 1);
+      assert.equal(b.opened[3].plugin, "x", "no first-run screen pending: the page right away");
+      for (const grade of ["C", "–"]) {
+        const t = await handoffRun({ spec: FROM, plugins: [entry({ grade })], updates: "hold" });
+        assert.equal(t.installs.length, 0, `${grade}: not installed`);
+        assert.equal(t.opened[3].plugin, "x", `${grade}: its page, where Install says why first`);
+        assert.deepEqual(t.notices, []);
+      }
+    },
+  );
+
+  await run(
+    "handoff: already installed, blocked, unchecked or no file for this Zotero: its page; unlisted: nothing",
+    async () => {
+      const cases = [
+        { addons: [{ id: "x@example.org", type: "extension", version: "1.2.0", isActive: true }] },
+        { plugins: [entry({ blocked: { reason: "crashes" } })] },
+        { plugins: [entry({ file: build({ sha256: null }) })] },
+        { plugins: [entry({ file: build({ supports: [6], min: "6.0", max: "6.*" }) })] },
+      ];
+      for (const c of cases) {
+        const t = await handoffRun({
+          spec: FROM,
+          plugins: c.plugins ?? [entry({})],
+          addons: c.addons,
+          updates: "hold",
+        });
+        assert.equal(t.installs.length, 0, JSON.stringify(c));
+        assert.equal(t.opened[3].plugin, "x");
+      }
+      const none = await handoffRun({
+        spec: FROM,
+        plugins: [entry({ slug: "y" })],
+        updates: "hold",
+      });
+      assert.equal(none.installs.length, 0);
+      assert.equal(none.opened, undefined);
+      assert.equal(none.prefs["extensions.zotero-atlas.handoff"], FROM, "decided: not asked again");
+    },
+  );
+
+  await run(
+    "handoff: Atlas from the release page, or offline, does nothing (offline tries again next start)",
+    async () => {
+      const plain = await handoffRun({
+        spec: "file:///tmp/zotero-atlas-1.7.0.xpi",
+        plugins: [entry({})],
+        updates: "hold",
+      });
+      assert.equal(plain.installs.length, 0);
+      assert.ok(!("extensions.zotero-atlas.handoff" in plain.prefs));
+      const t = load({
+        addons: [
+          {
+            id: "atlas@zoteroatlas.com",
+            type: "extension",
+            version: "1.7.0",
+            isActive: true,
+            sourceURI: { spec: FROM },
+          },
+        ],
+      });
+      t.mainWindows = [t.window];
+      t.prefs["extensions.zotero-atlas.usage"] = "yes";
+      t.prefs["extensions.zotero-atlas.updates"] = "hold";
+      t.s.startup({ id: "atlas@zoteroatlas.com", version: "1.7.0", rootURI: "r/" });
+      await settle(30);
+      assert.equal(t.installs.length, 0);
+      assert.ok(!("extensions.zotero-atlas.handoff" in t.prefs), "not remembered: tried again");
+    },
+  );
+
+  await run('handoff: a Safari copy ("…-1.xpi") finds the plugin without the -1', async () => {
+    const t = await handoffRun({
+      spec: "file:///tmp/zotero-atlas+x-1.xpi",
+      plugins: [entry({})],
+      updates: "hold",
+    });
+    assert.equal(t.installs.length, 1);
+  });
+
+  await run(
+    "link: zotero://select/atlas/plugin/<slug> opens the plugin's page, ahead of Zotero's select; removed at shutdown",
+    async () => {
+      const t = load({ addons: [] });
+      t.prefs["extensions.zotero-atlas.usage"] = "yes";
+      t.prefs["extensions.zotero-atlas.updates"] = "hold";
+      t.s.startup({ id: "atlas@zoteroatlas.com", version: "1.7.0", rootURI: "r/" });
+      await settle(10);
+      const keys = Object.keys(t.protocol._extensions);
+      assert.ok(
+        keys.indexOf("zotero://select/atlas/") < keys.indexOf("zotero://select"),
+        `Atlas's link before Zotero's select: ${keys}`,
+      );
+      assert.equal(t.protocol._extensions["zotero://select"].name, "select", "Zotero's own, kept");
+      const ext = t.protocol._extensions["zotero://select/atlas/"];
+      assert.equal(ext.noContent, true);
+      ext.doAction({ spec: "zotero://select/atlas/plugin/Zoplicate" });
+      await settle();
+      assert.equal(t.opened[3].plugin, "zoplicate");
+      assert.equal(t.installs.length, 0, "a link never installs");
+      assert.equal(
+        t.s.linkSlug("zotero://select/atlas/plugin/../x"),
+        "",
+        "a bad slug: Atlas, no page",
+      );
+      t.s.shutdown();
+      assert.ok(!("zotero://select/atlas/" in t.protocol._extensions));
+      assert.ok("zotero://select" in t.protocol._extensions);
+      assert.equal(t.s.linkSlug("zotero://select/library/items/ABCD"), null);
+      assert.equal(t.s.linkSlug("zotero://select/atlas/plugin/x-1/"), "x-1");
+    },
+  );
+
+  await run("link: one that started Zotero is read at startup", async () => {
+    const t = load({ startUrl: "zotero://select/atlas/plugin/zotmoov" });
+    t.prefs["extensions.zotero-atlas.usage"] = "yes";
+    t.prefs["extensions.zotero-atlas.updates"] = "hold";
+    t.s.startup({ id: "atlas@zoteroatlas.com", version: "1.7.0", rootURI: "r/" });
+    await settle(10);
+    assert.equal(t.opened[3].plugin, "zotmoov");
+    const plain = load({ startUrl: "zotero://select/library/items/ABCD" });
+    plain.prefs["extensions.zotero-atlas.usage"] = "yes";
+    plain.prefs["extensions.zotero-atlas.updates"] = "hold";
+    plain.s.startup({ id: "atlas@zoteroatlas.com", version: "1.7.0", rootURI: "r/" });
+    await settle(10);
+    assert.equal(plain.opened, undefined, "not Atlas's link: left to Zotero");
+  });
 })().catch((e) => {
   console.error(e);
   process.exit(1);
