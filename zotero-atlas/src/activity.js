@@ -667,18 +667,18 @@ function makeActivity(deps) {
         return first.then(go, go);
       }
       const result = orig.apply(this, args);
-      if (typeof first?.after === "function") {
-        // Something to note once the write is done; the caller gets Zotero's own result.
-        Promise.resolve(result).then(
-          () => {
-            try {
-              first.after();
-            } catch (_e) {
-              // never in Zotero's way
-            }
-          },
-          () => {},
-        );
+      if (typeof first?.after === "function" || typeof first?.settled === "function") {
+        // Something to note once the write is done (after: it worked; settled: either way);
+        // the caller gets Zotero's own result.
+        const then = (ok) => () => {
+          try {
+            if (ok) first.after?.();
+            first.settled?.();
+          } catch (_e) {
+            // never in Zotero's way
+          }
+        };
+        Promise.resolve(result).then(then(true), then(false));
       }
       return result;
     };
@@ -734,25 +734,37 @@ function makeActivity(deps) {
       return deleting(this, w);
     });
     // Bulk: Zotero.Items.erase(ids) and trash(ids) reach each item after awaits, where the
-    // plugin isn't on the stack any more.
-    const bulk = (op) => (args, wrapped) => {
-      const w = blame(new Error().stack, wrapped) || (Zotero.DB.inTransaction() && txOwner);
+    // plugin isn't on the stack any more. Only trash() runs inside the caller's transaction:
+    // erase() and trashTx() open their own, which Zotero runs after the one running now, so a
+    // call while a plugin's transaction runs is someone else's (yours, emptying the trash).
+    const bulk = (op, inside) => (args, wrapped) => {
+      const w =
+        blame(new Error().stack, wrapped) || (inside && Zotero.DB.inTransaction() && txOwner);
       const ids = [].concat(args[0] || []).flat();
       if (!w) {
         if (op === "trash") counts.other += ids.length;
         return;
       }
+      const mine = [];
       for (const id of ids.slice(0, 10000)) {
         const it = Zotero.Items.get(id);
         if (!it) continue;
-        claimed.set(it.key, { who: w, t: Date.now() });
+        const c = { who: w, t: Date.now() };
+        claimed.set(it.key, c);
+        mine.push([it.key, c]);
         if (op === "trash")
           record({ t: Date.now(), plugin: w.id, name: w.name, op: "trash", ...describe(it) });
       }
+      // Done: what happens to these items next (you taking them out of the trash) is not its.
+      return {
+        settled: () => {
+          for (const [k, c] of mine) if (claimed.get(k) === c) claimed.delete(k);
+        },
+      };
     };
-    hook(Zotero.Items, "erase", bulk("delete"));
-    hook(Zotero.Items, "trashTx", bulk("trash"));
-    hook(Zotero.Items, "trash", bulk("trash"));
+    hook(Zotero.Items, "erase", bulk("delete", false));
+    hook(Zotero.Items, "trashTx", bulk("trash", false));
+    hook(Zotero.Items, "trash", bulk("trash", true));
 
     // SQL a plugin runs itself: no object to describe, only the table.
     hook(DB, "queryAsync", (args, wrapped) => {

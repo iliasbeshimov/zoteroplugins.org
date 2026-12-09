@@ -1164,7 +1164,9 @@ function makeBackups(deps) {
         }
       }
     };
-    if (mk.phase !== "restarted" && mk.phase !== "sync") {
+    // "finish": the plugins are back on and only the clean-up was left (Zotero stopped in
+    // between): finish it, never restore again.
+    if (!["restarted", "sync", "finish"].includes(mk.phase)) {
       if ((mk.attempts || 0) >= 3 || !(await IOUtils.exists(join(mk.point, "manifest.json")))) {
         // Tried three times, or the point is gone (a cloud folder offline): stop, put the plugins
         // back on, and say so. Sync stays off: the library may be part restored; the person

@@ -65,8 +65,12 @@ async function setup() {
   const byId = new Map();
   let nextId = 1;
 
-  // Zotero's database: transactions wait before they run (so a caller's frames are gone).
-  const DBConnection = load(`function DBConnection() { this._tx = 0; }`, URL.db);
+  // Zotero's database: transactions wait before they run (so a caller's frames are gone), and
+  // one at a time: another waits until the running one is done.
+  const DBConnection = load(
+    `function DBConnection() { this._tx = 0; this._running = null; }`,
+    URL.db,
+  );
   DBConnection.prototype.inTransaction = load(
     `function inTransaction() { return this._tx > 0; }`,
     URL.db,
@@ -74,8 +78,11 @@ async function setup() {
   DBConnection.prototype.executeTransaction = load(
     `async function executeTransaction(fn) {
       await null;
+      while (this._running) await this._running;
+      let done;
+      this._running = new Promise((r) => { done = r; });
       this._tx++;
-      try { return await fn(); } finally { this._tx--; }
+      try { return await fn(); } finally { this._tx--; this._running = null; done(); }
     }`,
     URL.db,
   );
@@ -305,6 +312,14 @@ const bad = load(
     retag(it) { it.setTags(["read"]); return it.saveTx(); },
     trashBySave(it) { it.markDeleted(true); return it.saveTx(); },
     comment(it) { it.annotationComment = "rewritten"; return it.saveTx(); },
+    // A long transaction (a sync, an index): open until \`gate\` resolves.
+    async slow(it, gate) {
+      await Zotero.DB.executeTransaction(async () => {
+        await gate;
+        it.setField("date", "1999");
+        await it.save();
+      });
+    },
   }`,
   URL.bad,
 );
@@ -312,6 +327,8 @@ const user = load(
   `{
     edit(it) { it.setField("title", "Edited by me"); return it.saveTx(); },
     trash(ids) { return Zotero.Items.trashTx(ids); },
+    emptyTrash(ids) { return Zotero.Items.erase(ids); },
+    untrash(it) { it.markDeleted(false); return it.saveTx(); },
   }`,
   URL.pane,
 );
@@ -368,6 +385,53 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await user.trash([it.id]);
     assert.equal((await t.a.since()).length, 0);
     assert.ok(t.a.counts().other >= 2);
+  });
+
+  await run(
+    "your trash and empty-trash while a plugin's transaction runs: not the plugin's, no alert",
+    async (t) => {
+      const items = [];
+      for (let i = 0; i < 30; i++) items.push(await t.make(`Paper ${i}`));
+      await t.a.start();
+      let open;
+      const gate = new Promise((r) => {
+        open = r;
+      });
+      const plugin = bad.slow(items[0], gate);
+      await wait(5);
+      assert.equal(t.Zotero.DB.inTransaction(), true, "the plugin's transaction is running");
+      // You, meanwhile: 24 papers to the trash, 5 deleted for good. Zotero runs these after it.
+      const mine = [
+        user.trash(items.slice(1, 25).map((it) => it.id)),
+        user.emptyTrash(items.slice(25).map((it) => it.id)),
+      ];
+      await wait(5);
+      open();
+      await Promise.all([plugin, ...mine]);
+      assert.equal(items[3].deleted, true);
+      assert.equal(t.Zotero.Items.get(items[27].id), false);
+      const recs = await t.a.since();
+      assert.deepEqual(
+        recs.map((r) => [r.plugin, r.op, r.key]),
+        [["bad@example.org", "save", items[0].key]],
+        "only the plugin's own edit",
+      );
+      await wait(120);
+      assert.equal(t.alerts.length, 0);
+    },
+  );
+
+  await run("a plugin trashed it, you took it back out: that part is yours", async (t) => {
+    const it = await t.make("Wanted");
+    await t.a.start();
+    await bad.trash([it.id]);
+    await user.untrash(it);
+    assert.equal(it.deleted, false);
+    const recs = await t.a.since();
+    assert.deepEqual(
+      recs.map((r) => [r.plugin, r.op]),
+      [["bad@example.org", "trash"]],
+    );
   });
 
   await run(

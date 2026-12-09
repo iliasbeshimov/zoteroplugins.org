@@ -652,8 +652,20 @@ const blobCount = (dir) => {
       assert.equal(await t.read("storage/AAAA1111/paper.pdf"), "%PDF original");
       assert.equal(await t.read("zotero.sqlite"), "library v1");
       assert.equal((await t.b.marker()).attempts, 2);
+      // Zotero stops again right after the plugins came back on, before the marker was cleared:
+      // the next start only finishes, it never restores again.
+      const mkFile = path.join(t.profile, "zotero-atlas-restore.json");
+      const late = JSON.parse(await fsp.readFile(mkFile, "utf8"));
+      assert.equal(late.phase, "restarted");
+      for (const a of t.addons) if ((late.enable || []).includes(a.id)) a.isActive = true;
+      await fsp.writeFile(mkFile, JSON.stringify({ ...late, phase: "finish" }));
+      await t.write("storage/AAAA1111/paper.pdf", "%PDF edited after the restore");
+      t.quit = [];
       const done = await t.b.resume({});
       assert.equal(done.done, true);
+      assert.deepEqual(t.quit, [], "no restart");
+      assert.equal(await t.read("storage/AAAA1111/paper.pdf"), "%PDF edited after the restore");
+      assert.equal(await t.b.marker(), null);
       // The undo point was made once, the first time.
       const befores = (await t.b.points()).filter((x) => x.reason.kind === "before-restore");
       assert.equal(befores.length, 1);

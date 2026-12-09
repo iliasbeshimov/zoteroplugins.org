@@ -543,7 +543,11 @@ window.ZoteroAtlasBackups = ({ A, el, button, status }) => {
     s.box.append(
       acts(
         button("Close", "", s.close),
-        button(`Restore to ${lower(when(p.made))}…`, "primary", () => confirmRestore(p)),
+        // From a plugin's changes: that plugin stays off after the restart, so it can't do it
+        // again (the bar after the restart has "Turn it back on").
+        button(`Restore to ${lower(when(p.made))}…`, "primary", () =>
+          confirmRestore(p, focus ? { culprit: focus } : {}),
+        ),
       ),
     );
   }
@@ -576,6 +580,11 @@ window.ZoteroAtlasBackups = ({ A, el, button, status }) => {
       );
     }
     for (const v of plan?.versions || []) li(`${v.name} goes back to ${v.to} (now ${v.from}).`);
+    if (plan?.culprit) {
+      li(
+        `${plan.culprit} stays turned off after the restart, so it can't make these changes again. You can turn it back on afterwards.`,
+      );
+    }
     if (plan?.back.length)
       li(`${plan.back.join(", ")} ${plan.back.length === 1 ? "comes" : "come"} back.`);
     li("Zotero restarts. It takes about a minute, longer with many PDFs to put back.");
