@@ -30,7 +30,7 @@ export const PICKS: Pick[] = [
     shot: "/shots/zotero-source-finder.jpg",
     w: 1200,
     h: 750,
-    alt: "Getting a cited paper by hand takes six steps: scroll to the references, copy the title, search for it, find a free PDF, download it, drag it into Zotero. With Source Finder: Find source, Add with PDF, then click the citation in the PDF and the paper opens in a new tab",
+    alt: "Getting a cited paper by hand takes six steps: scroll to the references, copy the title, search for it, find a free PDF, download it, drag it into Zotero. With Source Finder, three: select a reference, get its free PDF if there is one, and click the citation to open it",
     ours: true,
   },
   {
