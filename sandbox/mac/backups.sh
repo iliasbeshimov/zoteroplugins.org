@@ -71,10 +71,18 @@ while [ "$(date +%s)" -lt "$end" ]; do
   if [ -f "$R/done" ]; then [ -z "$(ours)" ] && break; continue; fi
   if [ -n "$(ours)" ]; then
     gone=0
-    # Running but doing nothing: close it and open it again, as a person would.
+    # Running but doing nothing: a failure. Keep what it was doing, then close it and open it
+    # again, as a person would, so the rest of the run still says something.
     if stalled; then
       echo "stalled at $(date +%T): reopened" >> "$R/launches.txt"
-      for pid in $(ours); do kill -9 "$pid" 2> /dev/null || true; done
+      printf '{"t":%s000,"kind":"check","name":"runner: Zotero sat idle for %s s (stalled)","ok":false}\n' \
+        "$(date +%s)" "${STALL:-300}" >> "$R/log.jsonl"
+      cp "$P/zotero-atlas-restore.json" "$R/stall-marker.json" 2> /dev/null || true
+      cp "$P/extensions.json" "$R/stall-extensions.json" 2> /dev/null || true
+      for pid in $(ours); do
+        sample "$pid" 1 -file "$R/stall-sample-$pid.txt" > /dev/null 2>&1 || true
+        kill -9 "$pid" 2> /dev/null || true
+      done
       sleep 3
       start
       touch "$R/log.jsonl"

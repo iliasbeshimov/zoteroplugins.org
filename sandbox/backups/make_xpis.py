@@ -8,7 +8,7 @@ function uninstall() {}
 function startup() {
   Services.prefs.setStringPref("extensions.plugtest.ran", "VERSION");
   Zotero.PlugTest = {
-    async damage({ itemA, parentB }) {
+    async damage({ itemA, parentB, tagged, annotation, trashBySave }) {
       const a = await Zotero.Items.getAsync(itemA);
       a.setField("title", "Changed by a bad plugin");
       await a.saveTx();
@@ -21,6 +21,16 @@ function startup() {
       await t.saveTx();
       await Zotero.Items.trashTx([t.id]);
       await Zotero.DB.queryAsync("UPDATE items SET synced=0 WHERE itemID=?", a.id);
+      // Kept by Zotero as new values only (_changedData): tags, a highlight's comment, the trash.
+      const g = await Zotero.Items.getAsync(tagged);
+      g.setTags(["read"]);
+      await g.saveTx();
+      const n = await Zotero.Items.getAsync(annotation);
+      n.annotationComment = "rewritten by a plugin";
+      await n.saveTx();
+      const e = await Zotero.Items.getAsync(trashBySave);
+      e.deleted = true;
+      await e.saveTx();
       return { keyC: c.key, keyT: t.key };
     },
   };

@@ -1749,7 +1749,6 @@ function paintActivityBar(doc, banner, a) {
 // Restoring one puts the library, its files, the plugins and their settings back as they were.
 
 const BACKUP_DELAY = 60 * 1000; // after startup, before the daily restore point: let Zotero settle
-const RESUME_DELAY = 5 * 1000; // after startup, before finishing a restore that was cut off
 const POINT_FRESH = 2 * MINUTE; // a restore point this recent covers the next install too
 const SHOW_AFTER = 3000; // a job running longer gets a popup with a bar; a shorter one doesn't
 
@@ -1794,13 +1793,6 @@ async function startBackups() {
     })
     .catch(() => {});
   try {
-    // A restore cut off by a crash or a power cut: let Zotero finish starting, and the bar say
-    // what's happening, before Atlas closes the library and restarts Zotero again.
-    const mk = await backups.marker();
-    if (mk && mk.phase !== "restarted" && mk.phase !== "sync") {
-      await new Promise((r) => setTimeout(r, RESUME_DELAY));
-      if (!started) return;
-    }
     const r = await backups.resume({ ask: askAboutFile, onSync: onRestoreSync });
     if (r?.done || r?.failed) await restored(r);
   } catch (e) {
@@ -1865,7 +1857,7 @@ function pointMade(r) {
     popupOnce(
       "fellBack",
       "Saved on this computer for now",
-      "Your backup folder isn't available, so this restore point is on this computer. Atlas moves it there when the folder is back.",
+      "Your backup folder isn't available, so this restore point is on this computer. Zotero Atlas moves it there when the folder is back.",
     );
   }
   changed();
@@ -3474,6 +3466,8 @@ const Atlas = {
     cloudFolders: () => backups?.cloudFolders() || Promise.resolve([]),
     computersIn: (folder) => backups.computersIn(folder),
     moveTo: (folder) => backups.moveTo(folder),
+    // Points kept on this computer while the backup folder was away, moved there now.
+    gather: () => backups?.gather() ?? Promise.resolve(0),
     usage: () => backups?.usage(),
     watch: (fn) => backups?.watch(fn),
     pointBefore,

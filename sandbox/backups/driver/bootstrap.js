@@ -282,6 +282,28 @@ async function seed(st) {
     parentItemID: itemA.id,
   });
   st.uniPath = uni.getFilePath();
+  // For the plugin to change: tags, a highlight's comment, and an item it trashes by saving.
+  const tagged = new Zotero.Item("book");
+  tagged.setField("title", "Tagged by me");
+  tagged.setTags(["unread", "ml"]);
+  await tagged.saveTx();
+  const ann = new Zotero.Item("annotation");
+  ann.libraryID = lib();
+  ann.parentID = uni.id;
+  ann.annotationType = "highlight";
+  ann.annotationText = "a highlighted sentence";
+  ann.annotationComment = "my note";
+  ann.annotationColor = "#ffd400";
+  ann.annotationPageLabel = "1";
+  ann.annotationSortIndex = "00000|000000|00000";
+  ann.annotationPosition = JSON.stringify({ pageIndex: 0, rects: [[100, 100, 200, 120]] });
+  await ann.saveTx();
+  const toTrash = new Zotero.Item("book");
+  toTrash.setField("title", "Trashed by saving");
+  await toTrash.saveTx();
+  st.tagged = { id: tagged.id, key: tagged.key };
+  st.ann = { id: ann.id, key: ann.key };
+  st.toTrash = { id: toTrash.id, key: toTrash.key };
   st.dbPath = PathUtils.join(Zotero.DataDirectory.dir, "plugtest.sqlite");
   conn = await Sqlite.openConnection({ path: st.dbPath });
   await conn.execute("PRAGMA journal_mode=WAL");
@@ -351,7 +373,13 @@ async function seed(st) {
   const a = await Zotero.Items.getAsync(st.itemA);
   const pdfKey = PathUtils.filename(PathUtils.parent(st.pdfB));
   st.damageAt = Date.now();
-  const keys = await Zotero.PlugTest.damage({ itemA: st.itemA, parentB: parentB.id });
+  const keys = await Zotero.PlugTest.damage({
+    itemA: st.itemA,
+    parentB: parentB.id,
+    tagged: st.tagged.id,
+    annotation: st.ann.id,
+    trashBySave: st.toTrash.id,
+  });
   st.keyC = keys.keyC;
   await IOUtils.writeUTF8(st.uniPath, "%PDF unicode overwritten");
   await IOUtils.writeUTF8(st.linkedPath, "%PDF linked overwritten");
@@ -399,6 +427,24 @@ async function seed(st) {
         rec("trash", keys.keyT) &&
         recs.some((r) => r.op === "sql" && r.table === "items"),
     ),
+  );
+  const fieldsOf = (key) => recs.find((r) => r.op === "save" && r.key === key)?.fields;
+  await check(
+    "activity: tags, before and after",
+    JSON.stringify(fieldsOf(st.tagged.key)?.tags) === JSON.stringify(["ml, unread", "read"]),
+    { fields: fieldsOf(st.tagged.key) },
+  );
+  await check(
+    "activity: a highlight's comment, before and after",
+    JSON.stringify(fieldsOf(st.ann.key)?.annotationComment) ===
+      JSON.stringify(["my note", "rewritten by a plugin"]),
+    { fields: fieldsOf(st.ann.key) },
+  );
+  await check(
+    "activity: moved to the trash by saving",
+    JSON.stringify(fieldsOf(st.toTrash.key)?.trash) ===
+      JSON.stringify([null, "moved to the trash"]),
+    { fields: fieldsOf(st.toTrash.key) },
   );
   // The alert: a bar in Zotero's window, red (deleted for good).
   const main = Zotero.getMainWindow();
@@ -578,6 +624,62 @@ async function undone(st) {
   await killer;
 }
 
+/** The backup folder: moved to another (a stand-in for a cloud folder), away, back, and read
+ * from as another computer would. */
+async function folders() {
+  const cloud = PathUtils.join(TMP, "cloud");
+  const target = PathUtils.join(cloud, "Zotero Atlas Backups");
+  const before = await B().points();
+  const mv = await B().moveTo(target);
+  const after = await B().points();
+  await check(
+    "folder: moved, every point across",
+    B().root() === target && after.length === before.length && mv?.moved > 0,
+    { mv, before: before.length, after: after.length },
+  );
+  await check("folder: the old copy freed", !(await IOUtils.exists(mv?.from || "")), {
+    from: mv?.from,
+  });
+  const p1 = await B().make();
+  await check(
+    "folder: a new point goes there",
+    Boolean(p1?.path?.startsWith(target) && !p1.fellBack),
+    {
+      path: p1?.path,
+    },
+  );
+  // The folder goes away (a drive unplugged, a cloud app stopped): a file where it was.
+  const away = `${cloud}-away`;
+  await IOUtils.move(cloud, away);
+  await IOUtils.writeUTF8(cloud, "not a folder");
+  const p2 = await B().make();
+  await check(
+    "folder: away, the point kept on this computer",
+    Boolean(p2?.fellBack && p2.path.startsWith(B().defaultRoot())),
+    { path: p2?.path, fellBack: p2?.fellBack },
+  );
+  await IOUtils.remove(cloud);
+  await IOUtils.move(away, cloud);
+  const n = await B().gather();
+  const list = await B().points();
+  await check(
+    "folder: back, the point moved there",
+    n >= 1 && list.length > 0 && list.every((p) => p.path.startsWith(target)),
+    { n, paths: list.map((p) => p.path) },
+  );
+  const comps = await B().computersIn(target);
+  await check(
+    "folder: another computer sees this one's points",
+    comps.length === 1 && comps[0].points.length === list.length,
+    { comps: comps.map((c) => [c.name, c.points.length]) },
+  );
+  const plan = await B().plan(comps[0]?.points[0]?.path, { newComputer: true });
+  await log("folder: plan for a new computer", { plan });
+  await check("folder: a restore plan for a new computer", Boolean(plan && !plan.tooNew));
+  const home = await B().moveTo(B().defaultRoot());
+  await check("folder: back to this computer", B().root() === B().defaultRoot(), { home });
+}
+
 async function crashed(st) {
   // First start after the kill: Atlas picks the restore up and restarts Zotero; the driver waits.
   const mk = await B().marker();
@@ -592,6 +694,7 @@ async function crashed(st) {
     usage: await B().usage(),
   });
   await check("restore points kept", pts.length >= 4, { n: pts.length });
+  await folders();
   if (!WIN) return finish();
   // Windows: a PDF open in another program (held with no sharing): Atlas asks; Try again works.
   await IOUtils.writeUTF8(st.uniPath, "%PDF changed while open elsewhere");
