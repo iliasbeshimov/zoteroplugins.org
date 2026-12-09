@@ -99,7 +99,7 @@ const graph = [
 
   <section class="tiles" aria-label={`${YEAR} in four numbers`}>
     <div class="tile"><span class="v">{num(y.count)}</span><span class="l">new plugins in {YEAR}{ratio >= 2 && `, ${ratio}× as many as ${YEAR - 1}`}</span></div>
-    <div class="tile"><span class="v">{num(y.newcomers)}</span><span class="l">people made their first Zotero plugin</span></div>
+    <div class="tile"><span class="v">{num(y.newcomers)}</span><span class="l">developers made their first Zotero plugin</span></div>
     {hit && <div class="tile"><span class="v">{short(hit.value)}</span><span class="l">downloads for the year's biggest hit</span></div>}
     <div class="tile hot"><span class="v">{num(f.linkInstalls.count)}</span><span class="l">plugins a web link can make install add-ons without asking</span></div>
   </section>
@@ -123,16 +123,16 @@ const graph = [
 
   <section id="newcomers" class="chapter">
     <span class="kicker">02 · The newcomers</span>
-    <h2>{`${num(y.newcomers)} people made their first Zotero plugin`}</h2>
+    <h2>{`${num(y.newcomers)} developers made their first Zotero plugin`}</h2>
     <p class="prose">
-      That's {pct(newcomerShare)} of the {num(y.developers)} developers behind every Zotero plugin there is. Most made one plugin and moved on. A few couldn't stop:
+      That's {pct(newcomerShare)} of the {num(y.developers)} developers behind every Zotero plugin there is. Most made just one. A few couldn't stop:
     </p>
     <ol class="cards">
       {y.prolific.map((c) => (
         <li>
           <span class="big">{num(c.count)}</span>
           <a href={`https://github.com/${c.login}`}>{c.login}</a>
-          <span class="meta">plugins started in {YEAR}{c.topGrade > 0 && ` · ${c.topGrade === c.count ? `all ${word(c.count)}` : num(c.topGrade)} graded A or better`}</span>
+          <span class="meta">plugins started in {YEAR}{c.topGrade === c.count && ` · all ${word(c.count)} graded A or better`}</span>
           <span class="meta">best known: <a class="inline" href={p(c.best.slug)}>{c.best.name}</a></span>
         </li>
       ))}
@@ -181,7 +181,7 @@ const graph = [
     <span class="kicker">05 · The worrying part</span>
     <h2>What should give you pause</h2>
     <p class="prose">
-      We read the code of every plugin we list, {num(y.listed)} of them. Most do what they say and nothing more. These are the findings that should make you look twice, in the words of the plugins' own cards. Counts as of {asOfLabel}; each plugin's page shows the evidence.
+      We run our code checks on every plugin we list, {num(y.listed)} of them. Most do what they say and nothing more. These are the findings that should make you look twice, in the words of the plugins' own cards. Copies of a plugin under another name count once. Counts as of {asOfLabel}; each plugin's page shows the evidence.
     </p>
     <ul class="findings">
       <li class="lead-finding">
@@ -209,17 +209,17 @@ const graph = [
       <li>
         <span class="n">{num(f.httpText.count)}</span>
         <span class="what">plugins send your text or API keys unencrypted (http://) to at least one service.</span>
-        <span class="why">Anyone on the same network can read them. Between them: {big(f.httpText.downloads)} downloads.</span>
+        <span class="why">Usually only for some of the services they offer, or as a fallback when their secure address fails. When it happens, anyone on the network in between can read it.</span>
       </li>
       <li>
         <span class="n">{num(f.selfInstalls.count)}</span>
         <span class="what">“Updates itself outside Zotero's updater.”</span>
-        <span class="why">Between them: {big(f.selfInstalls.downloads)} downloads.</span>
+        <span class="why">Some fetch their updates over plain http, or from an address hidden in their code. Between them: {big(f.selfInstalls.downloads)} downloads.</span>
       </li>
       <li>
         <span class="n">{num(f.obfuscated.count)}</span>
-        <span class="what">plugins deliberately scramble their own code.</span>
-        <span class="why">That makes it hard for anyone, us included, to see what they do. Between them: {big(f.obfuscated.downloads)} downloads.</span>
+        <span class="what">plugins deliberately scramble their own code, so we couldn't check all of it.</span>
+        <span class="why">Between them: {big(f.obfuscated.downloads)} downloads.</span>
       </li>
       <li>
         <span class="n">{num(f.unclaimedUpdates.count)}</span>
@@ -244,7 +244,7 @@ const graph = [
       <ul>
         <li>Check a plugin's grade before you install it. <a href="/how-we-grade">A and A+</a> plugins came through every check.</li>
         <li>Keep your plugins updated. A fix like the toolkit's only reaches you through an update.</li>
-        <li>If you use an AI agent plugin, turn on the setting that makes it ask before each command.</li>
+        <li>If you use an AI agent plugin, read what its card says about when it asks before running commands, and choose the most careful setting it offers.</li>
         <li>Look up the plugins you already have: their pages say what each one can do.</li>
       </ul>
     </div>
@@ -275,7 +275,7 @@ const graph = [
     <h2>How we counted</h2>
     <ul class="prose small">
       <li>Every number comes from our nightly census of Zotero plugins on GitHub, the same one behind <a href="/state-of-zotero-plugins">the state of Zotero plugins</a>, which has more charts.</li>
-      <li>A plugin counts for {YEAR} when its GitHub repository was created in {YEAR}. Copies of other plugins aren't counted. Downloads are downloads of GitHub release files, so every update counts again.</li>
+      <li>A plugin counts for {YEAR} when its GitHub repository was created in {YEAR}. Copies of other plugins aren't counted. Developers are GitHub accounts, so a few are organisations. Downloads are downloads of GitHub release files, so every update counts again.</li>
       <li>The findings cover the {num(y.listed)} plugins we list, from the same code checks as their cards, and change as plugins release new versions. <a href="/how-we-grade">How we grade</a> explains each check.</li>
       <li>Free to quote and reuse under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, with a link to this page. To cite the data: Beshimov, I. (2026). <em>{DATA_TITLE}</em> [Data set]. Zenodo. <a href={DATA_DOI}>{DATA_DOI}</a></li>
     </ul>

@@ -20,7 +20,7 @@ interface Badge {
 }
 interface Facets {
   capabilities?: { badges?: Badge[] };
-  sourceTransparency?: { obfuscated?: boolean; updates?: { kind?: string } };
+  sourceTransparency?: { obfuscated?: boolean; label?: string; updates?: { kind?: string } };
 }
 const facets = (r: Row) => (r.prof.trust?.facets ?? {}) as unknown as Facets;
 const badges = (r: Row) => facets(r).capabilities?.badges ?? [];
@@ -35,11 +35,13 @@ export interface Finding {
   plugins: { name: string; slug: string; downloads: number }[];
 }
 
+/** Copies of a plugin under another name (same add-on ID) count once; their downloads all count. */
 function finding(rows: Row[], has: (r: Row) => boolean): Finding {
   const hit = rows.filter(has).sort((a, b) => b.downloads - a.downloads);
+  const id = (r: Row) => r.prof.addonId ?? r.p.slug;
   return {
-    count: hit.length,
-    current: hit.filter((r) => r.p.currentOk).length,
+    count: new Set(hit.map(id)).size,
+    current: new Set(hit.filter((r) => r.p.currentOk).map(id)).size,
     downloads: hit.reduce((s, r) => s + r.downloads, 0),
     plugins: hit.map((r) => ({ name: r.p.name, slug: r.p.slug, downloads: r.downloads })),
   };
@@ -174,7 +176,13 @@ export function yearInReview(year: number) {
       listed,
       (r) => facets(r).sourceTransparency?.updates?.kind === "unclaimed-namespace",
     ),
-    obfuscated: finding(listed, (r) => facets(r).sourceTransparency?.obfuscated === true),
+    // The plugin's own code, not a bundled package's (the card says which).
+    obfuscated: finding(
+      listed,
+      (r) =>
+        facets(r).sourceTransparency?.obfuscated === true &&
+        !/bundled package/i.test(facets(r).sourceTransparency?.label ?? ""),
+    ),
     browserCookies: finding(listed, (r) => badge(r, "browser-credentials")),
   };
   const aiHitLabel =
