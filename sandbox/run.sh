@@ -11,6 +11,8 @@
 #                                                   (inputs from sandbox/atlas/prepare.py)
 #
 # EXTRA=<xpi> installs another add-on beside the plugin (Install Link Blocker, for the link check).
+# ATLAS_SCALE=2 runs Zotero on a screen twice as dense (sharp pictures for a README; frames are then
+# 2800x1800). ATLAS_IMAGE=<image> uses another build of the Zotero image, e.g. one made from a branch.
 #
 # Runs in parallel need different SLOT values (1-200): each run gets its own internal network.
 set -euo pipefail
@@ -133,9 +135,9 @@ run_one() {
     --network "$net:ip=$zotero_ip" --dns none \
     --cap-drop ALL --security-opt no-new-privileges --memory 4g --cpus 2 --pids-limit 1024 \
     -e "ATLAS_MODE=$mode" -e "ATLAS_PROXY=$proxy_ip:8080" -e "ATLAS_TIMEOUT=$TIMEOUT" \
-    -e "ATLAS_PROMPT=${ATLAS_PROMPT:-accept}" \
+    -e "ATLAS_PROMPT=${ATLAS_PROMPT:-accept}" -e "ATLAS_SCALE=${ATLAS_SCALE:-1}" \
     -v "/io/runs/$id/in:/in:ro" -v "/io/runs/$id/results:/results" ${template[@]+"${template[@]}"} \
-    "atlas-zotero:$v" > /dev/null
+    "${ATLAS_IMAGE:-atlas-zotero:$v}" > /dev/null
 
   # Beside it, in its process and network namespaces, allowed only to capture packets.
   "${PM[@]}" run -d --name "atlas-monitor-$SLOT" \
@@ -143,7 +145,7 @@ run_one() {
     --user 0 --cap-drop ALL --cap-add NET_RAW --cap-add SETUID --cap-add SETGID \
     --security-opt no-new-privileges \
     -e "ATLAS_PROXY=$proxy_ip:8080" -v "/io/runs/$id/monitor:/log" \
-    --entrypoint /sandbox/monitor.sh "atlas-zotero:$v" > /dev/null
+    --entrypoint /sandbox/monitor.sh "${ATLAS_IMAGE:-atlas-zotero:$v}" > /dev/null
 
   wait_exit "atlas-zotero-$SLOT" $((TIMEOUT + 60)) || echo "sandbox: $id didn't stop in time" >&2
   "${PM[@]}" diff "atlas-zotero-$SLOT" > "$dir/results/fsdiff.txt" 2> /dev/null || true

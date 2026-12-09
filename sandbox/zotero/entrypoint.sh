@@ -6,6 +6,7 @@
 #                  | atlas (Zotero Atlas's walk-through: its driver add-on in /in/extra)
 #   ATLAS_PROXY    host:port of the logging proxy (the only way out of this container)
 #   ATLAS_TIMEOUT  seconds before Zotero is killed
+#   ATLAS_SCALE    1 (default) or 2: a screen twice as dense, for sharp README pictures
 set -u
 MODE=${ATLAS_MODE:-test}
 PROXY=${ATLAS_PROXY:?}
@@ -67,6 +68,12 @@ PREFS
 # The click check answers prompts itself, so they open as their own windows rather than inside the
 # main window (how a prompt is shown, not whether it is).
 [ "$MODE" = clicks ] && echo 'user_pref("prompts.windowPromptSubDialog", false);' >> "$P/prefs.js"
+# ATLAS_SCALE=2: Zotero draws 2 screen pixels per CSS pixel on a screen twice the size, so windows keep
+# their size and layout and pictures of them are sharp at 2x. Before prefs.before.js, so it isn't
+# counted as a change the plugin made.
+SCALE=${ATLAS_SCALE:-1}
+case "$SCALE" in 1 | 2) ;; *) SCALE=1 ;; esac
+[ "$SCALE" = 2 ] && echo 'user_pref("layout.css.devPixelsPerPx", "2");' >> "$P/prefs.js"
 cp "$P/prefs.js" "$R/prefs.before.js"
 
 # The proxy decrypts HTTPS so the log shows paths, not only host names; trusted in this profile only.
@@ -83,7 +90,7 @@ export MOZ_CRASHREPORTER_DISABLE=1 DISPLAY=:99
 sleep 3
 # -fbdir: the screen is also a file (/tmp/fb/Xvfb_screen0), so a run can take pictures of it.
 mkdir -p /tmp/fb
-Xvfb :99 -screen 0 1400x900x24 -fbdir /tmp/fb -nolisten tcp > /dev/null 2>&1 &
+Xvfb :99 -screen 0 $((1400 * SCALE))x$((900 * SCALE))x24 -fbdir /tmp/fb -nolisten tcp > /dev/null 2>&1 &
 sleep 1
 
 start=$(date +%s)
