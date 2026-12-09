@@ -2,7 +2,10 @@
  * Counts which buttons, links and menus people use, for Google Analytics. ConsentBanner starts it
  * only when analytics loads, so nothing is collected otherwise. What is sent is fixed in the page:
  * a control's `data-track` name (else its label), where a link goes, a menu's chosen option and
- * whether a toggle is now on. Never anything typed into a field.
+ * whether a toggle is now on. The one thing typed that is sent is a search on the plugin list
+ * (already in the page address), with how many plugins it found: PluginList fires `zp:search`
+ * once typing pauses, and it goes to Google Analytics as `search` with `search_term` and
+ * `results`. Nothing else typed into a field is read.
  *
  * Each use is pushed to the data layer as `zp_click`; the Tag Manager tag "GA4 event - zp_click"
  * sends it to Google Analytics under the name in `zp_event`. The steps of installing a plugin get
@@ -16,7 +19,13 @@
  * - `data-track-quiet` on an ancestor: content built from what the visitor entered, so only the
  *   control's type (or data-track name) is sent.
  */
-const OWN_EVENT = new Set(["install_open", "install_reveal", "install_download", "install_atlas"]);
+const OWN_EVENT = new Set([
+  "install_open",
+  "install_reveal",
+  "install_download",
+  "install_atlas",
+  "search",
+]);
 const CLICKABLE =
   "a[href], button, summary, [role='button'], input[type='submit'], input[type='button']";
 
@@ -72,7 +81,12 @@ function state(el: HTMLElement) {
 export function trackClicks(dataLayer: unknown[]) {
   const page = document.querySelector<HTMLElement>("[data-track-plugin]")?.dataset;
 
-  const push = (el: HTMLElement, type: string, value: string | undefined) => {
+  const push = (
+    el: HTMLElement,
+    type: string,
+    value: string | undefined,
+    search?: { q: string; results: number },
+  ) => {
     // Inside data-track-quiet the page is built from what the visitor entered: count the click,
     // but not its label or address.
     const quiet = !!el.closest("[data-track-quiet]");
@@ -91,6 +105,8 @@ export function trackClicks(dataLayer: unknown[]) {
       link_text: link ? clean(seen.join(" · ")) : undefined,
       plugin: page?.trackPlugin,
       grade: page?.trackGrade,
+      search_term: search?.q.slice(0, 100),
+      results: search ? String(search.results) : undefined,
     });
   };
 
@@ -103,6 +119,12 @@ export function trackClicks(dataLayer: unknown[]) {
     const type =
       el instanceof HTMLAnchorElement ? "link" : el.tagName === "SUMMARY" ? "summary" : "button";
     push(el, type, state(el));
+  });
+
+  document.addEventListener("zp:search", (e) => {
+    const input = document.querySelector<HTMLInputElement>("[data-q]");
+    const d = (e as CustomEvent<{ q: string; results: number }>).detail;
+    if (input) push(input, "search", undefined, d);
   });
 
   document.addEventListener("change", (e) => {

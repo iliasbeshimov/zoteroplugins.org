@@ -50,7 +50,7 @@ const versions: [string, string][] = [
         <label class="bigsearch">
           <span aria-hidden="true" class="glass" />
           <span class="visually-hidden">What do you want Zotero to do?</span>
-          <input type="search" name="q" data-q placeholder="What do you want Zotero to do?" autocomplete="off" />
+          <input type="search" name="q" data-q data-track="search" placeholder="What do you want Zotero to do?" autocomplete="off" />
         </label>
         <label class="field jobfield">
           <span class="visually-hidden">Job</span>
@@ -290,6 +290,22 @@ const versions: [string, string][] = [
       none.hidden = shown.length > 0 || hits === undefined;
       more.hidden = shown.length <= limit;
       more.textContent = `Show more (${shown.length - limit} left)`;
+      if (hits !== undefined) reportSearch(shown.length);
+    }
+
+    // Once typing pauses, tell the click counts (lib/clicks.ts) what was searched and how many
+    // plugins it found, so searches that find nothing show up. Nothing listens unless analytics
+    // is on.
+    let searchTimer = 0;
+    let lastSearch = "";
+    function reportSearch(results: number) {
+      clearTimeout(searchTimer);
+      searchTimer = window.setTimeout(() => {
+        const q = qInput?.value.trim() ?? "";
+        if (q.length < 2 || q === lastSearch) return;
+        lastSearch = q;
+        document.dispatchEvent(new CustomEvent("zp:search", { detail: { q, results } }));
+      }, 1200);
     }
 
     function syncUrl() {
