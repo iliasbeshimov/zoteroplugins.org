@@ -145,6 +145,13 @@ async function setup() {
         });
       },
       trashTx(ids) { return Zotero.DB.executeTransaction(() => this.trash(ids)); },
+      // Zotero finds what's in the trash first (an await), then erases it.
+      async emptyTrash(libraryID) {
+        await null;
+        const ids = [...Zotero.byId.values()].filter((it) => it.deleted).map((it) => it.id);
+        if (ids.length) await this.erase(ids);
+        return ids.length;
+      },
       async trash(ids) {
         await null;
         for (const id of ids) Zotero.byId.get(id).deleted = true;
@@ -307,6 +314,7 @@ const bad = load(
     eraseOne(it) { return it.eraseTx(); },
     bulkErase(ids) { return Zotero.Items.erase(ids); },
     trash(ids) { return Zotero.Items.trashTx(ids); },
+    emptyTrash() { return Zotero.Items.emptyTrash(1); },
     sql() { return Zotero.DB.queryAsync("DELETE FROM itemTags WHERE tagID=7"); },
     add(Item) { return new Item("Added by a plugin").saveTx(); },
     retag(it) { it.setTags(["read"]); return it.saveTx(); },
@@ -329,6 +337,7 @@ const user = load(
     trash(ids) { return Zotero.Items.trashTx(ids); },
     emptyTrash(ids) { return Zotero.Items.erase(ids); },
     untrash(it) { it.markDeleted(false); return it.saveTx(); },
+    emptyAll() { return Zotero.Items.emptyTrash(1); },
     eraseOne(it) { return it.eraseTx(); },
   }`,
   URL.pane,
@@ -426,6 +435,42 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       assert.equal(t.alerts.length, 0);
     },
   );
+
+  await run("a plugin emptying the trash: each item named, its file kept, an alert", async (t) => {
+    const f = path.join(t.dir, "old.pdf");
+    await fsp.writeFile(f, "%PDF in the trash");
+    const a = await t.make("Old paper");
+    const att = await t.make("old.pdf", { file: f, parent: a });
+    const b = await t.make("Another");
+    await user.trash([a.id, att.id, b.id]);
+    await t.a.start();
+    await bad.emptyTrash();
+    assert.equal(t.Zotero.Items.get(b.id), false, "Zotero deleted them");
+    const recs = await t.a.since();
+    assert.deepEqual(
+      recs.map((r) => [r.plugin, r.op, r.key]).sort(),
+      [
+        ["bad@example.org", "delete", a.key],
+        ["bad@example.org", "delete", att.key],
+        ["bad@example.org", "delete", b.key],
+      ].sort(),
+    );
+    const kept = recs.find((r) => r.key === att.key)?.rescued;
+    assert.equal(await fsp.readFile(kept, "utf8"), "%PDF in the trash");
+    await wait(120);
+    assert.equal(t.alerts[0]?.kind, "delete");
+  });
+
+  await run("you, or Zotero's 30-day clean-up, emptying the trash: not named", async (t) => {
+    const a = await t.make("Old paper");
+    await user.trash([a.id]);
+    await t.a.start();
+    await user.emptyAll();
+    assert.equal(t.Zotero.Items.get(a.id), false);
+    assert.equal((await t.a.since()).length, 0);
+    await wait(120);
+    assert.equal(t.alerts.length, 0);
+  });
 
   await run("a plugin trashed it, you took it back out: that part is yours", async (t) => {
     const it = await t.make("Wanted");

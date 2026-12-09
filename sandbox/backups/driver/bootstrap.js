@@ -766,6 +766,28 @@ async function yours() {
   });
 }
 
+/** A plugin (the driver) emptying the trash: Zotero looks the items up first (an await) and
+ * then deletes them for good. Each is named after the plugin, with an alert. */
+async function pluginEmptiesTrash() {
+  const AC = A().activity;
+  const t0 = Date.now();
+  const ids = await Zotero.Items.getDeleted(lib(), true);
+  await Zotero.Items.emptyTrash(lib());
+  await delay(4000); // past an alert's wait for the rest of a burst
+  const dels = (await AC.since(t0)).filter((r) => r.op === "delete");
+  const mine = dels.filter((r) => r.plugin === "driver@bt.invalid");
+  await check(
+    "a plugin emptying the trash: each item named",
+    ids.length > 0 && mine.length >= ids.length && mine.length === dels.length,
+    { trashed: ids.length, named: mine.length, deletes: dels.length },
+  );
+  await check(
+    "a plugin emptying the trash: an alert",
+    AC.alerts().some((a) => a.plugin === "driver@bt.invalid" && a.kind === "delete"),
+    { alerts: AC.alerts() },
+  );
+}
+
 /** The backup folder: moved to another (a stand-in for a cloud folder), away, back, and read
  * from as another computer would. */
 async function folders() {
@@ -839,6 +861,7 @@ async function crashed(st) {
   await check("restore points kept", pts.length >= 4, { n: pts.length });
   await folders();
   await yours();
+  await pluginEmptiesTrash();
   if (!WIN) return finish();
   // Windows: a PDF open in another program (held with no sharing): Atlas asks; Try again works.
   await IOUtils.writeUTF8(st.uniPath, "%PDF changed while open elsewhere");
@@ -933,7 +956,74 @@ async function finish() {
   Services.startup.quit(Ci.nsIAppStartup.eForceQuit);
 }
 
+/** An existing user's update: the released Atlas runs, the new build installs over it while
+ * Zotero runs (as Zotero's update does), and comes up with restore points and the log on. */
+async function upgrade() {
+  const ID = "atlas@zoteroatlas.com";
+  const before = await addon(ID);
+  await log("upgrade: from", { version: before?.version });
+  await check("upgrade: the released Atlas runs first", Boolean(before?.isActive && !B()), {
+    version: before?.version,
+  });
+  await delay(5000);
+  const t0 = Date.now();
+  await installXpi(PathUtils.join(XPI, "atlas-new.xpi"));
+  const want = Services.prefs.getStringPref("extensions.bt.newVersion", "");
+  const now = await until(async () => {
+    const a = await addon(ID);
+    return a?.isActive && a.version === want ? a : null;
+  }, 60000);
+  await check("upgrade: the new version runs, no restart", Boolean(now), { want });
+  await until(() => B(), 60000);
+  await check(
+    "upgrade: restore points on",
+    Boolean(B()) && Services.prefs.getStringPref("extensions.zotero-atlas.backups", "on") !== "off",
+  );
+  await check("upgrade: what plugins change, on", Boolean(A().activity?.on?.()));
+  await delay(3000);
+  const hrefs = () => [...Services.wm.getEnumerator(null)].map((w) => w.location?.href || "");
+  await check("upgrade: no first-run screen", !hrefs().some((h) => h.includes("firstrun")), {
+    windows: hrefs(),
+  });
+  await check(
+    "upgrade: no install message (nothing handed over)",
+    !hrefs().some((h) => h.includes("progressWindow")),
+    { windows: hrefs() },
+  );
+  const main = Zotero.getMainWindow();
+  await check(
+    "upgrade: one Atlas button",
+    main.document.querySelectorAll("#zotero-atlas-tb").length === 1,
+    { n: main.document.querySelectorAll("#zotero-atlas-tb").length },
+  );
+  const first = await until(async () => (await B().points()).length > 0, 180000, 2000);
+  await check("upgrade: a first restore point", Boolean(first), { ms: Date.now() - t0 });
+  const errs = Services.console
+    .getMessageArray()
+    .filter(
+      (m) =>
+        m instanceof Ci.nsIScriptError &&
+        !(m.flags & Ci.nsIScriptError.warningFlag) &&
+        /atlas/i.test(`${m.sourceName} ${m.errorMessage}`),
+    )
+    .map((m) => `${m.errorMessage} @ ${m.sourceName}:${m.lineNumber}`);
+  await check("upgrade: no errors from Atlas", errs.length === 0, { errs: errs.slice(0, 8) });
+  await shot(main, "main-after-upgrade");
+  finish();
+}
+
 async function main() {
+  if (Services.prefs.getStringPref("extensions.bt.mode", "") === "upgrade") {
+    await Zotero.uiReadyPromise;
+    await until(() => A(), 60000);
+    try {
+      await upgrade();
+    } catch (e) {
+      await log("error", { phase: "upgrade", error: String(e), stack: e?.stack });
+      finish();
+    }
+    return;
+  }
   const st = await readState();
   await log("phase", { phase: st.phase });
   await Zotero.uiReadyPromise;
