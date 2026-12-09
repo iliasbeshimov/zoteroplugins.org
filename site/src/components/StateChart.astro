@@ -1,0 +1,20 @@
+---
+import { stateCharts } from "../lib/state-charts.ts";
+import EcoBars from "./EcoBars.astro";
+import EcoColumns from "./EcoColumns.astro";
+
+/** One chart of /state-of-zotero-plugins, by id (lib/state-charts.ts): on the page and in its frame. */
+interface Props {
+  id: string;
+}
+const c = stateCharts().find((x) => x.id === Astro.props.id);
+if (!c) throw new Error(`no state chart ${Astro.props.id}`);
+---
+
+{
+  c.kind === "columns" ? (
+    <EcoColumns items={c.items} unit={c.unit} caption={c.caption} format={c.format} thin={c.thin} xPrefix={c.xPrefix} />
+  ) : (
+    <EcoBars items={c.items} caption={c.caption} max={c.max} />
+  )
+}

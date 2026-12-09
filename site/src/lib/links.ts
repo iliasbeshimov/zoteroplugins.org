@@ -11,6 +11,9 @@ export const LINKEDIN = "https://www.linkedin.com/company/zoteroplugins/";
 /** The README badge's Markdown: the grade image, linked to the plugin's page. */
 export const badgeMarkdown = (slug: string) =>
   `[![Zotero Plugins grade](${SITE}/badge/${slug}.svg)](${SITE}/p/${slug})`;
+/** The same badge in HTML, for a documentation site or project page that isn't Markdown. */
+export const badgeHtml = (slug: string) =>
+  `<a href="${SITE}/p/${slug}"><img src="${SITE}/badge/${slug}.svg" alt="Zotero Plugins grade"></a>`;
 /** The downloads badge's Markdown, linked to the plugin's page like the grade badge. */
 export const downloadsBadgeMarkdown = (slug: string) =>
   `[![Downloads](${SITE}/badge/${slug}/downloads.svg)](${SITE}/p/${slug})`;

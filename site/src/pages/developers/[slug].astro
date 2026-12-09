@@ -5,7 +5,7 @@ import SiteHeader from "../../components/SiteHeader.astro";
 import StatusIcon from "../../components/StatusIcon.astro";
 import Base from "../../layouts/Base.astro";
 import { allPlugins, type Plugin } from "../../lib/atlas.ts";
-import { badgeMarkdown, downloadsBadgeMarkdown, RESPOND_URL } from "../../lib/links.ts";
+import { badgeHtml, badgeMarkdown, downloadsBadgeMarkdown, RESPOND_URL } from "../../lib/links.ts";
 
 /**
  * Where the grade works as an incentive: the checklist for the next rung, each item pointing to the
@@ -105,7 +105,8 @@ const kind = (l: string) => (l === "high" ? "serious" : l === "medium" ? "review
           <strong>README badges</strong>
           <img src={`/badge/${p.slug}.svg`} alt={`Zotero Plugins grade ${p.grade}`} height="20" />
           <code>{badgeMd}</code>
-          <span class="muted small">Updates itself when the grade changes.</span>
+          <span class="muted small">Updates itself when the grade changes. On a documentation site or project page that isn't Markdown, the same badge in HTML:</span>
+          <code>{badgeHtml(p.slug)}</code>
           <img src={`/badge/${p.slug}/downloads.svg`} alt={`Downloads: ${p.downloads}`} height="20" />
           <code>{downloadsBadgeMarkdown(p.slug)}</code>
           <span class="muted small">The download count on its plugin page.</span>

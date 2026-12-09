@@ -1,0 +1,93 @@
+---
+import StateChart from "../../../components/StateChart.astro";
+import { SITE } from "../../../lib/links.ts";
+import { STATE_PATH, stateCharts } from "../../../lib/state-charts.ts";
+
+/**
+ * One chart of /state-of-zotero-plugins on its own, for other sites to frame: /embed/state/<id>.
+ * Rebuilt every night with the page. The code a site copies puts its own source line under the
+ * frame, and /embed/fit.js, which sets the frame to the height this page reports. No site header,
+ * no analytics, no cookies. _headers lets other sites frame /embed/*.
+ */
+export function getStaticPaths() {
+  return stateCharts().map((c) => ({ params: { chart: c.id }, props: { id: c.id } }));
+}
+const { id } = Astro.props as { id: string };
+const c = stateCharts().find((x) => x.id === id);
+if (!c) throw new Error(`no state chart ${id}`);
+const updated = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>{c.title} · zoteroplugins.org</title>
+    <link rel="canonical" href={`${SITE}${STATE_PATH}`} />
+    <base target="_blank" />
+    <style is:global>
+      :root {
+        color-scheme: light;
+        --ink: oklch(0.22 0.02 265);
+        --ink-2: oklch(0.4 0.02 265);
+        --ink-3: oklch(0.49 0.015 265);
+        --line: oklch(0.9 0.008 265);
+        --line-strong: oklch(0.78 0.012 265);
+        --accent: oklch(0.5 0.2 285);
+        --font-sans: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+        --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      html,
+      body {
+        margin: 0;
+        background: transparent;
+        color: var(--ink);
+        font: 15px/1.5 var(--font-sans);
+      }
+      body {
+        /* Room on the right for the last column's label, which is wider than its column. */
+        padding: 4px 14px 6px 2px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      a {
+        color: #1a55b5;
+      }
+      /* Bars stay on one row at any width, so the frame's fixed height always fits them. */
+      @media (max-width: 640px) {
+        .bars li {
+          grid-template-columns: minmax(0, 42%) minmax(0, 1fr) auto !important;
+        }
+        .bars .track {
+          grid-column: auto !important;
+          grid-row: auto !important;
+        }
+      }
+      .by {
+        margin: 0;
+        font-size: 12.5px;
+        color: var(--ink-3);
+      }
+      .by a {
+        color: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <StateChart id={c.id} />
+    <p class="by">Chart: <a href={`${SITE}${STATE_PATH}#${c.section}`}>zoteroplugins.org</a>, updated {updated}</p>
+    <script is:inline>
+      // Tell the page framing this chart how tall it is (and again whenever that changes, as when
+      // "Show the numbers" opens), for /embed/fit.js to size the frame.
+      (() => {
+        if (parent === window) return;
+        const post = () => parent.postMessage({ zoteropluginsHeight: Math.ceil(document.body.getBoundingClientRect().height) }, "*");
+        new ResizeObserver(post).observe(document.body);
+      })();
+    </script>
+  </body>
+</html>

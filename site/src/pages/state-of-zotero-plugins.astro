@@ -1,22 +1,17 @@
 ---
-import EcoBars from "../components/EcoBars.astro";
-import EcoColumns from "../components/EcoColumns.astro";
+import StateChart from "../components/StateChart.astro";
 import Guide from "../layouts/Guide.astro";
 import { ecosystem } from "../lib/ecosystem.ts";
 import { breadcrumb, modifiedAt, PUBLISHER } from "../lib/guides.ts";
 import { REPO, SITE } from "../lib/links.ts";
+import { embedCode, num, pct, short, stateCharts } from "../lib/state-charts.ts";
 
 const e = ecosystem();
 const path = "/state-of-zotero-plugins";
 const h1 = "The state of Zotero plugins";
 
-const num = (n: number) => Math.round(n).toLocaleString("en-GB");
-const pct = (x: number) => `${Math.round(100 * x)}%`;
 /** 96,282,845 → "96.3 million"; 514,000 → "514,000". */
 const big = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(/\.0$/, "")} million` : num(n));
-/** For bar labels: 14,914,376 → "14.9M", 513,708 → "514K". */
-const short = (n: number) =>
-  n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${Math.round(n / 1e3)}K` : num(n);
 const bytes = (n: number) => (n >= 1e6 ? `${Math.round(n / 1e6)} MB` : n >= 1e4 ? `${Math.round(n / 1e3)} KB` : `${(n / 1e3).toFixed(1)} KB`);
 const p = (slug: string) => `/p/${slug}`;
 const words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
@@ -24,20 +19,16 @@ const word = (n: number) => words[n] ?? num(n);
 
 const { pace, popularity: pop, compat, ai, privacy, people, fun } = e;
 const hours = pace.hoursPerPlugin ? Math.max(1, Math.round(pace.hoursPerPlugin)) : null;
-const years = (() => {
-  const out = [];
-  for (let y = pace.firstYear; y <= pace.year; y++) {
-    const count = pace.years.find((x) => x.y === y)?.count ?? 0;
-    out.push({ x: String(y), value: count, emphasis: y >= pace.year - 1, label: y >= pace.year - 1 ? num(count) : undefined });
-  }
-  return out;
-})();
 const oldest = e.oldTimers[0];
 const graded = privacy.grades.reduce((s, g) => s + g.count, 0);
 const gradeVar: Record<string, string> = { "A+": "ap", A: "a", B: "b", C: "c", "–": "nd" };
 const quiet = privacy.noRequests / privacy.scanned;
 const aiNow = ai.byYear.at(-1);
 const aiFirst = ai.byYear.find((y) => y.ai > 0);
+// The "Use these charts" box: each chart's code, for the picker. The code holds "</p>", so "<"
+// goes in as \u003c to keep the data block whole (JSON.parse reads it back).
+const charts = stateCharts();
+const embedJson = JSON.stringify(Object.fromEntries(charts.map((c) => [c.id, embedCode(c)]))).replace(/</g, "\\u003c");
 
 const description = `${num(e.checked)} Zotero plugins, ${big(e.totalDownloads)} downloads and ${num(e.developers)} developers: what our census of every Zotero plugin on GitHub found, from the oldest still working to the AI wave. ${e.asOfLabel}.`;
 const graph = [
@@ -61,7 +52,7 @@ const graph = [
     <p>
       We went looking for every Zotero plugin on GitHub. Out of {num(e.screened)} repositories we found {num(e.checked)} plugins, read the code of each one, and kept the numbers. Here is what they say about who builds Zotero plugins, what they build, and where your data goes.
     </p>
-    <p class="asof">Numbers from our census of {e.asOf.split("-").reverse().join(".")}, updated every night.</p>
+    <p class="asof">Numbers from our census of {e.asOf.split("-").reverse().join(".")}, updated every night. Free to reuse: <a href="#use">put a chart on your site</a>.</p>
   </Fragment>
 
   <section class="tiles" aria-label="The ecosystem in four numbers">
@@ -84,7 +75,7 @@ const graph = [
         </p>
         <p class="prose small">Counted by when each plugin's GitHub repository was created; copies of other plugins aren't counted.</p>
       </div>
-      <EcoColumns items={years} unit="new plugins" caption={`New Zotero plugins each year, ${pace.firstYear}–${pace.year} (${pace.year} so far)`} thin />
+      <StateChart id="new-plugins" />
     </div>
   </section>
 
@@ -119,7 +110,7 @@ const graph = [
         </p>
         <p class="prose"><a class="more" href="/zotero-6-plugins">What replaced them →</a></p>
       </div>
-      <EcoBars items={e.legacy.top.map((x) => ({ name: x.name, href: p(x.slug), value: x.value, text: short(x.value) }))} caption="The most downloaded Zotero 6 plugins" />
+      <StateChart id="zotero-6-plugins" />
     </div>
   </section>
 
@@ -144,7 +135,7 @@ const graph = [
           )
         }
       </div>
-      <EcoBars items={pop.top10.map((x) => ({ name: x.name, href: p(x.slug), value: x.value, text: short(x.value) }))} caption="Most downloaded Zotero plugins, all time" />
+      <StateChart id="most-downloaded" />
     </div>
     {
       pop.breakouts.length > 0 && (
@@ -168,7 +159,7 @@ const graph = [
           <strong>The optimists.</strong> {num(compat.optimists)} plugins promise to work with every Zotero to come: {num(compat.anyVersion)} accept any version at all, and {word(compat.atBiggest)} say they'll be fine up to Zotero {num(compat.biggestFinite)}.
         </div>
       </div>
-      <EcoColumns items={compat.versions.map((v) => ({ x: String(v.v), value: v.count, label: num(v.count), emphasis: v.v === compat.currentMajor }))} xPrefix="Zotero " unit="plugins" caption={`How many of the ${num(compat.installable)} plugins with a download say they work with each Zotero version`} />
+      <StateChart id="zotero-versions" />
     </div>
   </section>
 
@@ -182,14 +173,14 @@ const graph = [
         </p>
         {ai.team && <p class="prose small">The biggest team behind any Zotero plugin works on an AI plugin: <a href={p(ai.team.slug)}>{ai.team.name}</a>, with {num(ai.team.count)} contributors.</p>}
       </div>
-      <EcoColumns items={ai.byYear.map((y) => ({ x: String(y.y), value: Math.round(100 * y.share), label: y.share > 0 ? pct(y.share) : undefined, emphasis: true }))} unit="% of new plugins" format={(v) => String(v)} caption="Share of each year's new plugins that are about AI" />
+      <StateChart id="ai-share" />
     </div>
     <div class="split">
       <div class="text">
         <h3>Which AI they call</h3>
         <p class="prose small">AI services named in the plugins' code. Many plugins offer several, so you can pick one.</p>
       </div>
-      <EcoBars items={ai.providers.map((x) => ({ name: x.name, value: x.count }))} caption="Plugins whose code can call each AI service" />
+      <StateChart id="ai-services" />
     </div>
   </section>
 
@@ -203,7 +194,7 @@ const graph = [
         </p>
         <p class="prose small">A plugin can talk to several kinds of service. Each plugin's page names them.</p>
       </div>
-      <EcoBars items={privacy.kinds.map((k) => ({ name: k.name, value: k.count }))} caption="Plugins whose code contacts each kind of service" />
+      <StateChart id="services-contacted" />
     </div>
     <div class="split">
       <div class="text">
@@ -238,7 +229,7 @@ const graph = [
           <strong>Found by nobody else.</strong> {pct(people.newFindShare)} of these plugins aren't in any other plugin list we know of. Our census found them.
         </div>
       </div>
-      <EcoBars items={people.languages.map((l) => ({ name: l.name, value: l.count, text: pct(l.share) }))} max={e.listed} caption="Share of listed plugins with an interface in each language" />
+      <StateChart id="interface-languages" />
     </div>
   </section>
 
@@ -255,6 +246,26 @@ const graph = [
     </ul>
   </section>
 
+  <section id="use" class="method">
+    <h2>Use these charts</h2>
+    <div class="split">
+      <p class="prose small">
+        Every chart on this page is free to reuse under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Pick one and paste its code into a blog post, a course page or a library guide: it redraws itself every night, so the numbers stay current. The code ends with a line naming this page as the source; please keep it. Its small script fits the frame to the chart and sends nothing anywhere; if your site doesn't allow scripts, leave that line out. Quoting a number instead? Link this page.
+      </p>
+      <div class="embed">
+        <label class="pick">
+          Chart
+          <select id="embed-pick">
+            {charts.map((c) => <option value={c.id}>{c.title}</option>)}
+          </select>
+        </label>
+        <pre><code id="embed-code">{embedCode(charts[0])}</code></pre>
+        <button type="button" class="btn btn-dark" data-copy="embed-code">Copy the code</button>
+      </div>
+    </div>
+    <script type="application/json" id="embed-data" set:html={embedJson} />
+  </section>
+
   <section id="method" class="method">
     <h2>How we counted</h2>
     <ul class="prose small">
@@ -265,6 +276,30 @@ const graph = [
     </ul>
   </section>
 </Guide>
+
+<script>
+  // "Use these charts": show the picked chart's code, and copy it.
+  const codes = JSON.parse(document.getElementById("embed-data")?.textContent ?? "{}") as Record<string, string>;
+  const pick = document.getElementById("embed-pick") as HTMLSelectElement | null;
+  const code = document.getElementById("embed-code");
+  pick?.addEventListener("change", () => {
+    if (code && codes[pick.value]) code.textContent = codes[pick.value];
+  });
+  for (const b of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
+    const label = b.textContent;
+    b.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(document.getElementById(b.dataset.copy ?? "")?.textContent ?? "");
+        b.textContent = "Copied";
+      } catch {
+        b.textContent = "Select and copy it by hand";
+      }
+      setTimeout(() => {
+        b.textContent = label;
+      }, 2000);
+    });
+  }
+</script>
 
 <style>
   .asof {
@@ -451,6 +486,48 @@ const graph = [
   }
   .facts code {
     font: 500 14px var(--font-mono);
+  }
+  #use {
+    scroll-margin-top: 24px;
+  }
+  .embed {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-start;
+    min-width: 0;
+  }
+  .pick {
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+  }
+  .pick select {
+    font: inherit;
+    font-weight: 400;
+    padding: 6px 8px;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+    flex: 0 1 26rem;
+    min-width: 0;
+  }
+  .embed pre {
+    margin: 0;
+    align-self: stretch;
+  }
+  .embed code {
+    display: block;
+    font: 500 12.5px/1.5 var(--font-mono);
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
   .method ul {
     margin: 0;
