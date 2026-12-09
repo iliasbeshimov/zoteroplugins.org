@@ -1,0 +1,540 @@
+---
+import EcoBars from "../components/EcoBars.astro";
+import EcoColumns from "../components/EcoColumns.astro";
+import Guide from "../layouts/Guide.astro";
+import { breadcrumb, modifiedAt, PUBLISHER } from "../lib/guides.ts";
+import { DATA_DOI, DATA_TITLE, SITE } from "../lib/links.ts";
+import { num, pct, short } from "../lib/state-charts.ts";
+import { yearInReview } from "../lib/year.ts";
+
+/**
+ * Zotero plugins in 2026: the year in numbers, for people to quote and share. Built every night
+ * from the census like /state-of-zotero-plugins (lib/year.ts); the year's counts settle once it's
+ * over, the findings stay dated.
+ */
+const YEAR = 2026;
+const y = yearInReview(YEAR);
+const path = `/zotero-plugins-${YEAR}`;
+const h1 = `Zotero plugins in ${YEAR}: the year in numbers`;
+
+const big = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(/\.0$/, "")} million` : num(n));
+const p = (slug: string) => `/p/${slug}`;
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const dayLabel = (iso: string) => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  return `${d.getUTCDate()} ${MONTH_NAMES[d.getUTCMonth()]}`;
+};
+const asOfLabel = y.asOf.split("-").reverse().join(".");
+const soFar = y.yearOver ? "" : " so far";
+const ratio = y.lastYear ? Math.round(y.count / y.lastYear) : 0;
+const words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const word = (n: number) => words[n] ?? num(n);
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+const boomTitle = ratio >= 2 ? `${cap(word(ratio))} times as many new plugins as ${YEAR - 1}` : `${num(y.count)} new plugins`;
+const newcomerShare = y.newcomers / y.developers;
+const peakMonth = y.peak ? MONTH_NAMES[["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].indexOf(y.peak.month)] : null;
+const hit = y.hits[0];
+const agent = y.nameWords.find((w) => w.word === "Agent");
+const aiTitle =
+  agent && agent.before > 0 && agent.now > agent.before * 3
+    ? `In ${YEAR - 1}, ${word(agent.before)} new plugin${agent.before === 1 ? "" : "s"} had “Agent” in ${agent.before === 1 ? "its" : "their"} name. In ${YEAR}, ${num(agent.now)} did`
+    : y.ai
+      ? `${pct(y.ai.share)} of new plugins are about AI`
+      : "The AI year";
+const f = y.findings;
+const weekendDrop = y.weekday.weekdayPerDay ? 1 - y.weekday.weekendPerDay / y.weekday.weekdayPerDay : 0;
+
+// The family name a prolific developer gives their plugins ("…Flow"), when most of them share it.
+const family = (names: string[]) => {
+  const last = new Map<string, number>();
+  for (const n of names) {
+    const m = /([A-Z][a-z]+)$/.exec(n.replace(/^Zotero\s+/, ""));
+    if (m) last.set(m[1], (last.get(m[1]) ?? 0) + 1);
+  }
+  const top = [...last.entries()].sort((a, b) => b[1] - a[1])[0];
+  return top && top[1] >= 5 && top[1] >= names.length / 2 ? { suffix: top[0], count: top[1] } : null;
+};
+const flow = y.prolific.map((c) => ({ c, fam: family(c.names) })).find((x) => x.fam);
+
+const months = y.months.map((m) => ({
+  x: m.partial ? `${m.x}*` : m.x,
+  value: m.value,
+  label: m.x === "Jan" || (y.peak && m.x === y.peak.month) ? num(m.value) : undefined,
+  emphasis: !!(y.peak && m.x === y.peak.month),
+}));
+const hitBars = y.hits.map((h) => ({ name: h.name, value: h.value, text: short(h.value), href: p(h.slug), note: `since ${MONTH_NAMES[h.month]}` }));
+
+const description = `${num(y.count)} new Zotero plugins in ${YEAR}, ${ratio >= 2 ? `${ratio} times as many as ${YEAR - 1}` : `against ${num(y.lastYear)} in ${YEAR - 1}`}. Who built them, which took off, and what our code checks found that should give you pause.`;
+const graph = [
+  {
+    "@type": "Article",
+    "@id": `${SITE}${path}`,
+    url: `${SITE}${path}`,
+    headline: h1,
+    description,
+    dateModified: modifiedAt(path),
+    isPartOf: { "@type": "WebSite", name: "Zotero Plugins Atlas", url: `${SITE}/` },
+    author: PUBLISHER,
+    publisher: PUBLISHER,
+    isBasedOn: {
+      "@type": "Dataset",
+      name: DATA_TITLE,
+      url: DATA_DOI,
+      identifier: DATA_DOI,
+      license: "https://creativecommons.org/licenses/by/4.0/",
+    },
+  },
+  breadcrumb(`Zotero plugins in ${YEAR}`, path),
+];
+---
+
+<Guide title={`${h1} · Zotero Plugins Atlas`} description={description} h1={h1} crumb={`Zotero plugins in ${YEAR}`} graph={graph} ogImage={{ path: `/og/zotero-plugins-${YEAR}.png`, alt: `Zotero plugins in ${YEAR}: ten times as many new plugins as ${YEAR - 1}, and what our code checks found` }}>
+  <Fragment slot="lead">
+    <p>
+      {num(y.count)} new Zotero plugins were started in {YEAR}{soFar}, {ratio >= 2 ? `${word(ratio)} times as many as in ${YEAR - 1}` : `against ${num(y.lastYear)} in ${YEAR - 1}`}. Here is the year in numbers: who built them, which ones took off, and what our code checks found that should give you pause.
+    </p>
+    <p class="asof">Numbers from our census of {asOfLabel}{y.yearOver ? "" : ", updated every night until the year is out"}. Quote anything here under CC BY 4.0, with a link to this page.</p>
+  </Fragment>
+
+  <section class="tiles" aria-label={`${YEAR} in four numbers`}>
+    <div class="tile"><span class="v">{num(y.count)}</span><span class="l">new plugins in {YEAR}{ratio >= 2 && `, ${ratio}× as many as ${YEAR - 1}`}</span></div>
+    <div class="tile"><span class="v">{num(y.newcomers)}</span><span class="l">people made their first Zotero plugin</span></div>
+    {hit && <div class="tile"><span class="v">{short(hit.value)}</span><span class="l">downloads for the year's biggest hit</span></div>}
+    <div class="tile hot"><span class="v">{num(f.linkInstalls.count)}</span><span class="l">plugins a web link can make install add-ons without asking</span></div>
+  </section>
+
+  <section id="boom" class="chapter">
+    <span class="kicker">01 · The boom</span>
+    <h2>{boomTitle}</h2>
+    <div class="split">
+      <div class="text">
+        <p class="prose">
+          {num(y.count)} new plugins were started in {YEAR}{soFar}, against {num(y.lastYear)} in all of {YEAR - 1}. The pace kept climbing: {num(y.months[0]?.value ?? 0)} in January{y.peak && peakMonth && `, ${num(y.peak.count)} in ${peakMonth}, about ${Math.round(y.peak.perDay)} a day`}.
+        </p>
+        {y.busiestDays.dates.length > 0 && (
+          <p class="prose">The busiest single day was {y.busiestDays.dates.map(dayLabel).join(" and ")}, with {num(y.busiestDays.count)} new plugins.</p>
+        )}
+        <p class="prose small">Counted by when each plugin's GitHub repository was created; copies of other plugins aren't counted.</p>
+      </div>
+      <EcoColumns items={months} unit="new plugins" caption={`New Zotero plugins each month of ${YEAR}${y.yearOver ? "" : ` (* ${MONTH_NAMES[y.months.length - 1]} so far)`}`} />
+    </div>
+  </section>
+
+  <section id="newcomers" class="chapter">
+    <span class="kicker">02 · The newcomers</span>
+    <h2>{`${num(y.newcomers)} people made their first Zotero plugin`}</h2>
+    <p class="prose">
+      That's {pct(newcomerShare)} of the {num(y.developers)} developers behind every Zotero plugin there is. Most made one plugin and moved on. A few couldn't stop:
+    </p>
+    <ol class="cards">
+      {y.prolific.map((c) => (
+        <li>
+          <span class="big">{num(c.count)}</span>
+          <a href={`https://github.com/${c.login}`}>{c.login}</a>
+          <span class="meta">plugins started in {YEAR}{c.topGrade > 0 && ` · ${c.topGrade === c.count ? `all ${word(c.count)}` : num(c.topGrade)} graded A or better`}</span>
+          <span class="meta">best known: <a class="inline" href={p(c.best.slug)}>{c.best.name}</a></span>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  {
+    hit && (
+      <section id="hits" class="chapter">
+        <span class="kicker">03 · The hits</span>
+        <h2>{`The year's biggest hit: ${hit.name}`}</h2>
+        <div class="split">
+          <div class="text">
+            <p class="prose">
+              <a href={p(hit.slug)}>{hit.name}</a>, started in {MONTH_NAMES[hit.month]}, has been downloaded {big(hit.value)} times, more than any other plugin born this year.
+              {y.aiHitLabel && <> It's an AI agent, and its card says: “{y.aiHitLabel}.”</>}
+            </p>
+            <p class="prose small">Downloads count every update too, so they measure reach, not people.</p>
+          </div>
+          <EcoBars items={hitBars} caption={`The most downloaded plugins started in ${YEAR}`} />
+        </div>
+      </section>
+    )
+  }
+
+  <section id="ai" class="chapter">
+    <span class="kicker">04 · The AI year</span>
+    <h2>{aiTitle}</h2>
+    <div class="split">
+      <div class="text">
+        {y.ai && <p class="prose">{pct(y.ai.share)} of the year's new plugins are about AI: {num(y.ai.ai)} of {num(y.ai.count)}. You can tell from the names alone.</p>}
+        <p class="prose small">New plugins with each word in their name.</p>
+      </div>
+      <table class="words">
+        <thead><tr><th scope="col">In the name</th><th scope="col">{YEAR - 1}</th><th scope="col">{YEAR}</th></tr></thead>
+        <tbody>
+          {y.nameWords.map((w) => (
+            <tr><th scope="row">“{w.word}”</th><td>{num(w.before)}</td><td><strong>{num(w.now)}</strong></td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="pause" class="chapter">
+    <span class="kicker">05 · The worrying part</span>
+    <h2>What should give you pause</h2>
+    <p class="prose">
+      We read the code of every plugin we list, {num(y.listed)} of them. Most do what they say and nothing more. These are the findings that should make you look twice, in the words of the plugins' own cards. Counts as of {asOfLabel}; each plugin's page shows the evidence.
+    </p>
+    <ul class="findings">
+      <li class="lead-finding">
+        <span class="n">{num(f.linkInstalls.count)}</span>
+        <span class="what">plugins: “A zotero:// link (a web page can open one) can make it install add-ons without asking you.”</span>
+        <span class="why">{num(f.linkInstalls.current)} of them work with Zotero {y.currentMajor}, and between them they've been downloaded {big(f.linkInstalls.downloads)} times. The code comes from older versions of zotero-plugin-toolkit, a library many plugins are built with. Version 6.0.0, out on 3 October 2026, removed it; a plugin is clear once its developer rebuilds it with that version.</span>
+      </li>
+      {f.aiCommands.count > 0 && (
+        <li>
+          <span class="n">{num(f.aiCommands.count)}</span>
+          <span class="what">plugins whose AI agent can run commands on your computer.</span>
+          <span class="why">{hit && f.aiCommands.plugins.some((x) => x.slug === hit.slug) ? "One of them is the year's biggest hit. " : ""}By default, none of them asks before every command.</span>
+        </li>
+      )}
+      <li>
+        <span class="n">{num(f.downloadExec.count)}</span>
+        <span class="what">plugins download a program and run it.</span>
+        <span class="why">Python, PDF tools, translation engines: usually when you press a button or first use a feature. {num(f.downloadExec.current)} work with Zotero {y.currentMajor}.</span>
+      </li>
+      <li>
+        <span class="n">{num(f.unpinned.count)}</span>
+        <span class="what">“Installs and runs npm or PyPI packages without a fixed version.”</span>
+        <span class="why">What runs on your computer is whatever version is newest that day.</span>
+      </li>
+      <li>
+        <span class="n">{num(f.httpText.count)}</span>
+        <span class="what">plugins send your text or API keys unencrypted (http://) to at least one service.</span>
+        <span class="why">Anyone on the same network can read them. Between them: {big(f.httpText.downloads)} downloads.</span>
+      </li>
+      <li>
+        <span class="n">{num(f.selfInstalls.count)}</span>
+        <span class="what">“Updates itself outside Zotero's updater.”</span>
+        <span class="why">Between them: {big(f.selfInstalls.downloads)} downloads.</span>
+      </li>
+      <li>
+        <span class="n">{num(f.obfuscated.count)}</span>
+        <span class="what">plugins deliberately scramble their own code.</span>
+        <span class="why">That makes it hard for anyone, us included, to see what they do. Between them: {big(f.obfuscated.downloads)} downloads.</span>
+      </li>
+      <li>
+        <span class="n">{num(f.unclaimedUpdates.count)}</span>
+        <span class="what">plugins point Zotero's automatic updates at an address their developer doesn't control.</span>
+        <span class="why">A placeholder left over from a template. {num(f.unclaimedUpdates.current)} of them work with Zotero {y.currentMajor}.</span>
+      </li>
+      {f.browserCookies.count > 0 && (
+        <li>
+          <span class="n">{num(f.browserCookies.count)}</span>
+          <span class="what">“Reads your web browser's saved cookies or passwords.”</span>
+          <span class="why">The sign-in cookies that cover every site you're signed into. Few people have {f.browserCookies.count === 1 ? "it" : "them"}: {num(f.browserCookies.downloads)} downloads in all.</span>
+        </li>
+      )}
+      <li>
+        <span class="n">{num(y.unexpected)}</span>
+        <span class="what">did something their card didn't describe when we installed them in a real Zotero.</span>
+        <span class="why">Out of the {num(y.tested)} we tested that way.</span>
+      </li>
+    </ul>
+    <div class="todo">
+      <strong>What you can do</strong>
+      <ul>
+        <li>Check a plugin's grade before you install it. <a href="/how-we-grade">A and A+</a> plugins came through every check.</li>
+        <li>Keep your plugins updated. A fix like the toolkit's only reaches you through an update.</li>
+        <li>If you use an AI agent plugin, turn on the setting that makes it ask before each command.</li>
+        <li>Look up the plugins you already have: their pages say what each one can do.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="good-news" class="chapter">
+    <span class="kicker">06 · The good news</span>
+    <h2>{`${num(y.gradeUps.plugins)} plugins earned a better grade`}</h2>
+    <p class="prose">
+      Since we started logging grades on {y.gradeUps.since ? dayLabel(y.gradeUps.since.slice(0, 10)) : "1 October"}, {num(y.gradeUps.plugins)} plugins moved up, {num(y.gradeUps.byRelease)} of them with a new release that cleared every check.
+      {y.next && ` ${num(y.next.count)} plugins already say they work with Zotero ${y.next.v}, which isn't out yet.`} And of the {num(y.tested)} plugins we installed in a real Zotero, {num(y.asDescribed)} ({pct(y.asDescribed / y.tested)}) did just what they said.
+    </p>
+  </section>
+
+  <section id="odds" class="chapter">
+    <span class="kicker">07 · Odds and ends</span>
+    <h2>The curious bits</h2>
+    <ul class="facts">
+      {y.busiestDays.dates[0] && <li><span class="big">{num(y.busiestDays.count)}</span><span>new plugins on {y.busiestDays.dates.map(dayLabel).join(" and ")}, the busiest day of the year.</span></li>}
+      {weekendDrop > 0.05 && <li><span class="big">{y.weekday.top}</span><span>is when most plugins get started. Weekends see {pct(weekendDrop)} fewer.</span></li>}
+      {flow?.fam && <li><span class="big">{num(flow.fam.count)}</span><span>of <a href={`https://github.com/${flow.c.login}`}>{flow.c.login}</a>'s {num(flow.c.count)} new plugins end in “{flow.fam.suffix}”.</span></li>}
+      {y.bridge > 2 && <li><span class="big">{num(y.bridge)}</span><span>new plugins call themselves a “bridge”.</span></li>}
+      {y.longest && <li><span class="big">{num(y.longest.length)}</span><span>characters in the longest plugin name: <a href={p(y.longest.slug)}>{y.longest.name}</a>.</span></li>}
+    </ul>
+  </section>
+
+  <section id="method" class="method">
+    <h2>How we counted</h2>
+    <ul class="prose small">
+      <li>Every number comes from our nightly census of Zotero plugins on GitHub, the same one behind <a href="/state-of-zotero-plugins">the state of Zotero plugins</a>, which has more charts.</li>
+      <li>A plugin counts for {YEAR} when its GitHub repository was created in {YEAR}. Copies of other plugins aren't counted. Downloads are downloads of GitHub release files, so every update counts again.</li>
+      <li>The findings cover the {num(y.listed)} plugins we list, from the same code checks as their cards, and change as plugins release new versions. <a href="/how-we-grade">How we grade</a> explains each check.</li>
+      <li>Free to quote and reuse under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, with a link to this page. To cite the data: Beshimov, I. (2026). <em>{DATA_TITLE}</em> [Data set]. Zenodo. <a href={DATA_DOI}>{DATA_DOI}</a></li>
+    </ul>
+  </section>
+</Guide>
+
+<style>
+  .asof {
+    font: 500 14px var(--font-mono) !important;
+    color: var(--ink-3) !important;
+  }
+  .tiles {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px !important;
+  }
+  .tile {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 20px 22px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+  }
+  .tile .v {
+    font-size: 52px;
+    font-weight: 780;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+  .tile .l {
+    color: var(--ink-2);
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  .tile.hot {
+    background: var(--ser-solid);
+    border-color: var(--ser-solid);
+  }
+  .tile.hot .v,
+  .tile.hot .l {
+    color: var(--ser-on);
+  }
+  .chapter {
+    gap: 20px !important;
+    scroll-margin-top: 24px;
+  }
+  .kicker {
+    font: 600 13px var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent-fg);
+    margin-bottom: -10px;
+  }
+  #pause .kicker {
+    color: var(--ser-fg);
+  }
+  .chapter h2 {
+    font-size: 40px !important;
+    line-height: 1.08;
+    text-wrap: balance;
+  }
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 40px;
+    align-items: start;
+  }
+  .text {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .cards {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .cards li,
+  .facts li {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 18px 20px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .cards > li > a {
+    font-weight: 650;
+    font-size: 16.5px;
+    color: var(--ink);
+  }
+  .meta {
+    color: var(--ink-3);
+    font-size: 14px;
+  }
+  .big {
+    font-size: 40px;
+    font-weight: 780;
+    letter-spacing: -0.035em;
+    line-height: 1;
+    color: var(--accent-fg);
+  }
+  .words {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 16px;
+  }
+  .words th,
+  .words td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .words th[scope="row"],
+  .words thead th:first-child {
+    text-align: left;
+    font-weight: 600;
+  }
+  .words thead th {
+    font: 600 13px var(--font-mono);
+    color: var(--ink-3);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .words td strong {
+    color: var(--accent-fg);
+    font-size: 18px;
+  }
+  .findings {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .findings li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 16px;
+    padding: 18px 20px;
+    border: 1px solid var(--ser-line);
+    border-radius: 14px;
+    background: var(--ser-bg);
+    line-height: 1.45;
+  }
+  .findings .lead-finding {
+    grid-column: 1 / -1;
+  }
+  .findings .n {
+    grid-row: span 2;
+    font-size: 40px;
+    font-weight: 780;
+    letter-spacing: -0.035em;
+    line-height: 1;
+    color: var(--ser-fg);
+    min-width: 2.2ch;
+  }
+  .findings .what {
+    font-weight: 650;
+    font-size: 16px;
+    color: var(--ink);
+  }
+  .findings .why {
+    font-size: 14.5px;
+    color: var(--ink-2);
+  }
+  .todo {
+    padding: 18px 20px;
+    border-radius: 14px;
+    background: var(--few-bg);
+    border: 1px solid var(--few-line);
+    font-size: 15.5px;
+    line-height: 1.5;
+  }
+  .todo strong {
+    color: var(--few-fg);
+  }
+  .todo ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .facts {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .method ul {
+    margin: 0;
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  @media (max-width: 1000px) {
+    .tiles,
+    .cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .facts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 860px) {
+    .split,
+    .findings {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+    }
+    .findings {
+      gap: 12px;
+    }
+    .chapter h2 {
+      font-size: 30px !important;
+    }
+    .tile .v {
+      font-size: 40px;
+    }
+  }
+  @media (max-width: 520px) {
+    .tiles,
+    .cards {
+      gap: 10px !important;
+    }
+    .tile,
+    .cards li {
+      padding: 14px 14px;
+    }
+    .tile .v {
+      font-size: 32px;
+    }
+    .big,
+    .findings .n {
+      font-size: 32px;
+    }
+    .tile .l,
+    .cards li {
+      font-size: 14px;
+    }
+    .facts {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .findings li {
+      padding: 14px;
+    }
+  }
+</style>

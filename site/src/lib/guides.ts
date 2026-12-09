@@ -21,6 +21,7 @@ export const GUIDES = [
   { path: "/how", name: "Asked on the Zotero forum" },
   { path: "/zotero-6-plugins", name: "Zotero 6 plugin replacements" },
   { path: "/state-of-zotero-plugins", name: "The state of Zotero plugins" },
+  { path: "/zotero-plugins-2026", name: "Zotero plugins in 2026" },
   { path: "/where-plugins-send-data", name: "Where plugins send your data" },
 ] as const;
 

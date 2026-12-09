@@ -74,7 +74,7 @@ const MONTHS = [
 ];
 
 /** Plugins for shadow libraries have pages like any other, but the highlights don't feature them. */
-const NOT_FEATURED = /sci-?hub|libgen|shadow ?librar/i;
+export const NOT_FEATURED = /sci-?hub|libgen|shadow ?librar/i;
 
 /** What each kind of service in the data-sharing check is called on the page. */
 const KIND_LABEL: Record<string, string> = {
@@ -87,7 +87,7 @@ const KIND_LABEL: Record<string, string> = {
   unknown: "Servers we couldn't identify",
 };
 
-interface Row {
+export interface Row {
   p: Plugin;
   prof: PluginProfile;
   c: Record<string, string> | null;
@@ -184,9 +184,12 @@ function lastMonth(repos: Set<string>) {
 
 let cache: ReturnType<typeof compute> | null = null;
 export const ecosystem = () => (cache ??= compute());
+let rowsCache: Row[] | null = null;
+/** Every plugin with a page, as the numbers above count them (for /zotero-plugins-2026 too). */
+export const ecosystemRows = () => (rowsCache ??= load());
 
 function compute() {
-  const rows = load();
+  const rows = ecosystemRows();
   const summary = parseCsv(readFileSync(`${ROOT}census/history/summary.csv`, "utf8"));
   const asOf = summary.at(-1)?.date ?? new Date().toISOString().slice(0, 10);
   const now = new Date(`${asOf}T00:00:00Z`);

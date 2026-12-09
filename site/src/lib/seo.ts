@@ -32,6 +32,7 @@ const GUIDE_PATHS = [
   ...howPages().map((p) => p.path),
   "/zotero-6-plugins",
   "/state-of-zotero-plugins",
+  "/zotero-plugins-2026",
   "/where-plugins-send-data",
 ];
 /** Pages that aren't plugin cards, in the order they appear in the sitemap. */

@@ -16,9 +16,11 @@ interface Props {
   jsonld?: Record<string, unknown> | Record<string, unknown>[];
   /** Open Graph type: "website" for most pages, "article" for guides. */
   ogType?: "website" | "article";
+  /** A share image of the page's own (1200×630, in public/), instead of the site's. */
+  ogImage?: { path: string; alt: string };
 }
 
-const { title, description, jsonld, ogType = "website" } = Astro.props;
+const { title, description, jsonld, ogType = "website", ogImage } = Astro.props;
 // Pages are built as files (p/x.html) but served without the extension (/p/x), so the canonical
 // address drops ".html" and "index".
 const path = Astro.url.pathname.replace(/\.html$/, "").replace(/(^|\/)index$/, "$1") || "/";
@@ -79,10 +81,10 @@ const atlasBand = !notFound && path !== "/" && !/^\/p\/zotero-atlas(\/|$)/.test(
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     {!notFound && <meta property="og:url" content={canonical} />}
-    <meta property="og:image" content={new URL("/og.png", Astro.site)} />
+    <meta property="og:image" content={new URL(ogImage?.path ?? "/og.png", Astro.site)} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Zotero Plugins Atlas: every Zotero plugin, checked before you install" />
+    <meta property="og:image:alt" content={ogImage?.alt ?? "Zotero Plugins Atlas: every Zotero plugin, checked before you install"} />
     <meta property="og:locale" content="en" />
     <meta name="twitter:card" content="summary_large_image" />
     {jsonld && <JsonLd data={jsonld} />}

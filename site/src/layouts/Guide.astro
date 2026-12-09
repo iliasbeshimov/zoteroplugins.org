@@ -20,11 +20,13 @@ interface Props {
   graph: Record<string, unknown>[];
   /** The header link to mark as the current section. */
   active?: "packs";
+  /** A share image of the page's own (see Base). */
+  ogImage?: { path: string; alt: string };
 }
-const { title, description, h1, crumb, parent, graph, active } = Astro.props;
+const { title, description, h1, crumb, parent, graph, active, ogImage } = Astro.props;
 ---
 
-<Base title={title} description={description}>
+<Base title={title} description={description} ogImage={ogImage}>
   <SiteHeader search active={active} />
   <main class="guide">
     <nav aria-label="Breadcrumb" class="crumb">
