@@ -384,6 +384,61 @@ describe("history", () => {
       ["2026-09-25", "6", "1"],
     ]);
   });
+
+  it("keeps a plugin's earlier row from the same day when its release changed in between", async () => {
+    const { mkdtemp, readFile } = await import("node:fs/promises");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const { appendHistory } = await import("../src/census/run.ts");
+    const dir = await mkdtemp(join(tmpdir(), "atlas-history-tag-"));
+    const row = (repo: string, tag: string, latest: number, stars: number) =>
+      ({
+        repo,
+        verdict: "zotero-plugin",
+        stars,
+        supports: [10],
+        maintenance: "active",
+        totalXpiDownloads: 100,
+        latestXpiDownloads: latest,
+        latestTag: tag,
+        latestAssets: [],
+      }) as unknown as import("../src/census/run.ts").CensusRow;
+    // Morning run: a/b's v1 has 17 downloads. A release and a re-run the same day find v2 at 0.
+    await appendHistory(
+      [row("a/b", "v1", 17, 1), row("c/d", "v3", 5, 1)],
+      "2026-12-09",
+      { candidates: 2 },
+      dir,
+    );
+    await appendHistory(
+      [row("a/b", "v2", 0, 2), row("c/d", "v3", 6, 2)],
+      "2026-12-09",
+      { candidates: 2 },
+      dir,
+    );
+    await appendHistory(
+      [row("a/b", "v2", 0, 3), row("c/d", "v3", 7, 3)],
+      "2026-12-09",
+      { candidates: 2 },
+      dir,
+    );
+    await appendHistory(
+      [row("a/b", "v2", 9, 4), row("c/d", "v3", 8, 4)],
+      "2026-12-10",
+      { candidates: 2 },
+      dir,
+    );
+    const month = parseCsv(await readFile(join(dir, "2026-12.csv"), "utf8"));
+    const at = (name: string) => month[0]?.indexOf(name) ?? -1;
+    expect(
+      month.slice(1).map((r) => [r[0], r[1], r[at("latest_tag")], r[at("latest_downloads")]]),
+    ).toEqual([
+      ["2026-12-09", "a/b", "v1", "17"],
+      ["2026-12-09", "c/d", "v3", "7"],
+      ["2026-12-10", "a/b", "v2", "9"],
+      ["2026-12-10", "c/d", "v3", "8"],
+    ]);
+  });
 });
 
 describe("known plugins stay candidates", () => {

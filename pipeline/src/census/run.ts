@@ -8,7 +8,7 @@ import { submittedRepos } from "../submit/records.ts";
 import { detectZoteroVersions } from "../zotero-version.ts";
 import { newestRelease, supportedMajors, supportsVersion, type ZoteroVersions } from "./compat.ts";
 import { countContributors } from "./contributors.ts";
-import { toCsv } from "./csv.ts";
+import { parseCsv, toCsv } from "./csv.ts";
 import { fetchFull, fetchLight, isXpi, type ReleaseInfo, type RepoFull } from "./metadata.ts";
 import { buildReport } from "./report.ts";
 import {
@@ -496,7 +496,11 @@ const SUMMARY_COLUMNS = [
 
 /**
  * Trend data: one row per plugin per day in data/census/history/YYYY-MM.csv, and one summary row
- * per day in history/summary.csv. Re-running on the same day replaces that day's rows.
+ * per day in history/summary.csv. Re-running on the same day replaces that day's rows, except a
+ * plugin whose latest release changed in between: its earlier row stays, so the old release's last
+ * download count isn't lost (the in-use estimate, schema/src/usage.ts, takes each release's highest
+ * count, and a release published the day before has no other row). The new release gets its first
+ * row at the next day's run.
  */
 export async function appendHistory(
   rows: CensusRow[],
@@ -510,38 +514,60 @@ export async function appendHistory(
     file: string,
     columns: string[],
     records: Record<string, unknown>[],
+    keepEarlier: (line: string) => boolean = () => false,
   ) => {
     const existing = await readFile(file, "utf8").catch(() => "");
     const kept = existing
       .split("\n")
       .slice(1)
-      .filter((line) => line && !line.startsWith(`${date},`));
+      .filter((line) => line && (!line.startsWith(`${date},`) || keepEarlier(line)));
     const fresh = toCsv(records, columns).split("\n").slice(1).filter(Boolean);
     const all = [...kept, ...fresh].sort();
     await writeFile(file, `${columns.join(",")}\n${all.join("\n")}\n`);
   };
+  const monthFile = join(dir, `${date.slice(0, 7)}.csv`);
+  const monthRecords = plugins.map((r) => ({
+    date,
+    repo: r.repo,
+    verdict: r.verdict,
+    stars: r.stars,
+    forks: r.forks,
+    downloads: r.totalXpiDownloads,
+    latest_downloads: r.latestXpiDownloads,
+    contributors: r.contributors,
+    commits: r.commits,
+    release_count: r.releaseCount,
+    latest_tag: r.latestTag,
+    latest_release_at: r.latestReleaseAt,
+    latest_asset_updated_at: r.latestAssets[0]?.updatedAt,
+    latest_asset_size: r.latestAssets[0]?.size,
+    last_activity_at: r.lastActivityAt,
+    maintenance: r.maintenance,
+    supports: r.supports,
+  }));
+  // Repos whose row from earlier today names another release than this run found.
+  const tagNow = new Map(plugins.map((r) => [r.repo, r.latestTag ?? ""]));
+  const [head = "", ...lines] = (await readFile(monthFile, "utf8").catch(() => "")).split("\n");
+  const names = parseCsv(head)[0] ?? [];
+  const repoAt = names.indexOf("repo");
+  const tagAt = names.indexOf("latest_tag");
+  const repoOf = (line: string) => parseCsv(line)[0]?.[repoAt] ?? "";
+  const keepToday = new Set<string>();
+  if (repoAt >= 0 && tagAt >= 0) {
+    for (const line of lines) {
+      if (!line.startsWith(`${date},`)) continue;
+      const fields = parseCsv(line)[0] ?? [];
+      const repo = fields[repoAt] ?? "";
+      const was = fields[tagAt] ?? "";
+      const now = tagNow.get(repo);
+      if (was && now && now !== was) keepToday.add(repo);
+    }
+  }
   await replaceDay(
-    join(dir, `${date.slice(0, 7)}.csv`),
+    monthFile,
     HISTORY_COLUMNS,
-    plugins.map((r) => ({
-      date,
-      repo: r.repo,
-      verdict: r.verdict,
-      stars: r.stars,
-      forks: r.forks,
-      downloads: r.totalXpiDownloads,
-      latest_downloads: r.latestXpiDownloads,
-      contributors: r.contributors,
-      commits: r.commits,
-      release_count: r.releaseCount,
-      latest_tag: r.latestTag,
-      latest_release_at: r.latestReleaseAt,
-      latest_asset_updated_at: r.latestAssets[0]?.updatedAt,
-      latest_asset_size: r.latestAssets[0]?.size,
-      last_activity_at: r.lastActivityAt,
-      maintenance: r.maintenance,
-      supports: r.supports,
-    })),
+    monthRecords.filter((r) => !keepToday.has(r.repo)),
+    (line) => keepToday.has(repoOf(line)),
   );
   await replaceDay(join(dir, "summary.csv"), SUMMARY_COLUMNS, [
     {
