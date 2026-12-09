@@ -2882,9 +2882,12 @@ function addToWindow(win) {
     sync.parentNode.insertBefore(button, sync);
     parts.button = button;
   }
-  // The bar for a blocked plugin or a known security problem, above the library.
+  // The bar for a blocked plugin, a known security problem, a restore, a plugin's big change:
+  // with Zotero's own bars (Zotero 11 keeps them in #zotero-banners, across the window), else
+  // just above the library (Zotero 7-10, where Zotero's bars are too).
+  const banners = doc.getElementById("zotero-banners");
   const trees = doc.getElementById("zotero-trees");
-  if (trees?.parentNode) {
+  if (banners || trees?.parentNode) {
     const box = el(doc, "vbox", {
       id: "zotero-atlas-banner-container",
       class: "banner-container",
@@ -2893,7 +2896,8 @@ function addToWindow(win) {
     });
     const bar = el(doc, "div", { id: "zotero-atlas-banner", class: "banner" }, XHTML);
     box.appendChild(bar);
-    trees.parentNode.insertBefore(box, trees);
+    if (banners) banners.appendChild(box);
+    else trees.parentNode.insertBefore(box, trees);
     parts.banner = box;
   }
   windows.set(win, parts);

@@ -458,6 +458,12 @@ async function seed(st) {
     /Plug Test .*deleted .* for good/.test(barText()),
     { text: barText() },
   );
+  // Across the window, as Zotero's own bars are (not squeezed into a column beside the panes).
+  const barBox = main.document.getElementById("zotero-atlas-banner")?.getBoundingClientRect();
+  await check("alert: the bar spans the window", (barBox?.width || 0) > main.innerWidth * 0.7, {
+    width: barBox?.width,
+    window: main.innerWidth,
+  });
   await delay(800);
   await shot(main, "main-alert");
   // "See what changed": the Atlas window, at Plug Test's changes.
