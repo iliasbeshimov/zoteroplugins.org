@@ -527,6 +527,30 @@ async function seed(st) {
     { files: ch.files },
   );
 
+  // A point still syncing from another computer (a file not here yet): nothing is started.
+  const pt = (await B().points()).find((x) => x.path === st.target);
+  const rel = Object.keys(pt?.files || {}).find((k) => k.endsWith(".pdf"));
+  const id = rel && pt.files[rel][0];
+  const blob =
+    id &&
+    PathUtils.join(PathUtils.parent(PathUtils.parent(st.target)), "files", id.slice(0, 2), id);
+  if (blob) await IOUtils.move(blob, `${blob}.away`);
+  const early = await B()
+    .restore(st.target, {})
+    .then(
+      () => null,
+      (x) => x,
+    );
+  if (blob) await IOUtils.move(`${blob}.away`, blob);
+  await check(
+    "restore: a point with a file not here yet isn't started",
+    Boolean(blob) && early?.atlas?.code === "incomplete" && early.atlas.missing === 1,
+    { rel, error: String(early), atlas: early?.atlas },
+  );
+  const stillOn = Boolean((await addon(P))?.isActive);
+  const mk0 = await B().marker();
+  await check("restore: ...and nothing was changed", !mk0 && stillOn, { marker: mk0, stillOn });
+
   st.phase = "restored";
   st.restoreAt = Date.now();
   await saveState(st);
