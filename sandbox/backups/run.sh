@@ -13,7 +13,9 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-IO="${SANDBOX_IO:-$ROOT/.cache/sandbox-io}" # the folder the podman machine mounts as /io
+# The folder the podman machine mounts as /io: the main checkout's, also when run from a worktree
+# (a worktree's own .cache isn't mounted, and the containers would run what an earlier run left).
+IO="${SANDBOX_IO:-$(dirname "$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir)")/.cache/sandbox-io}"
 PM=(podman --connection atlas-sandbox)
 [ $# -ge 1 ] || { echo "usage: $0 <zotero-version>..." >&2; exit 2; }
 
