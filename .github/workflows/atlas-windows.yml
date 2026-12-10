@@ -95,7 +95,7 @@ jobs:
   # Restore points end to end on Windows (sandbox/windows/backups.ps1): before installs and
   # updates, restore, undo, a crash in mid-restore, a PDF held open by another program.
   backups:
-    name: Restore points, ${{ matrix.os }}, Zotero ${{ matrix.zotero }}
+    name: ${{ matrix.mode == 'upgrade' && 'Update from the released Atlas' || 'Restore points' }}, ${{ matrix.os }}, Zotero ${{ matrix.zotero }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     continue-on-error: ${{ matrix.zotero == 'beta' }}
@@ -107,6 +107,8 @@ jobs:
           - { os: windows-11-arm, arch: arm64, zotero: "10.0.8" }
           - { os: windows-2025, arch: x64, zotero: "7.0.32" }
           - { os: windows-2025, arch: x64, zotero: beta }
+          - { os: windows-2025, arch: x64, zotero: "10.0.8", mode: upgrade }
+          - { os: windows-11-arm, arch: arm64, zotero: "10.0.8", mode: upgrade }
     steps:
       - uses: actions/checkout@v7
 
@@ -143,12 +145,12 @@ jobs:
 
       - name: Restore points
         shell: pwsh
-        run: ./sandbox/windows/backups.ps1 -Zotero $env:ZOTERO_EXE -Xpi $env:ATLAS_XPI -Out "$env:RUNNER_TEMP\bt"
+        run: ./sandbox/windows/backups.ps1 -Zotero $env:ZOTERO_EXE -Xpi $env:ATLAS_XPI -Out "$env:RUNNER_TEMP\bt" -Upgrade:$('${{ matrix.mode }}' -eq 'upgrade')
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: atlas-backups-${{ matrix.os }}-${{ matrix.zotero }}
+          name: atlas-backups-${{ matrix.os }}-${{ matrix.zotero }}${{ matrix.mode && format('-{0}', matrix.mode) || '' }}
           path: |
             ${{ runner.temp }}/bt/results
             ${{ runner.temp }}/bt/summary.json

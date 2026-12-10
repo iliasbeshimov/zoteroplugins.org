@@ -7,12 +7,16 @@ starts it again when the driver kills it, and holds a file open when the driver 
 goes to <Out>\results\log.jsonl; summary.json counts them.
 
   pwsh sandbox/windows/backups.ps1 -Zotero C:\zotero\zotero.exe -Xpi zotero-atlas-1.8.0.xpi -Out out
+
+With -Upgrade, an existing user's update instead: the released .xpi (zotero-atlas/site/) installed
+first, then -Xpi installed over it while Zotero runs.
 #>
 param(
   [Parameter(Mandatory)] [string] $Zotero,
   [Parameter(Mandatory)] [string] $Xpi,
   [Parameter(Mandatory)] [string] $Out,
-  [int] $Minutes = 30
+  [int] $Minutes = 30,
+  [switch] $Upgrade
 )
 $ErrorActionPreference = 'Stop'
 $Out = [IO.Path]::GetFullPath($Out)
@@ -50,7 +54,16 @@ user_pref("extensions.bt.results", "$(& $js $R)");
 user_pref("extensions.bt.xpi", "$(& $js $X)");
 user_pref("extensions.bt.tmp", "$(& $js $T)");
 "@)
-Copy-Item $Xpi (Join-Path $P 'extensions\atlas@zoteroatlas.com.xpi')
+if ($Upgrade) {
+  $old = Get-ChildItem (Join-Path $PSScriptRoot '..\..\zotero-atlas\site') -Filter 'zotero-atlas-*.xpi' | Select-Object -First 1
+  if (-not $old) { throw 'no released .xpi in zotero-atlas/site' }
+  Copy-Item $old.FullName (Join-Path $P 'extensions\atlas@zoteroatlas.com.xpi')
+  Copy-Item $Xpi (Join-Path $X 'atlas-new.xpi')
+  $newv = (Get-Content (Join-Path $PSScriptRoot '..\..\zotero-atlas\src\manifest.json') -Raw | ConvertFrom-Json).version
+  Add-Content (Join-Path $P 'user.js') "user_pref(`"extensions.bt.mode`", `"upgrade`");`nuser_pref(`"extensions.bt.newVersion`", `"$newv`");"
+} else {
+  Copy-Item $Xpi (Join-Path $P 'extensions\atlas@zoteroatlas.com.xpi')
+}
 $driver = (Resolve-Path (Join-Path $PSScriptRoot '..\backups\driver')).Path + '\'
 [IO.File]::WriteAllText((Join-Path $P 'extensions\driver@bt.invalid'), $driver)
 
@@ -119,8 +132,8 @@ $summary = [ordered]@{
   failed = @($failed | ForEach-Object { $_.name })
 }
 $summary | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $Out 'summary.json') -Encoding utf8
-$md = "### Restore points on Windows`n`n$($checks.Count) checks, $($failed.Count) failed, finished: $finished`n`n"
+$md = "### $(if ($Upgrade) { 'Update from the released Atlas' } else { 'Restore points' }) on Windows`n`n$($checks.Count) checks, $($failed.Count) failed, finished: $finished`n`n"
 foreach ($c in $checks) { $md += "- $(if ($c.ok) { 'pass' } else { '**FAIL**' }) $($c.name)`n" }
 if ($env:GITHUB_STEP_SUMMARY) { Add-Content $env:GITHUB_STEP_SUMMARY $md }
 Write-Host $md
-if (-not $finished -or $failed.Count -or $checks.Count -lt 30) { exit 1 }
+if (-not $finished -or $failed.Count -or $checks.Count -lt $(if ($Upgrade) { 9 } else { 30 })) { exit 1 }

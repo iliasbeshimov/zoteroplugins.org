@@ -6,6 +6,8 @@
 # (usage "no", zoteroatlas.com pointed at this computer).
 #
 #   sandbox/mac/backups.sh <out> [template data.tar] [Zotero.app]
+#   UPGRADE=1 sandbox/mac/backups.sh ...   an existing user's update instead: the released .xpi
+#                                           installed, then this build over it
 set -euo pipefail
 OUT=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 TPL=${2:-}
@@ -42,8 +44,16 @@ user_pref("extensions.bt.results", "$R");
 user_pref("extensions.bt.xpi", "$X");
 user_pref("extensions.bt.tmp", "$T");
 PREFS
-mkdir -p "$OUT/atlas" && cp -R "$ROOT/zotero-atlas/src/." "$OUT/atlas/"
-printf '%s' "$OUT/atlas/" > "$P/extensions/atlas@zoteroatlas.com"
+if [ "${UPGRADE:-0}" = 1 ]; then
+  NEWV=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['version'])" "$ROOT/zotero-atlas/src/manifest.json")
+  cp "$(ls "$ROOT"/zotero-atlas/site/zotero-atlas-*.xpi | head -1)" "$P/extensions/atlas@zoteroatlas.com.xpi"
+  (cd "$ROOT/zotero-atlas" && python3 build.py > /dev/null)
+  cp "$ROOT/zotero-atlas/dist/zotero-atlas-$NEWV.xpi" "$X/atlas-new.xpi"
+  printf 'user_pref("extensions.bt.mode", "upgrade");\nuser_pref("extensions.bt.newVersion", "%s");\n' "$NEWV" >> "$P/user.js"
+else
+  mkdir -p "$OUT/atlas" && cp -R "$ROOT/zotero-atlas/src/." "$OUT/atlas/"
+  printf '%s' "$OUT/atlas/" > "$P/extensions/atlas@zoteroatlas.com"
+fi
 printf '%s' "$ROOT/sandbox/backups/driver/" > "$P/extensions/driver@bt.invalid"
 
 # Zotero started here, or restarted by itself: a restart on a Mac drops the arguments and
