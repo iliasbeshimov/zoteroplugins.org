@@ -105,6 +105,8 @@ function front() {
   } catch (_e) {
     // no z-order on this system
   }
+  if (lastActive && !lastActive.closed)
+    return `${lastActive.document?.documentURI || "?"} (last active; Zotero not in the foreground)`;
   return null;
 }
 const isFront = (win, f) => Boolean(win && f && f.split(" ")[0] === win.document?.documentURI);
@@ -255,10 +257,12 @@ async function run() {
 const opened = [];
 /** Which window became active, and when: what ends up in front, and what put it there. */
 const focus = [];
+let lastActive = null;
 const noteFocus = (win) =>
-  win.addEventListener("activate", () =>
-    focus.push({ at: Date.now(), url: win.document?.documentURI || "?" }),
-  );
+  win.addEventListener("activate", () => {
+    lastActive = win;
+    focus.push({ at: Date.now(), url: win.document?.documentURI || "?" });
+  });
 /** Zotero's own debug lines about links, selection and errors (extensions.zotero.debug.store). */
 async function debugLines() {
   try {
