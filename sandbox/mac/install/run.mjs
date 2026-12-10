@@ -381,8 +381,13 @@ if (existsSync(file)) {
         notes.some((o) => o.text?.includes(`${x.name} is installed`)),
         notes.map((o) => `${o.text} (on ${o.opener?.split("/").pop() || "no window"})`).join(" | "),
       );
-      // A build of this commit shows the notice with the plugin's page, over the Atlas window.
-      if (XPI) check("Zotero: the notice is still up with the plugin's page", Boolean(z.notice));
+      // A build of this commit shows the notice with the plugin's page, on the Atlas window.
+      if (XPI)
+        check(
+          "Zotero: the notice is on the Atlas window (photographed while up)",
+          Boolean(z.notice?.opener?.url?.includes("atlas.xhtml")),
+          `on ${z.notice?.opener?.url}`,
+        );
     } else {
       check(
         `Zotero: Atlas installed nothing (${x.grade} or no file for this Zotero)`,
