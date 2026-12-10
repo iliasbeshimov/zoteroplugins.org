@@ -65,7 +65,9 @@ try {
   New-Item -Force $edge | Out-Null
   Set-ItemProperty $edge -Name HideFirstRunExperience -Value 1 -Type DWord
 } catch { Write-Host "Couldn't set the policies: $_" }
-Get-Process WWAHost, CloudExperienceHostBroker, UserOOBEBroker, SearchHost -ErrorAction SilentlyContinue | Stop-Process -Force
+# The Start menu can open by itself on the ARM image and keep the foreground from every app.
+function Calm { Get-Process WWAHost, CloudExperienceHostBroker, UserOOBEBroker, SearchHost, StartMenuExperienceHost -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue }
+Calm
 
 $listed = Invoke-RestMethod "$Site/data/atlas-file.json"
 Write-Host "The site lists Zotero Atlas $($listed.version) ($($listed.sha256))"
@@ -120,8 +122,8 @@ foreach ($b in $Browsers) {
     $saved[$b] += [ordered]@{ name = $f.Name; bytes = $f.Length; sha256 = Sha $f.FullName }
   }
   $ua = if ($page.userAgent) { $page.userAgent } else { '?' }
-  if ($page.paused) {
-    Check "${b}: the dialog stops on the grade first, then goes on" ([bool]($page.revealed.open -and -not $page.revealed.pause)) "$($page.paused | ConvertTo-Json -Compress)"
+  if ($page.paused -or $Grade -in @('B', 'C')) {
+    Check "${b}: the dialog stops on the grade first, then goes on" ([bool]($page.paused.pause -and $page.revealed.open -and -not $page.revealed.pause)) "$($page.paused | ConvertTo-Json -Compress)"
   }
   Check "${b}: the dialog leads with Zotero Atlas and its Get link is /get/zotero-atlas/$Slug" ([bool]($page.opened.open -and $page.opened.get -eq "/get/zotero-atlas/$Slug")) "$($page.opened | ConvertTo-Json -Compress) $($page.error)"
   Check "${b}: after Get the dialog shows the Atlas steps" ($page.afterGet.view -eq 'atlas') "view = $($page.afterGet.view), handoff = $($page.afterGet.handoff)"
@@ -171,6 +173,7 @@ user_pref("app.update.auto", false);
 user_pref("app.update.disabledForTesting", true);
 user_pref("toolkit.telemetry.enabled", false);
 user_pref("datareporting.policy.dataSubmissionEnabled", false);
+user_pref("extensions.zotero.debug.store", true);
 user_pref("network.dns.localDomains", "zoteroatlas.com");
 user_pref("extensions.atlas-win-install.io", "$(& $js $IO)");
 user_pref("extensions.atlas-win-install.file", "$(& $js $file)");
@@ -180,6 +183,7 @@ user_pref("extensions.atlas-win-install.over", "$(if ($Over) { & $js ([IO.Path]:
   $driver = (Resolve-Path (Join-Path $PSScriptRoot 'driver')).Path + '\'
   [IO.File]::WriteAllText((Join-Path $P 'extensions\atlas-win-install-driver@zoteroplugins.invalid'), $driver)
 
+  Calm
   $zotero = Start-Process -FilePath $Zotero -ArgumentList @('-profile', "`"$P`"", '-no-remote') -PassThru
   Write-Host "Zotero started (pid $($zotero.Id))"
   $handled = @{}

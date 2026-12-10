@@ -10,9 +10,9 @@ computer. Then, with Zotero Atlas in that profile and the driver (driver/, link 
   old     Atlas 1.6.3 (before the link): nothing happens, and nothing loops
   none    no Atlas: nothing happens, nothing loops, and select still works
 "Nothing loops": Windows starts Zotero a few times to pass a link on (a launcher, then the process
-that hands it to the open Zotero; helper processes, "-contentproc", don't count). A loop keeps
-starting it: so none may start in the second half of the 30 seconds after the link, one Zotero is
-left at the end, and no window but Atlas's opened.
+that hands it to the open Zotero; helper processes, "-contentproc", don't count), all at once. A
+loop keeps starting it: so none may start more than 15 seconds after the first, watched for 30
+seconds from the first; one Zotero is left at the end, and no window but Atlas's opened.
 
   pwsh sandbox/windows/install/link.ps1 -Setup Zotero-10.0.10_x64_setup.exe -Atlas zotero-atlas-1.7.0.xpi -Old zotero-atlas-1.6.3.xpi -Out out
 #>
@@ -69,7 +69,9 @@ try {
   # policy answers it for zoteroplugins.org only. (Without it, the question is photographed.)
   Set-ItemProperty $edge -Name AutoLaunchProtocolsFromOrigins -Type String -Value '[{"protocol":"zotero","allowed_origins":["https://zoteroplugins.org"]}]'
 } catch { Write-Host "Couldn't set the policies: $_" }
-Get-Process WWAHost, CloudExperienceHostBroker, UserOOBEBroker, SearchHost -ErrorAction SilentlyContinue | Stop-Process -Force
+# The Start menu can open by itself on the ARM image and keep the foreground from every app.
+function Calm { Get-Process WWAHost, CloudExperienceHostBroker, UserOOBEBroker, SearchHost, StartMenuExperienceHost -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue }
+Calm
 
 $catalog = Invoke-RestMethod 'https://raw.githubusercontent.com/iliasbeshimov/zoteroplugins.org/main/data/generated/catalog.json'
 $entry = $catalog.plugins | Where-Object { $_.slug -eq $Slug } | Select-Object -First 1
@@ -119,6 +121,7 @@ user_pref("app.update.auto", false);
 user_pref("app.update.disabledForTesting", true);
 user_pref("toolkit.telemetry.enabled", false);
 user_pref("datareporting.policy.dataSubmissionEnabled", false);
+user_pref("extensions.zotero.debug.store", true);
 user_pref("network.dns.localDomains", "zoteroatlas.com");
 user_pref("extensions.zotero-atlas.updates", "hold");
 user_pref("extensions.zotero-atlas.usage", "no");
@@ -160,24 +163,37 @@ function Quit {
   Get-Process zotero -ErrorAction SilentlyContinue | Stop-Process -Force
   Start-Sleep -Seconds 2
 }
-# Open an address through Windows (as a browser does once it hands it over), then watch Zotero's
-# main processes for 30 seconds: how many started, how many of those in the last 15, how many left.
+# Open an address through Windows (as a browser does once it hands it over), or start $how (which
+# returns at once: a browser that will click it), and watch Zotero's main processes from then:
+# until 30 seconds after the first one starts (30 if none does, 75 at most). How many started, how
+# many of those more than 15 seconds after the first, how many are left.
 function Open([string] $address, [scriptblock] $how) {
+  Calm
   $first = @{}
   foreach ($id in Zoteros) { $first[$id] = -1 }
-  if ($how) { & $how } else { Start-Process $address }
   $t0 = Get-Date
-  while (((Get-Date) - $t0).TotalSeconds -lt 30) {
-    foreach ($id in Zoteros) { if (-not $first.ContainsKey($id)) { $first[$id] = ((Get-Date) - $t0).TotalSeconds } }
+  if ($how) { & $how } else { Start-Process $address }
+  $firstAt = $null
+  while ($true) {
+    $now = ((Get-Date) - $t0).TotalSeconds
+    foreach ($id in Zoteros) {
+      if (-not $first.ContainsKey($id)) {
+        $first[$id] = $now
+        if ($null -eq $firstAt) { $firstAt = $now }
+      }
+    }
+    $end = if ($null -ne $firstAt) { $firstAt + 30 } else { 30 }
+    if ($now -ge [Math]::Min($end, 75)) { break }
     Start-Sleep -Milliseconds 250
   }
   $started = @($first.Values | Where-Object { $_ -ge 0 })
-  [ordered]@{ started = $started.Count; late = @($started | Where-Object { $_ -gt 15 }).Count; left = (Zoteros).Count }
+  $late = if ($null -ne $firstAt) { @($started | Where-Object { $_ -gt $firstAt + 15 }).Count } else { 0 }
+  [ordered]@{ started = $started.Count; late = $late; left = (Zoteros).Count; firstAt = $firstAt }
 }
 function NoLoop([string] $case, $watch, $before, $after) {
   if (-not $before -or -not $after) { Check "${case}: nothing loops" $false "the driver didn't answer"; return }
   $new = @(@($after.opened) | Select-Object -Skip @($before.opened).Count | Where-Object { $_.url -notlike '*atlas.xhtml*' })
-  Check "${case}: nothing loops (Zotero started $($watch.started), $($watch.late) after 15 s; $($watch.left) left; other new windows $($new.Count))" ($watch.late -eq 0 -and $watch.left -eq 1 -and $new.Count -eq 0) "$(($new | ForEach-Object { $_.url }) -join ', ')"
+  Check "${case}: nothing loops (Zotero started $($watch.started), $($watch.late) more than 15 s after the first; $($watch.left) left; other new windows $($new.Count))" ($watch.late -eq 0 -and $watch.left -eq 1 -and $new.Count -eq 0) "$(($new | ForEach-Object { $_.url }) -join ', ')"
 }
 function CloseAtlas {
   $f = Join-Path $IO 'closeatlas.json'
@@ -219,8 +235,16 @@ if ($edgeExe) {
   New-Item -ItemType Directory -Force $udd | Out-Null
   $block = 'MAP www.googletagmanager.com ~NOTFOUND, MAP *.google-analytics.com ~NOTFOUND, MAP *.analytics.google.com ~NOTFOUND, MAP static.cloudflareinsights.com ~NOTFOUND'
   $bp = Start-Process $edgeExe -PassThru -ArgumentList @("--user-data-dir=`"$udd`"", '--remote-debugging-port=9444', '--no-first-run', '--no-default-browser-check', "--host-resolver-rules=`"$block`"", '--window-size=1280,900', 'about:blank')
-  $w = Open $link { $script:edgeLine = node (Join-Path $PSScriptRoot 'browser.mjs') 9444 "$Site/p/$Slug" $Shots 'edge' link $link }
-  Write-Host "edge: $edgeLine"
+  # The browser clicks while the watch runs: Windows may start Zotero within a second of the click.
+  $edgeOut = Join-Path $Out 'edge-link.json'
+  $node = (Get-Command node).Source
+  $w = Open $link {
+    $script:edgeNode = Start-Process $node -PassThru -NoNewWindow -RedirectStandardOutput $edgeOut -ArgumentList @(
+      "`"$(Join-Path $PSScriptRoot 'browser.mjs')`"", 9444, "`"$Site/p/$Slug`"", "`"$Shots`"", 'edge', 'link', $link)
+  }
+  $edgeNode.WaitForExit(90000) | Out-Null
+  $edgeLine = if (Test-Path $edgeOut) { Get-Content $edgeOut -Raw } else { '' }
+  Write-Host "edge: $edgeLine (Zotero first started $($w.firstAt) s after the browser did)"
   $e = try { $edgeLine | ConvertFrom-Json } catch { $null }
   $after = Ask 'edge-link'
   $what = if ($e.via -eq 'dialog') { "the dialog's own Open link" } else { 'a link put on the page: the dialog does not show its own yet' }
@@ -239,7 +263,7 @@ $w = Open $link
 $s2 = WaitStart $script:starts
 $cold = Ask 'cold-link'
 Check "cold: with Zotero closed, the link starts it and opens $($entry.name) in Atlas" ([bool]($s2 -and $cold.view.slug -eq $Slug)) "view = $($cold.view | ConvertTo-Json -Compress)"
-Check 'cold: one Zotero, and nothing loops' ($w.left -eq 1 -and $w.late -eq 0) "Zotero started $($w.started), $($w.late) after 15 s; $($w.left) left"
+Check 'cold: one Zotero, and nothing loops' ($w.left -eq 1 -and $w.late -eq 0) "Zotero started $($w.started), $($w.late) more than 15 s after the first; $($w.left) left"
 Quit
 
 # --- old Atlas, no Atlas -----------------------------------------------------------------------

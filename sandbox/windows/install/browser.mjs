@@ -193,6 +193,15 @@ async function openLink() {
 try {
   await send("Page.enable");
   await send("Runtime.enable");
+  // The browser's own user agent with a tag on the end, so these downloads can be told apart from
+  // people's in the site's request counts.
+  const own =
+    (await send("Browser.getVersion")).result?.userAgent || (await js("navigator.userAgent"));
+  out.tagged = (
+    await send("Network.setUserAgentOverride", { userAgent: `${own} zoteroplugins-check` })
+  ).error
+    ? false
+    : `${own} zoteroplugins-check`;
   await send("Page.navigate", { url });
   if (
     !(await waitFor(

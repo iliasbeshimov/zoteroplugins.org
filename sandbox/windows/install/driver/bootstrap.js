@@ -135,7 +135,11 @@ async function openPlugins() {
   );
   if (item) item.doCommand();
   const w = await waitFor(() => byUrl("about:addons"), 15000);
-  ev("plugins window", { menu: item?.id || item?.getAttribute("label") || null, open: Boolean(w) });
+  ev("plugins window", {
+    menu: item?.id || item?.getAttribute("label") || null,
+    open: Boolean(w),
+    windows: windows().map((x) => x.document?.documentURI || "?"),
+  });
   await delay(2000);
 }
 
@@ -219,6 +223,10 @@ async function run() {
   } catch (_e) {
     out.handoffPref = null;
   }
+  out.focus = [...focus];
+  out.opened = [...opened];
+  out.windows = windows().map((w) => w.document?.documentURI || "?");
+  out.debug = await debugLines();
   await step("result", { view: out.view, plugin: out.plugin, front: out.front });
 }
 
@@ -231,6 +239,25 @@ async function run() {
  * It also keeps an item to select (itemkey.txt) and notes each start (start-<n>.json).
  */
 const opened = [];
+/** Which window became active, and when: what ends up in front, and what put it there. */
+const focus = [];
+const noteFocus = (win) =>
+  win.addEventListener("activate", () =>
+    focus.push({ at: Date.now(), url: win.document?.documentURI || "?" }),
+  );
+/** Zotero's own debug lines about links, selection and errors (extensions.zotero.debug.store). */
+async function debugLines() {
+  try {
+    const text = await Zotero.Debug.get();
+    return text
+      .split("\n")
+      .filter((l) => /select|not found|loadURI|error|exception|atlas/i.test(l))
+      .slice(-40)
+      .map((l) => l.slice(0, 300));
+  } catch (e) {
+    return [String(e)];
+  }
+}
 async function checkpoint() {
   const pluginId = setting("pluginid");
   let selected = null;
@@ -249,9 +276,23 @@ async function checkpoint() {
     atlasWindow: Boolean(atlasWindow()),
     view: atlasView(),
     selected,
+    mainSelected: (() => {
+      try {
+        const w = Zotero.getMainWindow();
+        return {
+          tab: w?.Zotero_Tabs?.selectedType ?? null,
+          library: w?.ZoteroPane?.getSelectedLibraryID?.() ?? null,
+          items: w?.ZoteroPane?.getSelectedItems().map((i) => i.key) ?? null,
+        };
+      } catch (e) {
+        return String(e);
+      }
+    })(),
     front: front(),
     windows: windows().map((w) => w.document?.documentURI || "?"),
     opened: [...opened],
+    focus: [...focus],
+    debug: await debugLines(),
   };
 }
 
@@ -304,8 +345,10 @@ async function runLink() {
 // biome-ignore lint/correctness/noUnusedVariables: Zotero calls it
 function startup() {
   if (!IO) return;
+  for (const w of windows()) noteFocus(w);
   Services.ww.registerNotification((win, topic) => {
     if (topic !== "domwindowopened") return;
+    noteFocus(win);
     win.addEventListener(
       "load",
       () => opened.push({ at: Date.now(), url: win.document?.documentURI || "?" }),

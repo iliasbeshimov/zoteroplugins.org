@@ -31,14 +31,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # browsers: only where they add something (each run's downloads count on the site, tagged
+        # "zoteroplugins-check"); without them Zotero installs the file under the name they give.
         include:
-          - { os: windows-2025, arch: x64, zotero: "10.0.10", xpi: as-downloaded, slug: zoplicate }
-          - { os: windows-2025, arch: x64, zotero: "10.0.10", xpi: this-commit, slug: zoplicate }
-          - { os: windows-11-arm, arch: arm64, zotero: "10.0.10", xpi: this-commit, slug: zoplicate }
-          - { os: windows-2025, arch: x64, zotero: "7.0.32", xpi: this-commit, slug: zoplicate }
-          - { os: windows-2025, arch: x64, zotero: "10.0.10", xpi: this-commit, slug: zotero-if, grade: C }
-          - { os: windows-2025, arch: x64, zotero: "10.0.10", xpi: this-commit, slug: zoplicate, over: "1.6.3" }
-          - { os: windows-2025, arch: x64, zotero: "10.0.10", xpi: this-commit, slug: zoplicate, over: listed }
+          - { os: windows-2025, arch: x64, zotero: "10.0.10", xpi: as-downloaded, slug: zoplicate, browsers: "edge,chrome" }
+          - { os: windows-2025, arch: x64, zotero: "10.0.10", xpi: this-commit, slug: zoplicate, browsers: none }
+          - { os: windows-11-arm, arch: arm64, zotero: "10.0.10", xpi: this-commit, slug: zoplicate, browsers: "edge,chrome" }
+          - { os: windows-2025, arch: x64, zotero: "7.0.32", xpi: this-commit, slug: zoplicate, browsers: none }
+          - { os: windows-2025, arch: x64, zotero: "10.0.10", xpi: this-commit, slug: zotero-if, grade: C, browsers: edge }
+          - { os: windows-2025, arch: x64, zotero: "10.0.10", xpi: this-commit, slug: zoplicate, over: "1.6.3", browsers: none }
+          - { os: windows-2025, arch: x64, zotero: "10.0.10", xpi: this-commit, slug: zoplicate, over: listed, browsers: none }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -49,16 +51,39 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Zotero
+      - name: The Atlas release the site lists
         shell: pwsh
         run: |
+          $listed = Invoke-RestMethod "https://zoteroplugins.org/data/atlas-file.json"
+          "LISTED=$($listed.version)" >> $env:GITHUB_ENV
+          "LISTED_URL=$($listed.url)" >> $env:GITHUB_ENV
+      # Zotero and the Atlas releases, fetched once per version rather than on every run.
+      - uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/files
+          key: atlas-win-install-zotero-${{ matrix.zotero }}-${{ matrix.arch }}-atlas-1.6.3-${{ env.LISTED }}
+      - name: Zotero, and Atlas 1.6.3 and the listed release
+        shell: pwsh
+        run: |
+          $files = "$env:RUNNER_TEMP\files"
+          New-Item -ItemType Directory -Force $files | Out-Null
           $ua = "zoteroplugins.org atlas (+https://zoteroplugins.org)"
           $zip = "Zotero-${{ matrix.zotero }}_win-${{ matrix.arch }}.zip"
-          curl.exe -sSfL -A $ua -o "$env:RUNNER_TEMP\zotero.zip" "https://download.zotero.org/client/release/${{ matrix.zotero }}/$zip"
-          Expand-Archive "$env:RUNNER_TEMP\zotero.zip" "$env:RUNNER_TEMP\zotero"
+          $get = @{
+            $zip = "https://download.zotero.org/client/release/${{ matrix.zotero }}/$zip"
+            'zotero-atlas-1.6.3.xpi' = 'https://github.com/iliasbeshimov/zotero-atlas/releases/download/v1.6.3/zotero-atlas-1.6.3.xpi'
+            "zotero-atlas-$env:LISTED.xpi" = $env:LISTED_URL
+          }
+          foreach ($name in $get.Keys) {
+            if (-not (Test-Path "$files\$name")) { curl.exe -sSfL -A $ua -o "$files\$name" $get[$name] }
+          }
+          Expand-Archive "$files\$zip" "$env:RUNNER_TEMP\zotero"
           $exe = (Get-ChildItem "$env:RUNNER_TEMP\zotero" -Recurse -Filter zotero.exe | Select-Object -First 1).FullName
           if (-not $exe) { throw "no zotero.exe in $zip" }
           "ZOTERO_EXE=$exe" >> $env:GITHUB_ENV
+          $over = '${{ matrix.over }}'
+          if ($over -eq 'listed') { $over = $env:LISTED }
+          if ($over) { "ATLAS_OVER=$files\zotero-atlas-$over.xpi" >> $env:GITHUB_ENV }
 
       - name: Zotero Atlas build
         if: matrix.xpi == 'this-commit'
@@ -68,26 +93,11 @@ jobs:
           $v = (Get-Content zotero-atlas/src/manifest.json -Raw | ConvertFrom-Json).version
           "ATLAS_XPI=$((Resolve-Path "zotero-atlas/dist/zotero-atlas-$v.xpi").Path)" >> $env:GITHUB_ENV
 
-      - name: The Atlas already there
-        if: matrix.over
-        shell: pwsh
-        run: |
-          if ('${{ matrix.over }}' -eq 'listed') {
-            $listed = Invoke-RestMethod "https://zoteroplugins.org/data/atlas-file.json"
-            $v = $listed.version
-            $url = $listed.url
-          } else {
-            $v = '${{ matrix.over }}'
-            $url = "https://github.com/iliasbeshimov/zotero-atlas/releases/download/v$v/zotero-atlas-$v.xpi"
-          }
-          $over = "$env:RUNNER_TEMP\zotero-atlas-$v.xpi"
-          curl.exe -sSfL -o $over $url
-          "ATLAS_OVER=$over" >> $env:GITHUB_ENV
-
       - name: Download from the site, install in Zotero
         shell: pwsh
         run: |
           $run = @{ Zotero = $env:ZOTERO_EXE; Out = "$env:RUNNER_TEMP\out"; Slug = '${{ matrix.slug }}'; MustPass = $true }
+          if ('${{ matrix.browsers }}' -eq 'none') { $run.Browsers = @() } else { $run.Browsers = '${{ matrix.browsers }}' -split ',' }
           if ($env:ATLAS_XPI) { $run.Xpi = $env:ATLAS_XPI }
           if ($env:ATLAS_OVER) { $run.Over = $env:ATLAS_OVER }
           if ('${{ matrix.grade }}') { $run.Grade = '${{ matrix.grade }}' }
@@ -128,26 +138,41 @@ jobs:
         with:
           python-version: "3.13"
 
+      - name: The Atlas release the site lists
+        shell: pwsh
+        run: |
+          $listed = Invoke-RestMethod "https://zoteroplugins.org/data/atlas-file.json"
+          "LISTED=$($listed.version)" >> $env:GITHUB_ENV
+          "LISTED_URL=$($listed.url)" >> $env:GITHUB_ENV
+      - uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/files
+          key: atlas-win-link-zotero-${{ matrix.zotero }}-${{ matrix.arch }}-atlas-1.6.3-${{ env.LISTED }}
       - name: Zotero's installer, Zotero Atlas, and Atlas 1.6.3
         shell: pwsh
         run: |
+          $files = "$env:RUNNER_TEMP\files"
+          New-Item -ItemType Directory -Force $files | Out-Null
           $ua = "zoteroplugins.org atlas (+https://zoteroplugins.org)"
-          $setup = "$env:RUNNER_TEMP\Zotero-${{ matrix.zotero }}_${{ matrix.arch }}_setup.exe"
-          curl.exe -sSfL -A $ua -o $setup "https://download.zotero.org/client/release/${{ matrix.zotero }}/Zotero-${{ matrix.zotero }}_${{ matrix.arch }}_setup.exe"
-          $old = "$env:RUNNER_TEMP\zotero-atlas-1.6.3.xpi"
-          curl.exe -sSfL -o $old "https://github.com/iliasbeshimov/zotero-atlas/releases/download/v1.6.3/zotero-atlas-1.6.3.xpi"
+          $setup = "Zotero-${{ matrix.zotero }}_${{ matrix.arch }}_setup.exe"
+          $get = @{
+            $setup = "https://download.zotero.org/client/release/${{ matrix.zotero }}/$setup"
+            'zotero-atlas-1.6.3.xpi' = 'https://github.com/iliasbeshimov/zotero-atlas/releases/download/v1.6.3/zotero-atlas-1.6.3.xpi'
+            "zotero-atlas-$env:LISTED.xpi" = $env:LISTED_URL
+          }
+          foreach ($name in $get.Keys) {
+            if (-not (Test-Path "$files\$name")) { curl.exe -sSfL -A $ua -o "$files\$name" $get[$name] }
+          }
           if ('${{ matrix.xpi }}' -eq 'this-commit') {
             python zotero-atlas/build.py
             $v = (Get-Content zotero-atlas/src/manifest.json -Raw | ConvertFrom-Json).version
             $atlas = (Resolve-Path "zotero-atlas/dist/zotero-atlas-$v.xpi").Path
           } else {
-            $listed = Invoke-RestMethod "https://zoteroplugins.org/data/atlas-file.json"
-            $atlas = "$env:RUNNER_TEMP\zotero-atlas-$($listed.version).xpi"
-            curl.exe -sSfL -o $atlas $listed.url
+            $atlas = "$files\zotero-atlas-$env:LISTED.xpi"
           }
-          "ZOTERO_SETUP=$setup" >> $env:GITHUB_ENV
+          "ZOTERO_SETUP=$files\$setup" >> $env:GITHUB_ENV
           "ATLAS_XPI=$atlas" >> $env:GITHUB_ENV
-          "ATLAS_OLD=$old" >> $env:GITHUB_ENV
+          "ATLAS_OLD=$files\zotero-atlas-1.6.3.xpi" >> $env:GITHUB_ENV
 
       - name: Open the link through Windows
         shell: pwsh
@@ -161,3 +186,4 @@ jobs:
             ${{ runner.temp }}/out/shots
             ${{ runner.temp }}/out/summary.json
             ${{ runner.temp }}/out/io
+            ${{ runner.temp }}/out/edge-link.json
