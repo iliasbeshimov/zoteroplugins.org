@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Analysis } from "@atlas/schema";
 import { describe, expect, it } from "vitest";
-import { indexFromSources } from "../src/libs/index.ts";
+import { indexFromSources, loadLibraryIndex } from "../src/libs/index.ts";
 import {
   applyLockfile,
   lockfileReader,
@@ -360,6 +360,93 @@ ${lines}
 ${api}.version = "${version}";
 `;
 }
+
+describe("bundled library versions: version constants from the catalogue", () => {
+  const hits = (name: string, text: string) =>
+    (loadLibraryIndex().constants.get(name) ?? []).flatMap((re) =>
+      [...text.matchAll(re)].map((m) => m[1]),
+    );
+
+  it("compiles every pattern in the catalogue to one version group", () => {
+    const constants = loadLibraryIndex().constants;
+    expect(constants.size).toBeGreaterThan(10);
+    for (const res of constants.values())
+      for (const re of res) expect(new RegExp(`${re.source}|`).exec("")?.length).toBe(2);
+  });
+
+  it("reads the constants libraries keep, and not their neighbours'", () => {
+    expect(hits("axios", 'var VERSION = "1.12.2";')).toEqual(["1.12.2"]);
+    expect(
+      hits(
+        "@mistralai/mistralai",
+        'sdkVersion: "1.5.1", genVersion: "2.548.6", userAgent: "speakeasy-sdk/typescript 1.5.1 2.548.6 1.0.0 @mistralai/mistralai"',
+      ),
+    ).toEqual(["1.5.1", "1.5.1"]);
+    expect(hits("katex", 'var go={version:"0.19.0",render:mo,renderToString:po}')).toEqual([
+      "0.19.0",
+    ]);
+    expect(hits("katex", '// version: "3.3.0" for MathJax and KaTeX')).toEqual([]);
+    expect(
+      hits("mermaid", 'DEFAULT_INFO_DB = { version: "11.17.2" + (true ? "" : "-tiny") }'),
+    ).toEqual(["11.17.2"]);
+    expect(
+      hits(
+        "mermaid",
+        'globalThis.injected??={includeLargeFeatures:!0,profiling:!1,version:"0.0.0"}',
+      ),
+    ).toEqual([]);
+    expect(hits("react-dom", 'version: "19.3.0", rendererPackageName: "react-dom"')).toEqual([
+      "19.3.0",
+    ]);
+    expect(hits("vditor", 'e.CDN="https://unpkg.com/vditor@".concat("3.11.3")')).toEqual([
+      "3.11.3",
+    ]);
+    expect(hits("pdfjs-dist", 'const z={docId:n,apiVersion:"6.3.289",data:r}')).toEqual([
+      "6.3.289",
+    ]);
+  });
+
+  it("takes a constant only inside the library's own modules", async () => {
+    const libraries = indexFromSources(
+      {},
+      {},
+      {},
+      {
+        axios: ["\\bVERSION\\s*=\\s*[\"']{version}[\"']"],
+        lodash: ["\\bVERSION\\s*=\\s*[\"']{version}[\"']"],
+      },
+    );
+    const bundle = `(() => {
+  // node_modules/lodash/lodash.js
+  var VERSION = "4.17.21";
+  var chunk = function (a) { return a; };
+  // node_modules/axios/lib/env/data.js
+  var VERSION = "1.12.2";
+  // node_modules/axios/lib/core/Axios.js
+  var Axios = class { request() { return VERSION; } };
+  // src/index.ts
+  var client = new Axios();
+})();
+`;
+    const r = await scanFiles({ "content/scripts/index.js": bundle }, { libraries });
+    const libs = r.analysis.transparency.vendoredLibraries;
+    expect(libs.find((l) => l.name === "axios")).toEqual(
+      expect.objectContaining({ version: "1.12.2", versionFrom: "constant" }),
+    );
+    expect(libs.find((l) => l.name === "lodash")).toEqual(
+      expect.objectContaining({ version: "4.17.21", versionFrom: "constant" }),
+    );
+    // Without a module of its own in the file, a library's pattern reads nothing.
+    const flat = await scanFiles(
+      {
+        "content/scripts/index.js":
+          '// node_modules/axios/index.js\nvar a = 1;\n// src/x.ts\nvar VERSION = "9.9.9";',
+      },
+      { libraries },
+    );
+    expect(flat.analysis.transparency.vendoredLibraries[0]?.version).toBeUndefined();
+  });
+});
 
 describe("bundled library versions in the scanner", () => {
   it("takes the version string of a catalogued release, in code that matched it", async () => {

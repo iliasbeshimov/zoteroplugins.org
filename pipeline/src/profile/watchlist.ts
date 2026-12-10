@@ -56,7 +56,7 @@ export interface BundledLibrary {
   name: string;
   /** The version in the file, or null when nothing in it (or its lockfile) names one. */
   version: string | null;
-  versionFrom: "hash" | "package-json" | "banner" | "lockfile" | "source-map" | null;
+  versionFrom: "hash" | "constant" | "package-json" | "banner" | "lockfile" | "source-map" | null;
   plugins: BundledPlugin[];
 }
 

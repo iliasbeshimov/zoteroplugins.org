@@ -5,10 +5,16 @@
  * library to the plugins that bundle it by these versions.
  */
 
-export type VersionSource = "hash" | "package-json" | "banner" | "lockfile" | "source-map";
+export type VersionSource =
+  | "hash"
+  | "constant"
+  | "package-json"
+  | "banner"
+  | "lockfile"
+  | "source-map";
 
 /** A release version as npm writes it: 1.2.3, 1.2.3-beta.1 (build metadata dropped). */
-const VERSION = String.raw`\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?`;
+export const VERSION = String.raw`\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?`;
 const EXACT = new RegExp(`^${VERSION}$`);
 
 export const isVersion = (v: string): boolean => EXACT.test(v);

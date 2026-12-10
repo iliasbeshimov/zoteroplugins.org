@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { paths } from "../paths.ts";
+import { VERSION } from "../scan/libversions.ts";
 import { collect, hashKey } from "./normalize.ts";
 import { parseJs } from "./parse.ts";
 
@@ -60,7 +61,16 @@ export const Catalogue = z.object({
   schemaVersion: z.literal(1),
   libraries: z.record(
     z.string(),
-    z.object({ aliases: z.array(z.string()), network: NetworkDescriptor.optional() }),
+    z.object({
+      aliases: z.array(z.string()),
+      network: NetworkDescriptor.optional(),
+      versionConstants: z
+        .array(z.string())
+        .optional()
+        .describe(
+          'Patterns for the version constant the library keeps in its own code (`VERSION = "{version}"`), each with one {version} placeholder; matched only inside the library\'s own module or code',
+        ),
+    }),
   ),
 });
 export type Catalogue = z.infer<typeof Catalogue>;
@@ -97,6 +107,8 @@ export interface LibraryIndex {
   network: Map<string, NetworkDescriptor>;
   /** The official releases each library's reference was built from (`katex` → `0.16.9`, …). */
   versions: Map<string, string[]>;
+  /** The catalogue's version-constant patterns, compiled (capture group 1 is the version). */
+  constants: Map<string, RegExp[]>;
 }
 
 export const EMPTY_INDEX: LibraryIndex = {
@@ -106,6 +118,7 @@ export const EMPTY_INDEX: LibraryIndex = {
   has: () => false,
   network: new Map(),
   versions: new Map(),
+  constants: new Map(),
 };
 
 /** `@scope/name` → `@scope__name`, safe as a file name. */
@@ -116,6 +129,7 @@ export function build(
   sets: Map<string, { calls: Iterable<string>; literals: Iterable<string>; versions?: string[] }>,
   aliases: Record<string, string[]>,
   network = new Map<string, NetworkDescriptor>(),
+  constants: Record<string, string[]> = {},
 ): LibraryIndex {
   const calls = new Map<string, string[]>();
   const literals = new Map<string, string[]>();
@@ -140,7 +154,20 @@ export function build(
     has: (name) => sets.has(name),
     network,
     versions,
+    constants: compileConstants(constants),
   };
+}
+
+/** `VERSION = "{version}"` → a global regex whose group 1 is a release version. */
+export function compileConstants(patterns: Record<string, string[]>): Map<string, RegExp[]> {
+  const out = new Map<string, RegExp[]>();
+  for (const [name, list] of Object.entries(patterns)) {
+    const res = list
+      .filter((p) => p.split("{version}").length === 2)
+      .map((p) => new RegExp(p.replace("{version}", `(${VERSION})`), "g"));
+    if (res.length) out.set(name, res);
+  }
+  return out;
 }
 
 const loaded = new Map<string, LibraryIndex>();
@@ -158,15 +185,17 @@ export function loadLibraryIndex(dir = join(paths.root, "data", "libraries")): L
     >();
     const aliases: Record<string, string[]> = {};
     const network = new Map<string, NetworkDescriptor>();
+    const constants: Record<string, string[]> = {};
     for (const [name, entry] of Object.entries(catalogue.libraries)) {
       aliases[name] = entry.aliases;
       if (entry.network) network.set(name, entry.network);
+      if (entry.versionConstants) constants[name] = entry.versionConstants;
       const file = join(dir, `${libraryFileName(name)}.json`);
       if (!existsSync(file)) continue;
       const ref = LibraryReference.parse(JSON.parse(readFileSync(file, "utf8")));
       sets.set(name, { ...ref, versions: ref.versions.map((v) => v.version) });
     }
-    index = build(sets, aliases, network);
+    index = build(sets, aliases, network, constants);
   }
   loaded.set(dir, index);
   return index;
@@ -180,6 +209,7 @@ export function indexFromSources(
   refs: Record<string, string[]>,
   network: Record<string, NetworkDescriptor> = {},
   versions: Record<string, string[]> = {},
+  constants: Record<string, string[]> = {},
 ): LibraryIndex {
   const sets = new Map<
     string,
@@ -198,5 +228,5 @@ export function indexFromSources(
     }
     sets.set(name, set);
   }
-  return build(sets, {}, new Map(Object.entries(network)));
+  return build(sets, {}, new Map(Object.entries(network)), constants);
 }

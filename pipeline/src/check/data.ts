@@ -120,9 +120,11 @@ export function loadCheckData(file: CheckDataFile): CheckData {
   const table = parseHostTable(file.hostsYaml);
   const aliases: Record<string, string[]> = {};
   const network = new Map<string, NonNullable<Catalogue["libraries"][string]["network"]>>();
+  const constants: Record<string, string[]> = {};
   for (const [name, entry] of Object.entries(file.libraries.catalogue.libraries)) {
     aliases[name] = entry.aliases;
     if (entry.network) network.set(name, entry.network);
+    if (entry.versionConstants) constants[name] = entry.versionConstants;
   }
   const sets = new Map(Object.entries(file.libraries.sets));
   const slugBySha = new Map<string, string>();
@@ -137,7 +139,7 @@ export function loadCheckData(file: CheckDataFile): CheckData {
     builtAt: file.builtAt,
     hostsVersion: table.version,
     table,
-    libraries: build(sets, aliases, network),
+    libraries: build(sets, aliases, network, constants),
     zoteroVersions: file.zoteroVersions,
     reviews: file.reviews,
     slugBySha,

@@ -12180,6 +12180,7 @@ function withVersions(
     const files = lib.files.map((p) => byPath.get(p)).filter((f): f is SourceFile => !!f);
     const sources: [VersionSource, () => string[]][] = [
       ["hash", () => hashVersions(col, lib.name, files)],
+      ["constant", () => constantVersions(col, lib.name, files)],
       [
         "package-json",
         () => [
@@ -12205,6 +12206,35 @@ function withVersions(
     }
     return lib;
   });
+}
+
+/**
+ * The version constant the library keeps in its own code (axios's `VERSION = "1.12.2"`), by the
+ * catalogue's patterns for it, only inside the library's own stretch of a file: the file that is
+ * the library, its bundler modules, or code that matched its release. A bundle holds other
+ * libraries' constants too (lodash's `VERSION` next to axios).
+ */
+function constantVersions(col: Collector, name: string, files: SourceFile[]): string[] {
+  const patterns = col.libraries.constants.get(name);
+  if (!patterns?.length) return [];
+  const found: string[] = [];
+  for (const file of files) {
+    const whole = file.vendoredFile !== null && libraryName(col, file.vendoredFile) === name;
+    const spans = whole
+      ? [{ start: 0, end: file.text.length }]
+      : file.regions.filter((r) => libraryName(col, r.library) === name);
+    for (const re of patterns) {
+      if (spans.length) {
+        for (const span of spans)
+          for (const m of file.text.slice(span.start, span.end).matchAll(re))
+            if (m[1]) found.push(m[1]);
+      } else if (col.libraries.has(name)) {
+        for (const m of file.text.matchAll(re))
+          if (m[1] && file.libraryAt(m.index ?? 0, false) === name) found.push(m[1]);
+      }
+    }
+  }
+  return found;
 }
 
 /**
