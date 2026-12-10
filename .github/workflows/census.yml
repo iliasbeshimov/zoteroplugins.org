@@ -119,9 +119,26 @@ jobs:
             exit 0
           fi
           git commit -m "Census and profiles (${{ steps.mode.outputs.mode }}) $(date -u +%F)"
-          git pull --rebase origin main
-          git push origin HEAD:main
-          echo "changed=true" >> "$GITHUB_OUTPUT"
+          # A push to main between the pull and the push (a release, a hand fix) is rejected as
+          # behind, and GitHub sometimes refuses a push outright (500 on 2026-11-04): pull again and
+          # retry, rather than lose the night's snapshot. A rebase stopped by a conflict is undone
+          # first, or every later try fails on it.
+          for try in 1 2 3 4 5; do
+            if git pull --rebase origin main; then
+              if git push origin HEAD:main; then
+                echo "changed=true" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            else
+              git rebase --abort || true
+            fi
+            sleep $((try * 15))
+          done
+          # Still not pushed: keep the snapshot on a branch, since the runner's copy goes with it.
+          branch="census-unsaved/$(date -u +%F)-${{ github.run_id }}"
+          git push origin "HEAD:refs/heads/$branch" &&
+            echo "::error::Couldn't push the snapshot to main; it's on the branch $branch"
+          exit 1
 
       # Publish the new grades the same night: a developer who ships a fix sees it on the site and
       # on their README badge the next day. HEAD is the main just pushed, rebased on anything newer.
