@@ -10616,19 +10616,23 @@ export function startupHandsOwnId(arg: string, fn: string | null, texts: string[
       const id = (start[1] ?? "").match(/(?:^|,)\s*id\s*(?::\s*([\w$]+))?\s*(?:=[^,]*)?(?:,|$)/);
       if (!id) continue;
       const own = id[1] ?? "id";
+      // Startup's own body, braces counted.
       const from = (start.index ?? 0) + start[0].length;
-      const body = text.slice(from, from + 4000);
+      const open = text.indexOf("{", from);
+      const body = braceBody(text, from);
       if (
         arg !== own &&
         new RegExp(String.raw`\b${name}\s*[:=]\s*${esc(own)}\b(?!\s*[.([])`).test(body) &&
         !texts.some((t) => isParam.test(t))
       )
         return true;
-      const all = calls.flat();
+      // Every call of the helper is in startup's body and passes startup's ID: a call elsewhere
+      // with a variable of the same name (`for (const id of ids) turnOff(id)`) is anyone's.
       if (
-        all.length &&
-        all.every((c) => c.passes === own) &&
-        (calls[i] ?? []).some((c) => c.at >= from && c.at < from + 4000)
+        (calls[i] ?? []).length &&
+        calls.every((cs, j) =>
+          cs.every((c) => j === i && c.at >= open && c.at < open + body.length && c.passes === own),
+        )
       )
         return true;
     }

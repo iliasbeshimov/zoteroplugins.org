@@ -4773,6 +4773,14 @@ describe("changing other add-ons (changes-addons)", () => {
         async function startup({ id }) { await turnOff(id); await turnOff("other@example.org"); }`,
     });
     expect(apis(mixed)).toEqual(["turns other add-ons off"]);
+    // Called from startup, and from elsewhere with another `id` of the same name.
+    const loop = await scanFiles({
+      ...own,
+      "bootstrap.js": `async function turnOff(id) { const a = await AddonManager.getAddonByID(id); await a.disable(); }
+        async function startup({ id }) { await turnOff(id); }
+        async function others(ids) { for (const id of ids) await turnOff(id); }`,
+    });
+    expect(apis(loop)).toEqual(["turns other add-ons off"]);
     // A name set from startup's ID that a function also takes as a parameter can be anyone's.
     const manager = await scanFiles({
       ...own,
