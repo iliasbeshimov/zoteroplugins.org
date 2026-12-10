@@ -361,11 +361,11 @@ if (existsSync(file)) {
         z.plugin?.active && z.plugin?.version === x.version,
         JSON.stringify(z.plugin),
       );
-      const notes = (z.opened || []).filter((o) => o.url?.includes("progressWindow"));
+      const notes = (z.opened || []).filter((o) => o.url?.includes("progressWindow") && o.text);
       check(
         `Zotero: a notice says ${x.name} is installed`,
         notes.some((o) => o.text?.includes(`${x.name} is installed`)),
-        notes.map((o) => `${o.text} (on ${o.opener?.split("/").pop()})`).join(" | "),
+        notes.map((o) => `${o.text} (on ${o.opener?.split("/").pop() || "no window"})`).join(" | "),
       );
     } else {
       check(
