@@ -10,14 +10,19 @@ The install path on a real Windows desktop, as most of zoteroplugins.org's visit
 The screen is photographed at each step into <Out>\shots; summary.json has every check.
 
   pwsh sandbox/windows/install/run.ps1 -Zotero C:\zotero\zotero.exe -Out out
-  -Xpi <file>  install this build instead, under the name the browser gave (a release candidate)
-  -MustPass    exit 1 when a check fails
+  -Xpi <file>   install this build instead, under the name the browser gave (a release candidate)
+  -Slug <slug>  the plugin page (default zoplicate; a C plugin's page shows its warning first)
+  -Grade <g>    the grade this row needs the plugin to have (fails if the catalogue moved it)
+  -Over <file>  an earlier Atlas to install and set up first: someone who has Atlas already
+  -MustPass     exit 1 when a check fails
 #>
 param(
   [Parameter(Mandatory)] [string] $Zotero,
   [Parameter(Mandatory)] [string] $Out,
   [string] $Xpi,
   [string] $Slug = 'zoplicate',
+  [string] $Grade,
+  [string] $Over,
   [string] $Site = 'https://zoteroplugins.org',
   [string[]] $Browsers = @('edge', 'chrome'),
   [switch] $MustPass
@@ -115,6 +120,9 @@ foreach ($b in $Browsers) {
     $saved[$b] += [ordered]@{ name = $f.Name; bytes = $f.Length; sha256 = Sha $f.FullName }
   }
   $ua = if ($page.userAgent) { $page.userAgent } else { '?' }
+  if ($page.paused) {
+    Check "${b}: the dialog stops on the grade first, then goes on" ([bool]($page.revealed.open -and -not $page.revealed.pause)) "$($page.paused | ConvertTo-Json -Compress)"
+  }
   Check "${b}: the dialog leads with Zotero Atlas and its Get link is /get/zotero-atlas/$Slug" ([bool]($page.opened.open -and $page.opened.get -eq "/get/zotero-atlas/$Slug")) "$($page.opened | ConvertTo-Json -Compress) $($page.error)"
   Check "${b}: after Get the dialog shows the Atlas steps" ($page.afterGet.view -eq 'atlas') "view = $($page.afterGet.view), handoff = $($page.afterGet.handoff)"
   Check "${b}: nothing left half-downloaded" ($partial.Count -eq 0) (($partial | ForEach-Object { $_.Name }) -join ', ')
@@ -167,6 +175,7 @@ user_pref("network.dns.localDomains", "zoteroatlas.com");
 user_pref("extensions.atlas-win-install.io", "$(& $js $IO)");
 user_pref("extensions.atlas-win-install.file", "$(& $js $file)");
 user_pref("extensions.atlas-win-install.slug", "$Slug");
+user_pref("extensions.atlas-win-install.over", "$(if ($Over) { & $js ([IO.Path]::GetFullPath($Over)) })");
 "@)
   $driver = (Resolve-Path (Join-Path $PSScriptRoot 'driver')).Path + '\'
   [IO.File]::WriteAllText((Join-Path $P 'extensions\atlas-win-install-driver@zoteroplugins.invalid'), $driver)
@@ -197,9 +206,19 @@ user_pref("extensions.atlas-win-install.slug", "$Slug");
     $x = $z.expect
     $what = if ($x.install) { "installs $($x.name) $($x.version) ($($x.grade), $($x.file))" } else { "opens the page of $($x.name) ($($x.grade); no install)" }
     Write-Host "Zotero $($z.zotero) on Windows $($z.os); Atlas should: $what"
+    if ($Grade) {
+      Check "the catalogue still grades $($x.name) $Grade, as this row needs" ($x.grade -eq $Grade) "grade $($x.grade): pick another $Grade plugin for -Slug"
+    }
+    if ($Over) {
+      Check "Zotero: Atlas $($z.over.version) was in and set up first ($(Split-Path $Over -Leaf))" ([bool]($z.over.active -and $z.overFirstRun)) "$($z.over | ConvertTo-Json -Compress)"
+    }
     Check "Zotero: Atlas installed from Downloads\$name" ([bool]$z.atlas.active) "$($z.atlas | ConvertTo-Json -Compress)"
-    Check 'Zotero: Atlas knows the file it came from' ([bool]($z.atlas.source -and $z.atlas.source -like '*zotero-atlas*')) "sourceURI = $($z.atlas.source)"
-    Check "Zotero: Atlas's first-run screen showed first" ([bool]$z.firstRun) ''
+    Check 'Zotero: Atlas knows the file it came from' ([bool]($z.atlas.source -and $z.atlas.source -like "*zotero-atlas+$Slug*")) "sourceURI = $($z.atlas.source)"
+    if ($Over) {
+      Check "Zotero: no first-run screen again over Atlas $($z.over.version)" (-not $z.firstRun) ''
+    } else {
+      Check "Zotero: Atlas's first-run screen showed first" ([bool]$z.firstRun) ''
+    }
     if ($x.install) {
       Check "Zotero: Atlas installed $($x.name) by itself" ([bool]($z.plugin.active -and $z.plugin.version -eq $x.version)) "$($z.plugin | ConvertTo-Json -Compress)"
     } else {
@@ -217,13 +236,14 @@ $summary = [ordered]@{
   slug = $Slug
   listed = $listed
   xpi = if ($Xpi) { Split-Path $Xpi -Leaf } else { 'as downloaded' }
+  over = if ($Over) { Split-Path $Over -Leaf } else { $null }
   checks = $checks
   saved = $saved
   pages = $pages
   zotero = $z
 }
 $summary | ConvertTo-Json -Depth 8 | Set-Content -Encoding utf8 (Join-Path $Out 'summary.json')
-$md = @("### Install path: $Site/p/$Slug, Zotero Atlas $(if ($Xpi) { "build $(Split-Path $Xpi -Leaf)" } else { "$($listed.version) as downloaded" })", '', '| Check | Result | Detail |', '|---|---|---|')
+$md = @("### Install path: $Site/p/$Slug, Zotero Atlas $(if ($Xpi) { "build $(Split-Path $Xpi -Leaf)" } else { "$($listed.version) as downloaded" })$(if ($Over) { ", over $(Split-Path $Over -Leaf)" })", '', '| Check | Result | Detail |', '|---|---|---|')
 foreach ($c in $checks) { $md += "| $($c.check) | $(if ($c.ok) { 'pass' } else { '**FAIL**' }) | $(($c.detail -replace '\|', '/') -replace "`n", ' ') |" }
 if ($env:GITHUB_STEP_SUMMARY) { ($md -join "`n") + "`n" | Add-Content $env:GITHUB_STEP_SUMMARY }
 $failed = @($checks | Where-Object { -not $_.ok }).Count

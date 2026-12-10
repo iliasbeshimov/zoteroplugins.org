@@ -103,7 +103,9 @@ const state = () =>
     const d = document.querySelector("dialog[data-install]");
     const v = d?.querySelector("[data-view]");
     const a = d?.querySelector("a.go[data-atlas-get]");
-    return { open: !!d?.open, view: v?.dataset.view ?? null, handoff: v?.dataset.handoff ?? null,
+    const pause = d?.querySelector("[data-pause]");
+    return { open: !!d?.open, pause: !!pause && !pause.hidden && pause.getClientRects().length > 0,
+      view: v?.dataset.view ?? null, handoff: v?.dataset.handoff ?? null,
       link: v?.dataset.link ?? null, get: a?.getAttribute("href") ?? null,
       label: a?.textContent.trim().replace(/\\s+/g, " ") ?? null };
   })()`);
@@ -111,12 +113,28 @@ const state = () =>
 const GET = "dialog[data-install] a.go[data-atlas-get]";
 const out = { browser: name, url };
 
-/** Install, Get, Back, Get again: two downloads the browser names itself. */
+/**
+ * Install, Get, Back, Get again: two downloads the browser names itself. A B or C plugin's dialog
+ * stops on its grade first; this goes on as a person who decides to install does.
+ */
 async function getTwice() {
   await click("[data-open-install]");
   await waitFor(`!!document.querySelector("dialog[data-install]")?.open`, 5000);
   await sleep(600);
   out.opened = await state();
+  if (out.opened.pause) {
+    out.paused = out.opened;
+    await shot("0-dialog-grade");
+    await js(`(() => {
+      const b = [...document.querySelectorAll("dialog[data-install] [data-reveal]")]
+        .find((e) => e.getClientRects().length > 0);
+      b?.setAttribute("data-check-reveal", "");
+      return !!b;
+    })()`);
+    await click("[data-check-reveal]");
+    await sleep(600);
+    out.revealed = out.opened = await state();
+  }
   await shot("1-dialog");
   await click(GET);
   await sleep(4000);

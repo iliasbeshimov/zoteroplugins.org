@@ -11,6 +11,7 @@
  *   io     folder shared with the script
  *   file   the Atlas file in Downloads, as the browser named it
  *   slug   the plugin page it came from
+ *   over   an earlier Atlas file to install first (someone who has Atlas already gets the file)
  * Files in io:
  *   ready-<step>.json  written here when there's something to photograph
  *   acted-<step>       written by the script once it has
@@ -27,6 +28,7 @@ const setting = (k) => {
 const IO = setting("io");
 const FILE = setting("file");
 const SLUG = setting("slug") || "zoplicate";
+const OVER = setting("over");
 const ATLAS = "atlas@zoteroatlas.com";
 const CATALOG =
   "https://raw.githubusercontent.com/iliasbeshimov/zoteroplugins.org/main/data/generated/catalog.json";
@@ -152,24 +154,48 @@ async function run() {
   await step("plugins");
 
   const { FileUtils } = ChromeUtils.importESModule("resource://gre/modules/FileUtils.sys.mjs");
-  const file = new FileUtils.File(FILE);
-  out.fileExists = file.exists();
-  const inst = await AM.getInstallForFile(file, null, {
-    source: "about:addons",
-    method: "install-from-file",
-  });
-  await inst.install();
+  const installFile = async (path) => {
+    const inst = await AM.getInstallForFile(new FileUtils.File(path), null, {
+      source: "about:addons",
+      method: "install-from-file",
+    });
+    await inst.install();
+  };
+  /** Atlas's first-run screen, answered with its own Done (the recommended choice). */
+  const answerFirstRun = async (name, ms) => {
+    const first = await waitFor(() => firstRunWindow(), ms);
+    if (first) {
+      await delay(2500);
+      await step(name, { front: front() });
+      const done = first.document.getElementById("done");
+      if (done) done.click();
+      else first.close();
+      await waitFor(() => !firstRunWindow(), 10000);
+    }
+    return Boolean(first);
+  };
+
+  if (OVER) {
+    // Atlas is in already, set up as a person leaves it; then they get the plugin-named file.
+    await installFile(OVER);
+    out.overFirstRun = await answerFirstRun("first-run-over", 40000);
+    await delay(5000);
+    out.over = await addon(ATLAS);
+    out.overView = atlasView();
+    ev("earlier atlas installed", { atlas: out.over, view: out.overView });
+    atlasWindow()?.close();
+    await delay(2000);
+    await step("over", { atlas: out.over });
+  }
+
+  out.fileExists = new FileUtils.File(FILE).exists();
+  await installFile(FILE);
   out.atlas = await addon(ATLAS);
   ev("atlas installed", { atlas: out.atlas });
 
-  // Atlas's first-run screen comes first; the plugin waits until it's closed.
-  const first = await waitFor(() => firstRunWindow(), 40000);
-  out.firstRun = Boolean(first);
-  if (first) {
-    await delay(2500);
-    await step("first-run", { front: front() });
-    first.close();
-  }
+  // Atlas's first-run screen comes first (not again over an Atlas already set up); the plugin
+  // waits until it's answered.
+  out.firstRun = await answerFirstRun("first-run", OVER ? 15000 : 40000);
 
   const id = out.expect.id;
   if (out.expect.install) {
