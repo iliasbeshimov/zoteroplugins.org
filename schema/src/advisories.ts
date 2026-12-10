@@ -183,7 +183,9 @@ export const Advisories = z.object({
       }),
     )
     .default([])
-    .describe("Alerts the owner took down: the watch doesn't publish them again for these versions"),
+    .describe(
+      "Alerts the owner took down: the watch doesn't publish them again for these versions",
+    ),
 });
 
 export type Advisory = z.infer<typeof Advisory>;
