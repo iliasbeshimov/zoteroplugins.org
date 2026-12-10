@@ -200,7 +200,8 @@ async function run() {
  * Link mode (link.ps1, setting mode = "link"): Zotero runs as a person's would, from its default
  * profile, and the script opens zotero:// links through Windows. This answers the script's
  * questions until it says quit: cp-<name>.req asks for a checkpoint, written to cp-<name>.json
- * (Atlas's page, what's installed, the selected item, every window opened so far); quit.req quits.
+ * (Atlas's page, what's installed, the selected item, every window opened so far); closeatlas.req
+ * closes the Atlas window; quit.req quits.
  * It also keeps an item to select (itemkey.txt) and notes each start (start-<n>.json).
  */
 const opened = [];
@@ -234,7 +235,7 @@ async function runLink() {
   AM = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs").AddonManager;
   const keyFile = PathUtils.join(IO, "itemkey.txt");
   let key = await IOUtils.readUTF8(keyFile).catch(() => "");
-  if (!key || !Zotero.Items.getByLibraryAndKey(Zotero.Libraries.userLibraryID, key)) {
+  if (!key || !(await Zotero.Items.getByLibraryAndKeyAsync(Zotero.Libraries.userLibraryID, key))) {
     const item = new Zotero.Item("book");
     item.setField("title", "Atlas link check");
     await item.saveTx();
@@ -253,6 +254,13 @@ async function runLink() {
   for (;;) {
     for (const child of await IOUtils.getChildren(IO)) {
       const name = PathUtils.filename(child);
+      if (name === "closeatlas.req") {
+        await IOUtils.remove(child);
+        atlasWindow()?.close();
+        await delay(1500);
+        await write("closeatlas.json", { atlasWindow: Boolean(atlasWindow()) });
+        continue;
+      }
       if (name === "quit.req") {
         await IOUtils.remove(child);
         Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit);

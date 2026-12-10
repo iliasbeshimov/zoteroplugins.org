@@ -9,8 +9,9 @@ computer. Then, with Zotero Atlas in that profile and the driver (driver/, link 
   cold    Zotero closed: the link starts it, and Atlas opens on the plugin
   old     Atlas 1.6.3 (before the link): nothing happens, and nothing loops
   none    no Atlas: nothing happens, nothing loops, and select still works
-"Nothing loops": after the link, at most two zotero.exe ever (the one open and the one Windows
-starts to pass the link on) and one at the end, and no new window.
+"Nothing loops": after the link, at most two Zotero main processes ever (the one open and the one
+Windows starts to pass the link on; Zotero's helper processes, "-contentproc", don't count) and one
+at the end, and no window but Atlas's opened.
 
   pwsh sandbox/windows/install/link.ps1 -Setup Zotero-10.0.10_x64_setup.exe -Atlas zotero-atlas-1.7.0.xpi -Old zotero-atlas-1.6.3.xpi -Out out
 #>
@@ -129,7 +130,11 @@ $driver = (Resolve-Path (Join-Path $PSScriptRoot 'driver')).Path + '\'
 [IO.File]::WriteAllText((Join-Path $ext 'atlas-win-install-driver@zoteroplugins.invalid'), $driver)
 $atlasFile = Join-Path $ext 'atlas@zoteroatlas.com.xpi'
 
-function Zoteros { @(Get-Process zotero -ErrorAction SilentlyContinue | ForEach-Object { $_.Id }) }
+# Zotero's main processes: each Zotero also runs helper processes ("-contentproc"), which don't count.
+function Zoteros {
+  @(Get-CimInstance Win32_Process -Filter "Name = 'zotero.exe'" -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandLine -notmatch '-contentproc' } | ForEach-Object { $_.ProcessId })
+}
 function WaitStart([int] $count) {
   $f = Join-Path $IO "start-$count.json"
   $end = (Get-Date).AddSeconds(90)
@@ -150,7 +155,7 @@ function Ask([string] $name) {
 function Quit {
   New-Item -ItemType File -Force (Join-Path $IO 'quit.req') | Out-Null
   $end = (Get-Date).AddSeconds(30)
-  while ((Get-Date) -lt $end -and (Zoteros).Count) { Start-Sleep -Milliseconds 500 }
+  while ((Get-Date) -lt $end -and (Get-Process zotero -ErrorAction SilentlyContinue)) { Start-Sleep -Milliseconds 500 }
   Get-Process zotero -ErrorAction SilentlyContinue | Stop-Process -Force
   Start-Sleep -Seconds 2
 }
@@ -168,8 +173,16 @@ function Open([string] $address, [scriptblock] $how) {
   [ordered]@{ seen = $seen.Count; left = (Zoteros).Count }
 }
 function NoLoop([string] $case, $watch, $before, $after) {
-  $new = @($after.opened).Count - @($before.opened).Count
-  Check "${case}: nothing loops (zotero.exe seen $($watch.seen), left $($watch.left); new windows $new)" ($watch.seen -le 2 -and $watch.left -eq 1 -and $new -eq 0) "$(@($after.opened | Select-Object -Last 3 | ForEach-Object { $_.url }) -join ', ')"
+  if (-not $before -or -not $after) { Check "${case}: nothing loops" $false "the driver didn't answer"; return }
+  $new = @(@($after.opened) | Select-Object -Skip @($before.opened).Count | Where-Object { $_.url -notlike '*atlas.xhtml*' })
+  Check "${case}: nothing loops (Zotero seen $($watch.seen), left $($watch.left); other new windows $($new.Count))" ($watch.seen -le 2 -and $watch.left -eq 1 -and $new.Count -eq 0) "$(($new | ForEach-Object { $_.url }) -join ', ')"
+}
+function CloseAtlas {
+  $f = Join-Path $IO 'closeatlas.json'
+  Remove-Item $f -ErrorAction SilentlyContinue
+  New-Item -ItemType File -Force (Join-Path $IO 'closeatlas.req') | Out-Null
+  $end = (Get-Date).AddSeconds(20)
+  while ((Get-Date) -lt $end -and -not (Test-Path $f)) { Start-Sleep -Milliseconds 300 }
 }
 
 $starts = 0
@@ -194,10 +207,11 @@ Check 'warm: the Atlas window is in front' ([bool]($after.front -like '*atlas.xh
 
 $w = Open "zotero://select/library/items/$($s.key)"
 $sel = Ask 'select'
-Check "select: Zotero's own select link still selects the item" ([bool](@($sel.selected) -contains $s.key)) "selected = $(@($sel.selected) -join ',')"
+Check "select: Zotero's own select link still selects the item" ([bool]($sel -and $s.key -and @($sel.selected) -contains $s.key)) "selected = $(@($sel.selected) -join ',')"
 
 $edgeExe = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
 if ($edgeExe) {
+  CloseAtlas
   $before = Ask 'edge-before'
   $udd = Join-Path $Out 'browser-edge-link'
   New-Item -ItemType Directory -Force $udd | Out-Null
@@ -206,7 +220,8 @@ if ($edgeExe) {
   $w = Open $link { $script:edgeLine = node (Join-Path $PSScriptRoot 'browser.mjs') 9444 "$Site/p/$Slug" $Shots 'edge' link $link }
   Write-Host "edge: $edgeLine"
   $after = Ask 'edge-link'
-  Check "edge: clicked on zoteroplugins.org in Edge, the link opens $($entry.name) in Atlas" ([bool]($after.view.slug -eq $Slug -and @($after.opened).Count -gt @($before.opened).Count)) "view = $($after.view | ConvertTo-Json -Compress); new windows: $(@($after.opened).Count - @($before.opened).Count)"
+  Check "edge: clicked on zoteroplugins.org in Edge, the link opens $($entry.name) in Atlas" ([bool]($before -and -not $before.atlasWindow -and $after.atlasWindow -and $after.view.slug -eq $Slug)) "before: Atlas window $($before.atlasWindow); after: $($after.view | ConvertTo-Json -Compress)"
+  NoLoop 'edge' $w $before $after
   Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 }
 Quit
@@ -217,7 +232,7 @@ $w = Open $link
 $s2 = WaitStart $script:starts
 $cold = Ask 'cold-link'
 Check "cold: with Zotero closed, the link starts it and opens $($entry.name) in Atlas" ([bool]($s2 -and $cold.view.slug -eq $Slug)) "view = $($cold.view | ConvertTo-Json -Compress)"
-Check 'cold: one Zotero' ($w.left -eq 1) "zotero.exe seen $($w.seen), left $($w.left)"
+Check 'cold: one Zotero' ($w.left -eq 1 -and $w.seen -le 2) "Zotero seen $($w.seen), left $($w.left)"
 Quit
 
 # --- old Atlas, no Atlas -----------------------------------------------------------------------
@@ -228,7 +243,7 @@ Check 'old: Zotero starts with Atlas 1.6.3' ([bool]($s3.atlas.version -eq '1.6.3
 $before = Ask 'old-before'
 $w = Open $link
 $after = Ask 'old-link'
-Check 'old: with Atlas 1.6.3 the link does nothing' (-not $after.atlasWindow -and -not $after.plugin) "atlas window: $($after.atlasWindow)"
+Check 'old: with Atlas 1.6.3 the link does nothing' ([bool]($after -and -not $after.atlasWindow -and -not $after.plugin)) "atlas window: $($after.atlasWindow)"
 NoLoop 'old' $w $before $after
 Quit
 
@@ -238,11 +253,11 @@ Check 'none: Zotero starts without Atlas' ([bool]($s4 -and -not $s4.atlas)) "$($
 $before = Ask 'none-before'
 $w = Open $link
 $after = Ask 'none-link'
-Check 'none: without Atlas the link does nothing' (-not $after.atlasWindow -and -not $after.plugin) ''
+Check 'none: without Atlas the link does nothing' ([bool]($after -and -not $after.atlasWindow -and -not $after.plugin)) "$($after | ConvertTo-Json -Compress -Depth 2)"
 NoLoop 'none' $w $before $after
 $w = Open "zotero://select/library/items/$($s4.key)"
 $sel = Ask 'none-select'
-Check "none: Zotero's own select link still selects the item" ([bool](@($sel.selected) -contains $s4.key)) "selected = $(@($sel.selected) -join ',')"
+Check "none: Zotero's own select link still selects the item" ([bool]($sel -and $s4.key -and @($sel.selected) -contains $s4.key)) "selected = $(@($sel.selected) -join ',')"
 Quit
 
 # --- summary -----------------------------------------------------------------------------------

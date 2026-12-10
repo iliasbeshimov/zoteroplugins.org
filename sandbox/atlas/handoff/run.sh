@@ -27,7 +27,8 @@ HERE=sandbox/atlas/handoff
 pm() { podman --connection atlas-sandbox "$@"; }
 MITM=docker.io/mitmproxy/mitmproxy@sha256:62d266a86ee95187217866c0e35487837498daa3aa1cdce37d256f07e198a47b
 BASE=handoff-$(date +%Y%m%d-%H%M%S)
-RUNS=.cache/sandbox-io/runs
+# The machine sees only the main checkout's .cache/sandbox-io (as /io): a worktree uses that one.
+RUNS="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.cache/sandbox-io/runs"
 mkdir -p "$RUNS/$BASE/addon" "$RUNS/$BASE/proxy"
 chmod 777 "$RUNS/$BASE/proxy"
 cp sandbox/proxy/atlas_log.py "$RUNS/$BASE/addon/"
@@ -44,7 +45,7 @@ done
 
 NAMES=()
 cleanup() {
-  pm rm -f "${NAMES[@]}" handoff-proxy >/dev/null 2>&1 || true
+  pm rm -f ${NAMES[@]+"${NAMES[@]}"} handoff-proxy >/dev/null 2>&1 || true
   pm network rm handoff-net >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
