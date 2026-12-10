@@ -194,6 +194,12 @@ class Bundled(unittest.TestCase):
         self.assertEqual((a["install"], a["affects"]["min"]), ("paused", "2.3.0"))
         self.assertEqual(a["freeze"], [{"repo": "someone/plugin-1", "after": common.iso(NOW - timedelta(hours=1, seconds=1))}])
 
+    def test_a_bad_version_in_the_lockfile_is_private_with_its_own_wording(self):
+        doc, actions, notices, _ = run(empty_doc(), self.ev, self.bundled(version="1.0.1", released=ago(1),
+                                                                          source="lockfile"))
+        self.assertEqual((actions, notices[0]["pending"]), ([], []))
+        self.assertIn("built with pkg 1.0.1 installed, so it may be inside its file", notices[0]["drafts"][0]["text"])
+
     def test_unsure_or_unknown_versions_stay_private_unless_the_release_is_older(self):
         for kw in ({"version": "1.0.1", "exact": False}, {"version": None, "released": ago(1)}):
             doc, actions, notices, _ = run(empty_doc(), self.ev, self.bundled(**kw))

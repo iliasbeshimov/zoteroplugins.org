@@ -205,10 +205,11 @@ class Usage:
     and markers into the package; for 'bundled', `version` (None: unknown), `exact` and the release's time."""
 
     def __init__(self, kind, eco, name, plugin=None, certain=True, pinned=None, edges=(), version=None,
-                 exact=True, released=None, plugin_version=None, via=None):
+                 exact=True, released=None, plugin_version=None, via=None, source=None):
         self.kind, self.eco, self.name, self.plugin, self.certain = kind, eco, norm(eco, name), plugin, certain
         self.pinned, self.edges, self.version, self.exact = pinned, list(edges), version, exact
         self.released, self.plugin_version, self.via = released, plugin_version, via
+        self.source = source  # 'bundled': where the scanner read the version (a lockfile: built with it)
 
     def effect(self, bad, s, now, first_bad=None):
         """'paused' | 'warned' | 'private' | None for this plugin, given the bad versions ('*' = the
@@ -230,7 +231,9 @@ class Usage:
             if allv:
                 return "private"
             if self.version in bad:
-                return "paused" if self.exact else "private"
+                # paused only on the file's own evidence: a lockfile says what the build had installed,
+                # not that it ended up in the file (an install-time worm may never reach it)
+                return "paused" if self.exact and self.source != "lockfile" else "private"
             return None
         if allv:
             return "warned" if self.kind == "runs" and self.certain else "private"
@@ -313,10 +316,12 @@ def draft(doc, now, plugin, eco, name, bad, effect, sources, first_bad, taken, u
                 f"{name} recently, remove it.")
     elif usage is not None and usage.kind == "bundled":
         title = f"may include a hacked copy of {name}"
+        has = (f"This plugin's release was built with {name} {usage.version} installed, so it may be inside its file."
+               if usage.source == "lockfile" and usage.version else
+               f"This plugin's release file bundles {name}, and we can't tell which version.")
         text = (f"{_someone(first_bad, now)} used the developer's account to publish {name} {vs} on {R} with "
-                f"malware in it. This plugin's release file bundles {name}, and we can't tell which version. If you "
-                f"installed or updated the plugin since then, remove it from Zotero (Tools → Plugins) until its "
-                f"developer confirms the release is clean.")
+                f"malware in it. {has} If you installed or updated the plugin since then, remove it from Zotero "
+                f"(Tools → Plugins) until its developer confirms the release is clean.")
     else:
         title = f"can install a hacked version of {name}"
         text = (f"{_someone(first_bad, now)} used the developer's account to publish {name} {vs} on {R} with "
@@ -550,7 +555,7 @@ def run(doc, ev, uses, now, repo_check, repos_of=lambda eco, name: [], plugin_re
                     upstream.setdefault(u.via, set()).add((u.plugin or {}).get("slug"))
                     continue
                 private_plugins.append(u.plugin)
-                if u.kind == "bundled" and (u.version is None or not u.exact):
+                if u.kind == "bundled" and (u.version is None or (not u.exact and u.source != "lockfile")):
                     pending.add((u.plugin or {}).get("slug"))
                 eff = e2 if e2 in ("paused", "warned") else e1 if e1 in ("paused", "warned") else "warned"
                 if addon:

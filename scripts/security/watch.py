@@ -176,7 +176,7 @@ class Watch:
             for bp, pl in pls:
                 self.use(decide.Usage("bundled", eco, name, plugin=pl, version=b.get("version"),
                                       exact=bp.get("exact", True), released=bp.get("releasedAt"),
-                                      plugin_version=bp.get("pluginVersion")))
+                                      plugin_version=bp.get("pluginVersion"), source=b.get("versionFrom")))
             self.want(eco, name, b.get("version"))
             if b.get("versionFrom") == "lockfile":
                 continue
