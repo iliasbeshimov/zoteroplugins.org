@@ -593,8 +593,6 @@ export interface SiteAlert {
   details: { happened: string; affected: string; todo: string[] } | null;
   steps: { text: string; done: string | null }[];
   sources: { label: string; url: string }[];
-  /** When the watch job last went over the alerts. */
-  checked: string;
 }
 
 let advisoriesDoc: Advisories | null = null;
@@ -607,7 +605,7 @@ function loadAdvisories(): Advisories {
   return advisoriesDoc;
 }
 
-function siteAlert(a: Advisory, checked: string): SiteAlert {
+function siteAlert(a: Advisory): SiteAlert {
   return {
     id: a.id,
     headline: `${a.name} ${a.title}`,
@@ -617,7 +615,6 @@ function siteAlert(a: Advisory, checked: string): SiteAlert {
     details: a.details ?? null,
     steps: a.steps.map((s) => ({ text: s.text, done: s.doneAt ? fmtDate(s.doneAt) : null })),
     sources: a.sources,
-    checked: fmtDate(checked),
   };
 }
 
@@ -639,7 +636,7 @@ function alertsOf(addonId: string | null | undefined): Pick<Plugin, "alert" | "p
     .filter((a) => a.addon === addonId && Date.parse(a.liftedAt) >= cutoff)
     .sort((a, b) => b.liftedAt.localeCompare(a.liftedAt))[0];
   return {
-    alert: open ? siteAlert(open, doc.updatedAt) : null,
+    alert: open ? siteAlert(open) : null,
     pastAlert: past
       ? {
           title: `${past.name} ${past.title}`,
