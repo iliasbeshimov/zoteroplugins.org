@@ -22,6 +22,7 @@ import {
   readXpiManifests,
   type XpiManifest,
 } from "../src/census/xpi.ts";
+import { freezeOf, frozenOut } from "../src/freeze.ts";
 import type { GitHub, GraphqlError } from "../src/net/github.ts";
 import { buildZip, memoryReader } from "./helpers/zip.ts";
 
@@ -328,6 +329,29 @@ describe("helpers", () => {
       expect(repo).toBe(repo.toLowerCase());
       expect(Number.isNaN(Date.parse(after))).toBe(false);
     }
+  });
+
+  // The file names repositories in lower case (the schema says so); callers may not.
+  it("finds a freeze whatever the case of the repository's name", async () => {
+    const { mkdtemp, readFile, writeFile } = await import("node:fs/promises");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const doc = JSON.parse(
+      await readFile(new URL("../../data/advisories.json", import.meta.url), "utf8"),
+    );
+    doc.advisories = [
+      { ...doc.advisories[0], freeze: [{ repo: "dev/hijacked", after: "2026-12-02T21:04:11Z" }] },
+    ];
+    const file = join(await mkdtemp(join(tmpdir(), "freeze-")), "advisories.json");
+    await writeFile(file, JSON.stringify(doc));
+    const freezes = await loadFreezes(file);
+    expect([...freezes.keys()]).toEqual(["dev/hijacked"]);
+    expect(freezeOf(freezes, "dev/HIJACKED")).toBe("2026-12-02T21:04:11Z");
+    expect(freezeOf(freezes, "dev/other")).toBeUndefined();
+    expect(frozenOut("2026-12-02T21:04:11Z", "2026-12-02T21:04:11Z")).toBe(false);
+    expect(frozenOut("2026-12-10T17:20:33Z", "2026-12-02T21:04:11Z")).toBe(true);
+    expect(frozenOut(null, "2026-12-02T21:04:11Z")).toBe(true);
+    expect(frozenOut(null, undefined)).toBe(false);
   });
 
   it("classifies maintenance by last activity", () => {

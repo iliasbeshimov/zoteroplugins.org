@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { SandboxHostUsage, SandboxRecord } from "@atlas/schema";
+import type { Release, SandboxHostUsage, SandboxRecord } from "@atlas/schema";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { CensusRow } from "../src/census/run.ts";
 import {
@@ -27,12 +27,14 @@ import {
 import { describeChange, type Snapshot } from "../src/profile/regress.ts";
 import {
   finishCheck,
+  followsUpdateFile,
   hintsFrom,
   orderBuilds,
   ownNewerFile,
   PROFILER_VERSION,
   separateRecords,
   stable,
+  storedTagRelease,
   type UpdateCheck,
   unchangedRelease,
   writtenForAnotherFile,
@@ -1326,6 +1328,63 @@ describe("a card for the file its own update address serves (D47)", () => {
     expect(ownNewerFile(check({ version: "0.6.3" }), repo, lead)).toBe(false);
     expect(ownNewerFile(check({ hashMatches: false }), repo, lead)).toBe(false);
     expect(ownNewerFile(check({ result: "not-analysed" }), repo, lead)).toBe(false);
+  });
+});
+
+describe("an advisory's freeze holds the card on the release from before the incident", () => {
+  // zotero-mcp: the census keeps v0.17.5; the project's update address serves the hacked 0.18.1.
+  const repo = "54yyyu/zotero-mcp";
+  const after = "2026-12-02T21:04:11Z";
+  const lead = { doc: { version: "0.17.5" } } as unknown as Parameters<typeof ownNewerFile>[2];
+  const check = {
+    result: "different-file",
+    version: "0.18.1",
+    link: "https://github.com/54yyyu/zotero-mcp/releases/download/v0.18.1/zotero-agent.xpi",
+  } as UpdateCheck;
+  const target = (publishedAt: string | null) =>
+    ({ doc: { version: "0.18.1", publishedAt } }) as unknown as Parameters<
+      typeof followsUpdateFile
+    >[3];
+
+  it("doesn't follow the update address to a file from after the freeze", () => {
+    expect(followsUpdateFile(check, repo, lead, target("2026-12-10T17:20:33Z"), undefined)).toBe(
+      true,
+    );
+    expect(followsUpdateFile(check, repo, lead, target("2026-12-10T17:20:33Z"), after)).toBe(false);
+    // A file of unknown date while a freeze is set stays out too.
+    expect(followsUpdateFile(check, repo, lead, target(null), after)).toBe(false);
+    expect(followsUpdateFile(check, repo, lead, target("2026-12-01T00:00:00Z"), after)).toBe(true);
+  });
+
+  it("rebuilds offline from the census's release, not the stored later file", () => {
+    const doc = (tag: string | null, version: string, publishedAt: string, id: number) =>
+      ({
+        tag,
+        version,
+        publishedAt,
+        prerelease: false,
+        asset: {
+          name: "zotero-agent.xpi",
+          url: `https://github.com/${repo}/releases/download/v${version}/zotero-agent.xpi`,
+          size: 1,
+          sha256: version.replaceAll(".", "").padEnd(64, "0"),
+          githubAssetId: id,
+          uploadedAt: publishedAt,
+          uploader: null,
+        },
+      }) as unknown as Release;
+    const known = new Map([
+      ["a", { file: "0.18.1.json", doc: doc(null, "0.18.1", "2026-12-10T17:20:33Z", 0) }],
+      ["b", { file: "0.17.5.json", doc: doc("v0.17.5", "0.17.5", after, 7) }],
+      ["c", { file: "0.17.4.json", doc: doc("v0.17.4", "0.17.4", "2026-11-30T00:00:00Z", 6) }],
+    ]);
+    const r = storedTagRelease("v0.17.5", known);
+    expect(r?.tag_name).toBe("v0.17.5");
+    expect(r?.published_at).toBe(after);
+    expect(r?.assets.map((a) => a.browser_download_url)).toEqual([
+      `https://github.com/${repo}/releases/download/v0.17.5/zotero-agent.xpi`,
+    ]);
+    expect(storedTagRelease("v9", known)).toBeNull();
   });
 });
 

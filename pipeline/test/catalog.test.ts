@@ -356,6 +356,23 @@ describe("previousReleases", () => {
     });
   });
 
+  it("offers no earlier release published after an advisory's freeze", () => {
+    const at = (version: string, publishedAt: string) =>
+      ({ ...doc(version), publishedAt }) as Release;
+    const releasesOf = () => [
+      at("1.1.0", "2026-09-01T00:00:00Z"),
+      at("1.1.5", "2026-12-10T17:20:33Z"), // numbered below 1.2.0, published by whoever has the account
+      at("1.0.0", "2026-08-01T00:00:00Z"),
+    ];
+    const listed = (freezes?: Map<string, string>) =>
+      catalogEntry(
+        profile({}),
+        sources({ releasesOf, ...(freezes ? { freezes } : {}) }),
+      )?.previous?.map((p) => p.version);
+    expect(listed()).toEqual(["1.1.5", "1.1.0", "1.0.0"]);
+    expect(listed(new Map([["dev/demo", "2026-10-01T00:00:00Z"]]))).toEqual(["1.1.0", "1.0.0"]);
+  });
+
   it("takes a version's first document, so its own file wins over other builds", () => {
     const own = doc("1.0.0");
     const other = { ...doc("1.0.0"), asset: { ...doc("1.0.0").asset, name: "demo-z7.xpi" } };

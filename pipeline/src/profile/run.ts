@@ -26,6 +26,7 @@ import {
 import { type CensusRow, maintenanceOf } from "../census/run.ts";
 import type { XpiManifest } from "../census/xpi.ts";
 import { loadConfig, requireGithubToken } from "../config.ts";
+import { type Freezes, freezeOf, frozenOut, loadFreezes } from "../freeze.ts";
 import { loadLibraryIndex } from "../libs/index.ts";
 import { cachedRest, GitHub } from "../net/github.ts";
 import { DiskCache, fetchWithRetry, mapLimit } from "../net/http.ts";
@@ -137,6 +138,8 @@ export interface Context {
   httpCache: DiskCache;
   /** Lockfiles in plugins' repositories at a release's tag, for bundled libraries' versions. */
   lockfiles: LockfileRead;
+  /** Open advisories' freezes (../freeze.ts): no file published after one is the plugin's file. */
+  freezes?: Freezes;
 }
 
 export interface Candidate {
@@ -281,6 +284,7 @@ export async function makeContext(
       token: config.githubToken,
       offline: Boolean(opts.offline),
     }),
+    freezes: await loadFreezes(),
     cacheDir: config.cacheDir,
     userAgent: config.userAgent,
     now: new Date().toISOString(),
@@ -453,6 +457,10 @@ export async function gather(
   const artifacts: Artifact[] = [];
   let release: RestRelease | null = null;
   let scanError: string | null = null;
+  // An open advisory's freeze on the repository: no file published after it becomes the card's.
+  const frozenAfter = freezeOf(ctx.freezes, row.repo);
+  // Offline, a stored card for a file from after the freeze gives way to the census's release.
+  let storedFrozen = false;
   if (kind === "no-release" || !row.latestTag) {
     scanError = "No .xpi release on GitHub";
   } else {
@@ -462,6 +470,10 @@ export async function gather(
         : ctx.force
           ? null
           : unchangedRelease(row, existing, known);
+      if (ctx.offline && release && frozenOut(release.published_at, frozenAfter)) {
+        storedFrozen = true;
+        release = storedTagRelease(row.latestTag, known);
+      }
       if (!release && ctx.offline) throw new Error("no stored release");
       if (!release) {
         const rel = await ctx.gh.rest<RestRelease>(
@@ -483,7 +495,7 @@ export async function gather(
       // Offline, only builds we have stored.
       // Offline, a card for its update address's file keeps that file whatever it's called
       // (zoteroquicklook's update address serves zoteroquicklook.zoteroplugin).
-      const served = ctx.offline && existing?.install?.fromUpdateAddress;
+      const served = ctx.offline && !storedFrozen && existing?.install?.fromUpdateAddress;
       const xpis = release.assets
         .filter(
           (a) =>
@@ -512,7 +524,7 @@ export async function gather(
       separateRecords(artifacts);
       // Rebuilt from a card that was for its update address's file: that's still what it is.
       const prev = existing?.install;
-      if (ctx.offline && prev?.fromUpdateAddress)
+      if (ctx.offline && !storedFrozen && prev?.fromUpdateAddress)
         for (const art of artifacts)
           if (art.doc.asset.sha256 === prev.asset.sha256) {
             const stored = known.get(art.doc.asset.sha256)?.doc;
@@ -551,7 +563,11 @@ export async function gather(
       // (zotero-plugin-paper-reading: release 0.6.3, its update address 0.6.15 from the repo):
       // every installed copy runs that file, so the card is for it (D47).
       const target = update?.target;
-      if (target && update && ownNewerFile(update.check, row.repo, lead)) {
+      if (
+        target &&
+        update &&
+        followsUpdateFile(update.check, row.repo, lead, target, frozenAfter)
+      ) {
         release = {
           tag_name: "",
           author: null,
@@ -858,6 +874,21 @@ export function ownNewerFile(check: UpdateCheck, repo: string, lead: Artifact): 
     /^https:\/\/(?:github\.com|raw\.githubusercontent\.com)\/([^/]+\/[^/]+)\//i,
   );
   return Boolean(m?.[1] && m[1].toLowerCase() === repo.toLowerCase());
+}
+
+/**
+ * Whether the card moves to the file the project's own update address serves: newer than the
+ * release, and not published after an open advisory's freeze (the card then stays on the
+ * release from before the incident).
+ */
+export function followsUpdateFile(
+  check: UpdateCheck,
+  repo: string,
+  lead: Artifact,
+  target: Artifact,
+  frozenAfter: string | undefined,
+): boolean {
+  return ownNewerFile(check, repo, lead) && !frozenOut(target.doc.publishedAt, frozenAfter);
 }
 
 /** Whether the update address serves this very file (by its download link or its hash). */
@@ -1405,6 +1436,38 @@ export function unchangedRelease(
           uploader: null,
         })),
     ],
+  };
+}
+
+/**
+ * A release's analysed files as stored in data/generated, by tag: what an offline rebuild uses
+ * when the stored card is for a file from after an advisory's freeze.
+ */
+export function storedTagRelease(
+  tag: string,
+  known: Map<string, { file: string; doc: ReleaseDoc }>,
+): RestRelease | null {
+  const docs = [...known.values()]
+    .map((k) => k.doc)
+    .filter((d) => d.tag === tag)
+    .sort((a, b) => (a.asset.githubAssetId ?? 0) - (b.asset.githubAssetId ?? 0));
+  const first = docs[0];
+  if (!first) return null;
+  return {
+    tag_name: tag,
+    ...releaseAuthorOf(first),
+    published_at: first.publishedAt,
+    created_at: first.publishedAt ?? "",
+    prerelease: first.prerelease,
+    assets: docs.map((d) => ({
+      id: d.asset.githubAssetId ?? 0,
+      name: d.asset.name,
+      size: d.asset.size,
+      updated_at: d.asset.uploadedAt ?? "",
+      browser_download_url: d.asset.url,
+      digest: `sha256:${d.asset.sha256}`,
+      uploader: d.asset.uploader ? { login: d.asset.uploader } : null,
+    })),
   };
 }
 

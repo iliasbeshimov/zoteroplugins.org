@@ -24,6 +24,7 @@ import {
 } from "@atlas/schema";
 import { loadGrowth, loadUsage } from "@atlas/schema/usage";
 import { compareVersions } from "../census/compat.ts";
+import { type Freezes, freezeOf, loadFreezes, unfrozen } from "../freeze.ts";
 import { paths, repoRoot } from "../paths.ts";
 import { RULES_VERSION } from "./score.ts";
 import { writeWatchlist } from "./watchlist.ts";
@@ -53,6 +54,8 @@ export interface CatalogSources {
   ratings?: PublicRatings["plugins"];
   /** The release documents of a plugin's analysed versions (data/generated/<slug>/<version>.json). */
   releasesOf?: (slug: string) => Release[];
+  /** Open advisories' freezes (../freeze.ts): no release from after one is offered. */
+  freezes?: Freezes;
   /** The site's one-line taglines (data/census/taglines.json), keyed by owner/name. */
   taglines?: Record<string, string>;
   /** owner/name in lower case → about how many copies of Zotero have it (census history). */
@@ -209,7 +212,10 @@ export function catalogEntry(p: PluginProfile, src: CatalogSources): CatalogEntr
     maintenance: p.maintenance.status,
     lastReleaseAt: p.maintenance.lastReleaseAt,
     docsChineseOnly: p.languages.chineseOnlyDocs,
-    previous: previousReleases(src.releasesOf?.(p.slug) ?? [], inst.version),
+    previous: previousReleases(
+      unfrozen(src.releasesOf?.(p.slug) ?? [], freezeOf(src.freezes, p.repo)),
+      inst.version,
+    ),
     ratings: ratingsOf(src.ratings?.[p.slug], inst.version),
     ...(line ? { line } : {}),
     ...(src.icons ? { icon: src.icons.has(p.slug) } : {}),
@@ -423,6 +429,7 @@ export async function loadCatalogSources(profiles: PluginProfile[]): Promise<Cat
     release: (file) => releases.get(file) ?? null,
     ratings: ratings.success ? ratings.data.plugins : {},
     releasesOf: (slug) => versions.get(slug) ?? [],
+    freezes: await loadFreezes(),
   };
 }
 
