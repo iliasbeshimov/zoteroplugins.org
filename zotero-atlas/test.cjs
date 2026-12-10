@@ -940,8 +940,8 @@ const run = async (name, fn) => {
         "next check scheduled",
       );
       assert.ok(
-        t.timers.some((x) => x.ms === 6 * 60 * 60 * 1000),
-        "advisories every 6 hours",
+        t.timers.some((x) => x.ms === 60 * 60 * 1000),
+        "advisories every hour",
       );
       assert.ok(!t.http.some((h) => h.url.includes("zoteroatlas.com")), "'no' sends nothing");
 
@@ -2045,15 +2045,20 @@ const run = async (name, fn) => {
   );
 
   await run(
-    "advisories: fetched every 6 hours, matched by version, critical ones interrupt",
+    "advisories: checked every hour (a 304 when unchanged), matched by version, critical ones interrupt",
     async () => {
       const e = entry({ id: "q@x", name: "QuickCite" });
       let advFetches = 0;
+      let unchanged = false;
       const t = load({
-        http: (_m, url) => {
+        http: (_m, url, o) => {
           if (url === CATALOG_URL) return ok200(catalogJson([e]));
           assert.equal(url, ADV_URL);
           advFetches++;
+          if (unchanged) {
+            assert.equal(o.headers["If-None-Match"], '"e1"', "asks only whether it changed");
+            return { status: 304, responseText: "", getResponseHeader: () => null };
+          }
           return ok200(
             advJson([
               {
@@ -2088,7 +2093,25 @@ const run = async (name, fn) => {
       assert.equal(al.url, "https://zoteroplugins.org/p/x");
       assert.ok(t.files["/data/zotero-atlas/advisories.json"], "kept on disk");
       await t.s.Zotero.ZoteroAtlas.review(false);
-      assert.equal(advFetches, 1, "within 6 hours the saved copy is used");
+      assert.equal(advFetches, 1, "within the hour the saved copy is used");
+      const fire = async (ms) => {
+        const x = t.timers.find((y) => y.ms === ms);
+        assert.ok(x, `a timer of ${ms} ms`);
+        t.timers.splice(t.timers.indexOf(x), 1);
+        x.fn();
+        await settle(20);
+      };
+      unchanged = true;
+      await fire(20000); // the first check, which schedules the advisories
+      const before = advFetches;
+      await fire(60 * 60 * 1000);
+      assert.equal(advFetches, before + 1, "an hour later it asks again");
+      assert.ok(
+        t.timers.some((x) => x.ms === 60 * 60 * 1000),
+        "and again an hour after that",
+      );
+      const still = await t.s.Zotero.ZoteroAtlas.review(false);
+      assert.equal(still.items[0].alerts[0].level, "critical", "a 304 keeps the saved list");
       t.addons[0].version = "1.2.1";
       const fixed = await t.s.Zotero.ZoteroAtlas.review(false);
       assert.ok(!fixed.items[0].alerts.some((a) => a.flag === "advisory"), "1.2.1 isn't affected");

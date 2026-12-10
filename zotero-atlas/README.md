@@ -170,7 +170,7 @@ after which even we can't match it to anything. Every rating is checked before i
 how fake ones are spotted isn't published, so it can't be gamed.
 
 Whatever you choose, the plugin fetches the catalogue once a day and its list of
-known security problems every 6 hours, both from GitHub (raw.githubusercontent.com, the
+known security problems every hour (an unchanged list isn't downloaded again), both from GitHub (raw.githubusercontent.com, the
 catalogue's public repository). Find plugins shows plugin icons and screenshots from the same
 repository; pictures from anywhere else, a README's own host for example, are never loaded. When
 you click Install or go back to an earlier version,

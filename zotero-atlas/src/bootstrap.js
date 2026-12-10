@@ -46,7 +46,8 @@
  *
  * What it contacts:
  * - raw.githubusercontent.com, the directory's public repository: the catalogue (catalog.json)
- *   once a day, and the list of known security problems (advisories.json) every 6 hours. Find
+ *   once a day, and the list of known security problems (advisories.json) every hour, asking
+ *   with its ETag so an unchanged list isn't downloaded again. Find
  *   plugins shows plugin icons and screenshots from the same repository (site/public/icons and
  *   site/public/shots); pictures from anywhere else are never loaded.
  *   github.com for a plugin file when you click Install or go back to an earlier version.
@@ -122,7 +123,7 @@ const DAY = 24 * HOUR;
 const WEEK = 7 * DAY;
 const START_DELAY = 20 * 1000; // after startup, before the first check: let Zotero settle
 const ASK_DELAY = 8 * 1000; // after the main window opens, before the first-run screen
-const ADVISORIES_EVERY = 6 * HOUR;
+const ADVISORIES_EVERY = HOUR;
 const STUCK_AFTER = 3 * DAY; // behind the listed version this long, with nothing held: tell
 const RECENT = 30 * DAY; // updates shown under "Updates", with a way back
 const WAIT_AT_MOST = WEEK; // an update we haven't checked by then is yours to decide
@@ -395,7 +396,7 @@ function dataFile(name) {
 const holding = () => pref(PREF.updates) === "hold";
 
 // ---------------------------------------------------------------------------------------------
-// The catalogue (once a day) and the advisories (every 6 hours), both from the directory's repository
+// The catalogue (once a day) and the advisories (every hour), both from the directory's repository
 
 async function readSaved(name) {
   try {
