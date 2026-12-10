@@ -6,10 +6,19 @@ name: Security watch
 # advisories.yml to deploy them; anything without public evidence goes to private issues in the
 # outreach repository. The log says only how many packages it checked, and nothing it learns from
 # the malware analysis is written to the cache, a commit or the log.
+#
+# On time, the census-clock Cloudflare Worker (workers/census-clock) starts it at :17 every hour with
+# if_due; GitHub's own schedule, often late, is the backstop. Either skips itself when a watch ran or
+# is running from a run started in the last 30 minutes. A plain hand dispatch always runs.
 on:
   schedule:
     - cron: "17 * * * *"
   workflow_dispatch:
+    inputs:
+      if_due:
+        description: Skip when a watch started in the last 30 minutes
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -20,7 +29,37 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  due:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      run: ${{ steps.due.outputs.run }}
+    steps:
+      - name: Due?
+        id: due
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECK: ${{ github.event_name == 'schedule' || inputs.if_due }}
+        run: |
+          if [ "$CHECK" != "true" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          since=$(date -u -d '30 minutes ago' +%Y-%m-%dT%H:%M:%SZ)
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/security-watch.yml/runs?created=%3E%3D$since&per_page=20" \
+              --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID) | .id"); do
+            # a run whose watch job was skipped doesn't count; one queued, running or done does
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs" \
+                --jq '.jobs[] | select(.name == "watch" and .conclusion != "skipped") | .id' | grep -q .; then
+              echo "A watch started since $since: this run skips."
+              echo "run=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
   watch:
+    needs: due
+    if: needs.due.outputs.run == 'true'
     runs-on: ubuntu-latest
     # Ticks and lifts wait up to 40 minutes for a running census.
     timeout-minutes: 58
