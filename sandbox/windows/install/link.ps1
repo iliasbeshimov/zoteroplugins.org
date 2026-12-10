@@ -71,6 +71,9 @@ try {
 } catch { Write-Host "Couldn't set the policies: $_" }
 # The Start menu can open by itself on the ARM image and keep the foreground from every app.
 function Calm { Get-Process WWAHost, CloudExperienceHostBroker, UserOOBEBroker, SearchHost, StartMenuExperienceHost -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue }
+# On ARM runners Windows can leave no Zotero window active; only there does the driver fall back to
+# the topmost or last active Zotero window when it says which one is in front.
+$arm = [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq [Runtime.InteropServices.Architecture]::Arm64
 Calm
 
 $catalog = Invoke-RestMethod 'https://raw.githubusercontent.com/iliasbeshimov/zoteroplugins.org/main/data/generated/catalog.json'
@@ -129,6 +132,7 @@ user_pref("extensions.atlas-win-install.mode", "link");
 user_pref("extensions.atlas-win-install.io", "$(& $js $IO)");
 user_pref("extensions.atlas-win-install.slug", "$Slug");
 user_pref("extensions.atlas-win-install.pluginid", "$($entry.id)");
+user_pref("extensions.atlas-win-install.loose-front", "$(if ($arm) { 'yes' })");
 "@
 $driver = (Resolve-Path (Join-Path $PSScriptRoot 'driver')).Path + '\'
 [IO.File]::WriteAllText((Join-Path $ext 'atlas-win-install-driver@zoteroplugins.invalid'), $driver)

@@ -29,6 +29,9 @@ const IO = setting("io");
 const FILE = setting("file");
 const SLUG = setting("slug") || "zoplicate";
 const OVER = setting("over");
+// Only on ARM runners, where Windows can leave no Zotero window active (the Start menu takes the
+// foreground): there, the topmost or last active Zotero window counts, marked so.
+const LOOSE_FRONT = setting("loose-front") === "yes";
 const ATLAS = "atlas@zoteroatlas.com";
 const CATALOG =
   "https://raw.githubusercontent.com/iliasbeshimov/zoteroplugins.org/main/data/generated/catalog.json";
@@ -91,12 +94,13 @@ async function addon(id) {
 }
 
 /**
- * The Zotero window in front: the active one, or, when another app holds the foreground (a
- * runner's console can), the topmost of Zotero's windows (marked so).
+ * The Zotero window in front: the active one. With loose-front (ARM runners only), when another
+ * app holds the foreground, the topmost or last active of Zotero's windows (marked so).
  */
 function front() {
   const w = Services.focus.activeWindow;
   if (w) return w.document?.documentURI || "?";
+  if (!LOOSE_FRONT) return null;
   try {
     for (const top of Services.wm.getZOrderDOMWindowEnumerator(null, true)) {
       if (!top.closed)
@@ -230,6 +234,15 @@ async function run() {
     return v?.slug ? v : null;
   }, 60000);
   await delay(2500);
+  // Zotero's notice ("... is installed") closes by itself after 8 s and gives the focus to the
+  // window it belongs to: look once it's gone.
+  out.noticeGone = Boolean(
+    await waitFor(
+      () => !windows().some((w) => w.document?.documentURI?.includes("progressWindow")),
+      20000,
+    ),
+  );
+  await delay(1500);
   out.view = shown || atlasView();
   out.atlasWindow = Boolean(atlasWindow());
   out.front = front();
@@ -374,7 +387,22 @@ function startup() {
     noteFocus(win);
     win.addEventListener(
       "load",
-      () => opened.push({ at: Date.now(), url: win.document?.documentURI || "?" }),
+      () => {
+        const entry = {
+          at: Date.now(),
+          url: win.document?.documentURI || "?",
+          opener: win.opener?.document?.documentURI || null,
+        };
+        opened.push(entry);
+        // A notice's words are filled in after it loads.
+        win.setTimeout(() => {
+          entry.text = win.document?.documentElement?.textContent
+            ?.replace(/\s+/g, " ")
+            .trim()
+            .slice(0, 200);
+        }, 1000);
+        win.addEventListener("unload", () => (entry.closedAt = Date.now()), { once: true });
+      },
       { once: true },
     );
   });

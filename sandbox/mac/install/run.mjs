@@ -361,6 +361,12 @@ if (existsSync(file)) {
         z.plugin?.active && z.plugin?.version === x.version,
         JSON.stringify(z.plugin),
       );
+      const notes = (z.opened || []).filter((o) => o.url?.includes("progressWindow"));
+      check(
+        `Zotero: a notice says ${x.name} is installed`,
+        notes.some((o) => o.text?.includes(`${x.name} is installed`)),
+        notes.map((o) => `${o.text} (on ${o.opener?.split("/").pop()})`).join(" | "),
+      );
     } else {
       check(
         `Zotero: Atlas installed nothing (${x.grade} or no file for this Zotero)`,
@@ -373,7 +379,11 @@ if (existsSync(file)) {
       z.view?.slug === SLUG,
       `view = ${JSON.stringify(z.view)}`,
     );
-    check("Zotero: the Atlas window is in front", z.atlasInFront, `in front: ${z.front}`);
+    check(
+      `Zotero: the Atlas window is in front${z.noticeGone ? ", after the notice closed" : ""}`,
+      z.atlasInFront && z.noticeGone,
+      `in front: ${z.front}; notice gone: ${z.noticeGone}`,
+    );
     check(
       "Zotero: Atlas remembers it handled this file (once per file)",
       z.handoffPref && z.handoffPref === z.atlas?.source,

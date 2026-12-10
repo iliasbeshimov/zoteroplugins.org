@@ -67,6 +67,9 @@ try {
 } catch { Write-Host "Couldn't set the policies: $_" }
 # The Start menu can open by itself on the ARM image and keep the foreground from every app.
 function Calm { Get-Process WWAHost, CloudExperienceHostBroker, UserOOBEBroker, SearchHost, StartMenuExperienceHost -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue }
+# On ARM runners Windows can leave no Zotero window active; only there does the driver fall back to
+# the topmost or last active Zotero window when it says which one is in front.
+$arm = [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq [Runtime.InteropServices.Architecture]::Arm64
 Calm
 
 $listed = Invoke-RestMethod "$Site/data/atlas-file.json"
@@ -182,6 +185,7 @@ user_pref("extensions.atlas-win-install.io", "$(& $js $IO)");
 user_pref("extensions.atlas-win-install.file", "$(& $js $file)");
 user_pref("extensions.atlas-win-install.slug", "$Slug");
 user_pref("extensions.atlas-win-install.over", "$(if ($Over) { & $js ([IO.Path]::GetFullPath($Over)) })");
+user_pref("extensions.atlas-win-install.loose-front", "$(if ($arm) { 'yes' })");
 "@)
   $driver = (Resolve-Path (Join-Path $PSScriptRoot 'driver')).Path + '\'
   [IO.File]::WriteAllText((Join-Path $P 'extensions\atlas-win-install-driver@zoteroplugins.invalid'), $driver)
@@ -228,11 +232,13 @@ user_pref("extensions.atlas-win-install.over", "$(if ($Over) { & $js ([IO.Path]:
     }
     if ($x.install) {
       Check "Zotero: Atlas installed $($x.name) by itself" ([bool]($z.plugin.active -and $z.plugin.version -eq $x.version)) "$($z.plugin | ConvertTo-Json -Compress)"
+      $notes = @($z.opened | Where-Object { $_.url -like '*progressWindow*' -and $_.text -like "*$($x.name) is installed*" })
+      Check "Zotero: a notice says $($x.name) is installed" ($notes.Count -ge 1) (($z.opened | Where-Object { $_.url -like '*progressWindow*' } | ForEach-Object { "$($_.text) (on $(Split-Path $_.opener -Leaf))" }) -join ' | ')
     } else {
       Check "Zotero: Atlas installed nothing ($($x.grade) or no file for this Zotero)" (-not $z.plugin) "$($z.plugin | ConvertTo-Json -Compress)"
     }
     Check "Zotero: Atlas opened on $($x.name)" ([bool]($z.view.slug -eq $Slug)) "view = $($z.view | ConvertTo-Json -Compress)"
-    Check 'Zotero: the Atlas window is in front' ([bool]$z.atlasInFront) "in front: $($z.front)"
+    Check "Zotero: the Atlas window is in front$(if ($z.noticeGone) { ', after the notice closed' })" ([bool]($z.atlasInFront -and $z.noticeGone)) "in front: $($z.front); notice gone: $($z.noticeGone)"
     Check 'Zotero: Atlas remembers it handled this file (once per file)' ([bool]($z.handoffPref -and $z.handoffPref -eq $z.atlas.source)) "handoff = $($z.handoffPref)"
   }
 }
