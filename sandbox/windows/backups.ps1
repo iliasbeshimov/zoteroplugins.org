@@ -6,7 +6,7 @@ Zotero with Atlas and the test driver (sandbox/backups/driver/) in a new profile
 starts it again when the driver kills it, and holds a file open when the driver asks. Every check
 goes to <Out>\results\log.jsonl; summary.json counts them.
 
-  pwsh sandbox/windows/backups.ps1 -Zotero C:\zotero\zotero.exe -Xpi zotero-atlas-1.8.1.xpi -Out out
+  pwsh sandbox/windows/backups.ps1 -Zotero C:\zotero\zotero.exe -Xpi zotero-atlas-1.8.2.xpi -Out out
 
 With -Upgrade, an existing user's update instead: the released .xpi (zotero-atlas/site/) installed
 first, then -Xpi installed over it while Zotero runs.

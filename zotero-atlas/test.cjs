@@ -1960,6 +1960,90 @@ const run = async (name, fn) => {
     },
   );
 
+  const openAdv = (o = {}) => ({
+    id: "ZPA-2026-001",
+    addon: "x@example.org",
+    slug: "x",
+    name: "X",
+    affects: { min: null, max: null },
+    severity: "critical",
+    title: "can install a hacked package",
+    text: "Don't press its install button.",
+    fixedIn: null,
+    url: "https://zoteroplugins.org/p/x",
+    publishedAt: "2026-12-10T19:00:00Z",
+    ...o,
+  });
+  const withAdv = async (advisories, past = []) => {
+    const t = load({
+      answer: [0, 0, 0],
+      http: (_m, url) =>
+        url === ADV_URL
+          ? ok200(
+              JSON.stringify({
+                schemaVersion: 1,
+                updatedAt: "2026-12-10T19:00:00Z",
+                advisories,
+                past,
+              }),
+            )
+          : ok200(catalogJson([entry({})])),
+    });
+    t.s.startup({ id: "a", version: "1.3.0", rootURI: "r/" });
+    await t.s.fetchAdvisories(true);
+    return t;
+  };
+
+  await run(
+    "advisories at install: paused refuses every path; warned leads the dialog and defaults to Cancel",
+    async () => {
+      const e = entry({});
+      let t = await withAdv([openAdv({ install: "paused" })]);
+      const A = t.s.Zotero.ZoteroAtlas;
+      assert.equal(A.advisories(e).length, 1, "the window can ask");
+      let r = await A.installChecked(e, e.file);
+      assert.ok(!r.ok && /won't install it/.test(r.message), r.message);
+      r = await A.install(e, e.file, t.window);
+      assert.ok(!r.ok && /won't install it/.test(r.message));
+      assert.equal(t.dialogs.length, 0, "no question about a paused install");
+      r = await t.s.installFile({ id: e.id, name: e.name, version: "1.1.0", build: e.file });
+      assert.ok(!r.ok, "nor another version it covers (going back, moving plugins)");
+      assert.equal(t.installs.length, 0);
+      t.s.saveState({
+        held: { [e.id]: { version: "1.3.0", from: "1.2.0", reason: "advisory", at: 1 } },
+      });
+      assert.equal(await A.decide.update(e.id), false, "a held paused update stays held");
+      assert.ok(t.s.state().held[e.id]);
+
+      // "warned", and an advisory written before the field existed: the user decides.
+      for (const a of [openAdv({ install: "warned" }), openAdv({})]) {
+        t = await withAdv([a]);
+        const B = t.s.Zotero.ZoteroAtlas;
+        r = await B.install(e, e.file, t.window);
+        assert.ok(r.ok, "installed after an explicit yes");
+        assert.match(
+          t.dialogs[0].text,
+          /^Known security problem: X 1\.2\.0 can install a hacked package\. Don't press its install button\.\n\nX 1\.2\.0, grade A/,
+        );
+        assert.ok(t.dialogs[0].flags & (1 << 24), "Cancel is the default button");
+        r = await B.installChecked(e, e.file);
+        assert.ok(r.ok, "after the window's sheet, which leads with the alert");
+      }
+
+      // Lifted ones (`past`) are ignored, and so is an advisory for other versions.
+      t = await withAdv(
+        [openAdv({ affects: { min: null, max: "1.1.9" } })],
+        [openAdv({ id: "ZPA-2026-002", install: "paused", liftedAt: "2026-12-11T00:00:00Z" })],
+      );
+      const C = t.s.Zotero.ZoteroAtlas;
+      assert.equal(C.advisories(e).length, 0);
+      r = await C.install(e, e.file, t.window);
+      assert.ok(r.ok);
+      assert.doesNotMatch(t.dialogs[0].text, /Known security problem/);
+      assert.equal(t.dialogs[0].flags & (1 << 24), 0, "Install stays the default");
+    },
+  );
+
   await run(
     "advisories: fetched every 6 hours, matched by version, critical ones interrupt",
     async () => {
@@ -2282,6 +2366,24 @@ const run = async (name, fn) => {
       assert.equal(t.s.planText(plan[1]), "Installs 1.2.0, the newest checked one");
       assert.equal(t.s.planText(plan[3]), "Doesn't work with this Zotero");
       assert.equal(t.s.planText(plan[5]), "Can't install: no checked file");
+      // Moving plugins never installs a version with a known security problem.
+      const wanted = [{ id: "x@example.org", name: "X", version: "1.2.0" }];
+      const all = t.s.planImport(wanted, {
+        byId,
+        installedIds: [],
+        zv: "10.0.7",
+        adv: [{ addon: "x@example.org", affects: { min: null, max: null } }],
+      });
+      assert.equal(all[0].action, "advisory");
+      assert.equal(t.s.planText(all[0]), "Not installed: on our list of known security problems");
+      const some = t.s.planImport(wanted, {
+        byId,
+        installedIds: [],
+        zv: "10.0.7",
+        adv: [{ addon: "x@example.org", affects: { min: "1.2.0", max: null } }],
+      });
+      assert.equal(some[0].action, "newer");
+      assert.equal(some[0].version, "1.1.0", "the newest checked file it doesn't cover");
       const s = t.s.settingsToApply(
         plan,
         { "x@example.org": { a: 1 }, "here@example.org": { b: 2 } },
@@ -2415,7 +2517,7 @@ const run = async (name, fn) => {
     },
   );
 
-  const handoffRun = async ({ spec, plugins, addons = [], updates, firstRun }) => {
+  const handoffRun = async ({ spec, plugins, addons = [], updates, firstRun, adv = [] }) => {
     const t = load({
       firstRun,
       addons: [
@@ -2428,7 +2530,12 @@ const run = async (name, fn) => {
         },
         ...addons,
       ],
-      http: (m) => (m === "POST" ? { status: 204 } : ok200(catalogJson(plugins))),
+      http: (m, url) =>
+        m === "POST"
+          ? { status: 204 }
+          : url === ADV_URL
+            ? ok200(advJson(adv))
+            : ok200(catalogJson(plugins)),
     });
     if (updates) {
       t.prefs["extensions.zotero-atlas.usage"] = "yes";
@@ -2492,6 +2599,19 @@ const run = async (name, fn) => {
       }
     },
   );
+
+  await run("handoff: an A plugin with a known security problem opens on its page", async () => {
+    for (const install of ["warned", "paused"]) {
+      const t = await handoffRun({
+        spec: FROM,
+        plugins: [entry({ grade: "A" })],
+        updates: "hold",
+        adv: [openAdv({ install })],
+      });
+      assert.equal(t.installs.length, 0, `${install}: not installed by itself`);
+      assert.equal(t.opened[3].plugin, "x", `${install}: its page, which shows the alert`);
+    }
+  });
 
   await run(
     "handoff: already installed, blocked, unchecked or no file for this Zotero: its page; unlisted: nothing",

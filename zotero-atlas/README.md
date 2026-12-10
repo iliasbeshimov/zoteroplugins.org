@@ -90,6 +90,10 @@ Zotero plugins: find the one you need, see what it does, and install it in one c
   hasn't installed in three days gets one notice and a red dot on the Zotero Atlas button by the
   sync button, until you look. A plugin you've turned off gets neither: what's known about it
   waits in "Your plugins" until you turn it back on. Everything else waits quietly there too.
+- **Warn before an install, too.** A plugin on that list shows "Security alert" beside its grade
+  and the alert on its page. Zotero Atlas never installs it by itself (from a plugin's page on
+  zoteroplugins.org, or when moving your plugins), and its install sheet leads with the alert. When
+  the plugin file itself is the problem, Zotero Atlas won't install it at all.
 
 ### Rate what you use
 

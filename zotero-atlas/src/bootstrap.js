@@ -622,7 +622,10 @@ function gradeOfVersion(entry, v) {
   return p ? p.grade : null;
 }
 
-/** Known security problems that cover this version of this add-on. */
+/**
+ * Known security problems that cover this version of this add-on. Only open ones: the file's
+ * `advisories` list (lifted ones move to its `past` list, which Atlas never reads).
+ */
 function advisoriesFor(list, addonId, v) {
   return (list || []).filter(
     (x) =>
@@ -630,6 +633,19 @@ function advisoriesFor(list, addonId, v) {
       (!x.affects?.min || Services.vc.compare(v, x.affects.min) >= 0) &&
       (!x.affects?.max || Services.vc.compare(v, x.affects.max) <= 0),
   );
+}
+
+/**
+ * Whether an advisory stops installs: "paused" when the plugin file itself is the problem, so
+ * Atlas installs nothing it covers. "warned" (the default, also for entries written before the
+ * field existed): the file is fine but something around it isn't, so installing stays your
+ * choice, after the warning.
+ */
+const pauses = (x) => x.install === "paused";
+
+/** The open advisories covering the version the catalogue lists for `entry`. */
+function entryAdvisories(entry, list = advisories?.data?.advisories) {
+  return entry ? advisoriesFor(list, entry.id, entry.version) : [];
 }
 
 /**
@@ -805,18 +821,22 @@ function readExport(text) {
  *   install: the file's exact version, a checked file that works here;
  *   newer: the exact version can't be installed, so the newest checked one that works here;
  *   incompatible: the directory has checked files, but none for this Zotero;
- *   unchecked: no file the directory analysed (Atlas only installs those), or blocked.
+ *   unchecked: no file the directory analysed (Atlas only installs those), or blocked;
+ *   advisory: every checked file is on the list of known security problems.
  * Items to install carry `build`, `version` and `grade`.
  */
-function planImport(plugins, { byId, installedIds, zv }) {
+function planImport(plugins, { byId, installedIds, zv, adv }) {
   const have = new Set(installedIds || []);
   return plugins.map((p) => {
     const base = { id: p.id, name: p.name, wanted: p.version };
     if (have.has(p.id)) return { ...base, action: "installed" };
     const entry = byId[p.id];
     if (!entry || entry.blocked) return { ...base, action: "unchecked" };
-    const files = checkedFiles(entry).filter((f) => f.build && f.grade !== "–");
-    if (!files.length) return { ...base, action: "unchecked" };
+    const checked = checkedFiles(entry).filter((f) => f.build && f.grade !== "–");
+    if (!checked.length) return { ...base, action: "unchecked" };
+    // Moving plugins installs without asking about each one: nothing with a known problem.
+    const files = checked.filter((f) => !advisoriesFor(adv, p.id, f.version).length);
+    if (!files.length) return { ...base, action: "advisory", slug: entry.slug };
     const exact = files.find(
       (f) => p.version && Services.vc.compare(f.version, p.version) === 0 && worksWith(f.build, zv),
     );
@@ -856,6 +876,8 @@ function planText(item) {
       return "Already installed";
     case "incompatible":
       return "Doesn't work with this Zotero";
+    case "advisory":
+      return "Not installed: on our list of known security problems";
     default:
       return "Can't install: no checked file";
   }
@@ -1073,7 +1095,8 @@ const move = {
     const plugins = doc.plugins.filter((p) => !seen.has(p.id) && seen.add(p.id));
     const byId = await catalogById();
     const installedIds = (await installed()).map((a) => a.id);
-    const plan = planImport(plugins, { byId, installedIds, zv: Zotero.version }).map((p) => ({
+    const adv = await fetchAdvisories(false);
+    const plan = planImport(plugins, { byId, installedIds, zv: Zotero.version, adv }).map((p) => ({
       ...p,
       text: planText(p),
       currentGrade: byId[p.id]?.grade ?? null,
@@ -1182,15 +1205,16 @@ function alertsOf(item, ctx) {
       );
     else if (held.reason === "blocked")
       add("important", "held", `Update ${v} held: Zotero's blocklist blocks it.`, { held }, v);
-    else if (held.reason === "advisory")
+    else if (held.reason === "advisory") {
+      const xs = advisoriesFor(ctx.advisories, a.id, v);
       add(
         "important",
         "held",
         `Update ${v} held: it's on our list of known security problems.`,
-        { held },
+        { held, paused: xs.some(pauses), url: xs[0]?.url },
         v,
       );
-    else if (held.reason === "kept")
+    } else if (held.reason === "kept")
       add("info", "kept", `You kept ${a.version}; update ${v} isn't installed.`, { held }, v);
     else if (held.reason === "pinned")
       add(
@@ -2243,6 +2267,8 @@ const decide = {
     const held = state().held || {};
     const h = held[id];
     if (!h) return false;
+    // A version whose file is itself the problem stays held: there's nothing safe to let through.
+    if (advisoriesFor(advisories?.data?.advisories, id, h.version).some(pauses)) return false;
     delete held[id];
     const pinned = state().pinned || {};
     delete pinned[id];
@@ -2357,6 +2383,9 @@ const decide = {
 
 /** Why Atlas won't install this file, or null when it will. */
 function cantInstall(entry, build) {
+  const stop = entryAdvisories(entry).find(pauses);
+  if (stop)
+    return `${entry.name} ${entry.version} ${stop.title}, so Zotero Atlas won't install it. ${stop.text}`;
   if (!build) return `No listed version of ${entry.name} works with Zotero ${Zotero.version}.`;
   if (!build.sha256)
     return `We haven't analysed ${build.name}, so Zotero Atlas won't install it. You can install it from its GitHub page.`;
@@ -2387,11 +2416,20 @@ async function installPlugin(entry, build, window) {
     p.BUTTON_TITLE_IS_STRING * p.BUTTON_POS_1 +
     p.BUTTON_POS_0_DEFAULT;
   const grade = entry.grade === "–" ? "not graded yet" : `grade ${entry.grade}: ${entry.because}`;
+  // A known security problem comes first, and the safe answer is the default.
+  const warn = entryAdvisories(entry);
+  const first = warn.length
+    ? `Known security problem: ${entry.name} ${entry.version} ${warn[0].title}. ${warn[0].text}\n\n`
+    : "";
   const choice = p.confirmEx(
     window || null,
     `Install ${entry.name}?`,
-    `${entry.name} ${entry.version}, ${grade}.\n\nZotero downloads ${build.name} from GitHub and installs it only if it matches the file we analysed (SHA-256 ${build.sha256.slice(0, 12)}…).`,
-    flags,
+    `${first}${entry.name} ${entry.version}, ${grade}.\n\nZotero downloads ${build.name} from GitHub and installs it only if it matches the file we analysed (SHA-256 ${build.sha256.slice(0, 12)}…).`,
+    warn.length
+      ? p.BUTTON_TITLE_IS_STRING * p.BUTTON_POS_0 +
+          p.BUTTON_TITLE_IS_STRING * p.BUTTON_POS_1 +
+          p.BUTTON_POS_1_DEFAULT
+      : flags,
     "Install",
     "Cancel",
     null,
@@ -2404,6 +2442,12 @@ async function installPlugin(entry, build, window) {
 
 /** Hand one analysed file to Zotero's installer, which checks the hash. */
 async function installFile({ id, name, version: v, build }) {
+  const stop = id && advisoriesFor(advisories?.data?.advisories, id, v).find(pauses);
+  if (stop)
+    return {
+      ok: false,
+      message: `${name} ${v} ${stop.title}, so Zotero Atlas won't install it. ${stop.text}`,
+    };
   const AM = addonManager();
   if (id) allowOnce.add(`${id}@${v}`);
   const inst = await AM.getInstallForURL(build.url, {
@@ -2474,9 +2518,11 @@ function handoffSlugs(spec) {
  * What to do for the plugin the Atlas file was downloaded for: "install" (A+, A or B, a file
  * for this Zotero, not installed yet), "page" (anything else listed), or null (not listed).
  */
-function handoffPlan(entry, { have, zv }) {
+function handoffPlan(entry, { have, zv, adv }) {
   if (!entry) return null;
   if (have || entry.blocked || !HANDOFF_GRADES.has(entry.grade)) return "page";
+  // A known security problem: never by itself; its page says what it is.
+  if (advisoriesFor(adv, entry.id, entry.version).length) return "page";
   return cantInstall(entry, fileFor(entry, zv)) ? "page" : "install";
 }
 
@@ -2497,7 +2543,8 @@ async function handoff() {
   const plugins = data?.plugins || [];
   const entry = slugs.map((s) => plugins.find((p) => p.slug === s)).find(Boolean);
   const have = entry && (await installed()).some((a) => a.id === entry.id);
-  const plan = handoffPlan(entry, { have, zv: Zotero.version });
+  const adv = await fetchAdvisories(false);
+  const plan = handoffPlan(entry, { have, zv: Zotero.version, adv });
   if (!plan) return;
   let note = "";
   if (plan === "install") {
@@ -3393,7 +3440,7 @@ function paintPage(doc) {
           () => installPlugin(al.install.entry, al.install.build, doc.defaultView),
           true,
         );
-      if (al.url && !al.off) act("What we know", () => openPage(al.url));
+      if (al.url) act("What we know", () => openPage(al.url));
       contents.appendChild(line);
     }
   } catch (e) {
@@ -3420,6 +3467,8 @@ const Atlas = {
   fileFor,
   install: installPlugin,
   installChecked,
+  /** The open advisories covering the version the catalogue lists for `entry`. */
+  advisories: (entry) => entryAdvisories(entry),
   iconURL: (entry) => (entry?.icon ? assetURL(`icons/${entry.slug}.png`) : null),
   assetURL,
   openWindow,

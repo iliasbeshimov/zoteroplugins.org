@@ -54,13 +54,54 @@ window.ZoteroAtlasFind = (ctx) => {
   }
   const entry = (slug) => (catalogue(), cache.bySlug.get(slug));
   const fits = (e) => Boolean(A.fileFor(e, zv));
-  const good = (e) => fits(e) && !e.blocked;
+  // A known security problem (our advisories) covering the version listed: never suggested.
+  const alertOf = (e) => A.advisories(e)[0] || null;
+  const good = (e) => fits(e) && !e.blocked && !alertOf(e);
   const mine = (e) => ctx.installedFor(e);
   const use = L.useOf;
   const byUse = (a, b) =>
     (use(b) ?? -1) - (use(a) ?? -1) || (b.downloads || 0) - (a.downloads || 0);
   const owner = (e) => (e.repo || "").replace(/^https:\/\/github\.com\//, "").split("/")[0];
   const lineOf = L.lineOf;
+
+  /** "Security alert" beside the grade of a plugin with a known security problem; opens what we know. */
+  function alertPill(e) {
+    const x = alertOf(e);
+    if (!x) return null;
+    const p = el("span", "alert-pill", "Security alert");
+    p.title = `${e.name} ${e.version} ${x.title}. Click for what we know.`;
+    p.setAttribute("role", "link");
+    p.tabIndex = 0;
+    const open = (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      A.openPage(x.url);
+    };
+    p.addEventListener("click", open);
+    p.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") open(ev);
+    });
+    return p;
+  }
+  const gradeAndAlert = (e) => [gradePill(e.grade), alertPill(e)].filter(Boolean);
+
+  /** The alert itself: what's wrong, what to do, and a link to what we know. */
+  function alertBox(e, cls = "alertbox") {
+    const x = alertOf(e);
+    if (!x) return null;
+    const a = el("div", cls);
+    a.setAttribute("role", "alert");
+    a.append(
+      el(
+        "strong",
+        "",
+        x.install === "paused" ? "Security alert: install paused" : "Security alert",
+      ),
+      el("p", "", `${e.name} ${e.version} ${x.title}. ${x.text}`),
+    );
+    a.append(ctx.link("What we know", x.url));
+    return a;
+  }
 
   /** 572,471 → "570k", 1,234,567 → "1.2M", 840 → "840": two significant figures, as on the site. */
   function fmtUse(n) {
@@ -244,9 +285,14 @@ window.ZoteroAtlasFind = (ctx) => {
       b.textContent = "Not checked yet";
       b.disabled = true;
       note = "We haven't analysed this file";
+    } else if (alertOf(e)?.install === "paused") {
+      b.textContent = "Install paused";
+      b.disabled = true;
+      note = "Known security problem";
     } else {
       b.textContent = have ? `Update to ${e.version}` : "Install";
-      if (e.grade === "C") note = "Serious concerns: read why first";
+      if (alertOf(e)) note = "Known security problem: read it first";
+      else if (e.grade === "C") note = "Serious concerns: read why first";
       else b.classList.add(big ? "primary" : "soft");
       b.addEventListener("click", () =>
         sheet([e], b, async () => {
@@ -275,7 +321,7 @@ window.ZoteroAtlasFind = (ctx) => {
     const text = el("span", "stext");
     text.append(el("span", "sname", e.name), el("span", "sline", lineOf(e)));
     const meta = el("span", "smeta");
-    meta.append(gradePill(e.grade));
+    meta.append(...gradeAndAlert(e));
     if (use(e) != null) meta.append(el("span", "", `${fmtUse(use(e))} in use`));
     if (extra) meta.append(el("span", "", extra));
     else if (e.stars) meta.append(el("span", "", `GitHub ${fmtStars(e.stars)}`));
@@ -434,7 +480,7 @@ window.ZoteroAtlasFind = (ctx) => {
         main.append(icon(e, 40), text);
         const foot = el("div", "pfoot");
         const meta = el("span", "smeta");
-        meta.append(gradePill(e.grade));
+        meta.append(...gradeAndAlert(e));
         if (k.ours) meta.append(oursTag());
         if (use(e) != null) meta.append(el("span", "", `${fmtUse(use(e))} in use`));
         if (e.stars) meta.append(el("span", "", `GitHub ${fmtStars(e.stars)}`));
@@ -490,7 +536,7 @@ window.ZoteroAtlasFind = (ctx) => {
         const top = el("span", "pack-top");
         top.append(el("strong", "", p.name), el("span", "muted", `${ps.length} plugins`));
         const pills = el("span", "pack-pills");
-        for (const k of ps) pills.append(gradePill(k.entry.grade));
+        for (const k of ps) pills.append(...gradeAndAlert(k.entry));
         card.append(top, el("span", "pack-who", p.who), pills, el("span", "see", "See the pack"));
         grid.append(viewLink(card, { name: "pack", slug: p.slug }, "pack-link"));
       }
@@ -713,7 +759,7 @@ window.ZoteroAtlasFind = (ctx) => {
     const top = el("span", "rtop");
     top.append(el("span", "rname", e.name), el("span", "ver", e.version));
     const g = el("span", "rgrade");
-    g.append(gradePill(e.grade), el("span", "", gradeText(e)));
+    g.append(...gradeAndAlert(e), el("span", "", gradeText(e)));
     const meta = [];
     if (use(e) != null) meta.push(`${fmtUse(use(e))} in use`);
     if (e.stars) meta.push(`GitHub ${fmtStars(e.stars)}`);
@@ -786,6 +832,8 @@ window.ZoteroAtlasFind = (ctx) => {
     }
     hero.append(icon(e, 72), who, action(e, { big: true }));
     box.append(hero);
+    const alert = alertBox(e);
+    if (alert) box.append(alert);
 
     const have = mine(e);
     if (have) {
@@ -854,6 +902,8 @@ window.ZoteroAtlasFind = (ctx) => {
     const fp = gradePill(e.grade);
     fp.classList.add("big");
     fh.append(fp, el("h2", "", `What we found: ${GRADE_LONG[e.grade].toLowerCase()}`));
+    const fa = alertPill(e);
+    if (fa) fh.append(fa);
     found.append(fh);
     if (e.grade !== "–") found.append(el("p", "", `Because ${e.because}.`));
     const facts = el("dl", "facts");
@@ -969,7 +1019,7 @@ window.ZoteroAtlasFind = (ctx) => {
           const card = el("span", "smain");
           const text = el("span", "stext");
           const meta = el("span", "smeta");
-          meta.append(gradePill(x.grade));
+          meta.append(...gradeAndAlert(x));
           if (use(x) != null) meta.append(el("span", "", `${fmtUse(use(x))} in use`));
           text.append(el("span", "sname", x.name), el("span", "sline", lineOf(x)), meta);
           card.append(icon(x, 40), text);
@@ -1050,7 +1100,7 @@ window.ZoteroAtlasFind = (ctx) => {
       const e = k.entry;
       const build = A.fileFor(e, zv);
       const have = mine(e);
-      const can = Boolean(build?.sha256) && !have?.same;
+      const can = Boolean(build?.sha256) && !have?.same && alertOf(e)?.install !== "paused";
       const r = el("div", "pk-row");
       const box2 = el("span", "pk-check");
       if (can) {
@@ -1069,7 +1119,11 @@ window.ZoteroAtlasFind = (ctx) => {
       const text = el("span", "pk-text");
       text.append(el("span", "lab", k.task + (k.ifYou ? ` · if you ${k.ifYou}` : "")));
       const nm = el("span", "pk-name");
-      nm.append(pluginLink(e.name, e, "sname"), gradePill(e.grade), el("span", "muted", lineOf(e)));
+      nm.append(
+        pluginLink(e.name, e, "sname"),
+        ...gradeAndAlert(e),
+        el("span", "muted", lineOf(e)),
+      );
       text.append(nm, el("span", "pk-why", k.why));
       if (k.or) {
         const o = el("span", "pk-or");
@@ -1147,7 +1201,9 @@ window.ZoteroAtlasFind = (ctx) => {
     box.setAttribute("role", "dialog");
     box.setAttribute("aria-modal", "true");
     box.setAttribute("aria-labelledby", "sheet-h");
-    const anyC = entries.some((e) => e.grade === "C");
+    const anyAlert = entries.some((e) => alertOf(e));
+    // A C, or a known security problem: Cancel is the default, Install isn't highlighted.
+    const anyC = entries.some((e) => e.grade === "C") || anyAlert;
     const one = entries.length === 1 ? entries[0] : null;
     const h = el("h2", "", one ? `Install ${one.name}?` : `Install ${entries.length} plugins?`);
     h.id = "sheet-h";
@@ -1157,6 +1213,8 @@ window.ZoteroAtlasFind = (ctx) => {
       t.append(h, el("span", "muted", `Version ${one.version} · ${owner(one)}`));
       head.append(icon(one, 44), t);
       box.append(head);
+      const alert = alertBox(one, "sheet-grade warn sheet-alert");
+      if (alert) box.append(alert);
       const g = el("div", `sheet-grade${one.grade === "C" ? " warn" : ""}`);
       g.append(gradePill(one.grade), el("span", "", gradeText(one)));
       box.append(g);
@@ -1178,7 +1236,9 @@ window.ZoteroAtlasFind = (ctx) => {
         const r = el("div", "sheet-row");
         const t = el("span", "");
         t.append(el("strong", "", `${e.name} ${e.version}`), el("span", "muted", gradeText(e)));
-        r.append(icon(e, 32), gradePill(e.grade), t);
+        const x = alertOf(e);
+        if (x) t.append(el("span", "flag critical", `Known security problem: ${x.title}.`));
+        r.append(icon(e, 32), ...gradeAndAlert(e), t);
         list.append(r);
       }
       box.append(

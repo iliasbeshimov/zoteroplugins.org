@@ -304,7 +304,8 @@
     if (al.off && i.addon.canRemove) act.append(button("Remove…", "", (b) => removeSheet(i, b)));
     if (al.url) act.append(button("What we know", "", () => A.openPage(al.url)));
     if (al.flag === "held") {
-      act.append(button("Update anyway", "", () => A.decide.update(i.addon.id)));
+      // An update whose file is itself a known security problem: nothing to let through.
+      if (!al.paused) act.append(button("Update anyway", "", () => A.decide.update(i.addon.id)));
       act.append(
         button(`Keep ${al.held?.from || i.addon.version}`, "primary", () =>
           A.decide.keep(i.addon.id),
