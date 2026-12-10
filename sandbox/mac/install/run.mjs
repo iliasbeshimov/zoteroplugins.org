@@ -260,7 +260,14 @@ if (XPI) {
 }
 
 let z = null;
+let onScreen = null; // macOS's own list of Zotero's windows, front to back, while the notice is up
 if (existsSync(file)) {
+  const lister = join(OUT, "zotero-windows");
+  try {
+    execFileSync("swiftc", ["-O", join(HERE, "windows.swift"), "-o", lister], { stdio: "pipe" });
+  } catch (e) {
+    console.log(`couldn't build the window lister: ${e}`);
+  }
   const P = join(OUT, "profile");
   const D = join(OUT, "data");
   for (const d of [P, D, join(P, "extensions")]) mkdirSync(d, { recursive: true });
@@ -322,6 +329,13 @@ if (existsSync(file)) {
         }
         await sleep(1500);
       }
+      if (r.step === "notice") {
+        try {
+          onScreen = JSON.parse(execFileSync(lister, ["Zotero"], { encoding: "utf8" }));
+        } catch (e) {
+          onScreen = { error: String(e) };
+        }
+      }
       shot(`zotero-${String(handled.size).padStart(2, "0")}-${r.step}`);
       writeFileSync(join(IO, `acted-${r.step}`), "");
     }
@@ -367,11 +381,43 @@ if (existsSync(file)) {
         notes.some((o) => o.text?.includes(`${x.name} is installed`)),
         notes.map((o) => `${o.text} (on ${o.opener?.split("/").pop() || "no window"})`).join(" | "),
       );
+      // A build of this commit shows the notice with the plugin's page, over the Atlas window.
+      if (XPI) check("Zotero: the notice is still up with the plugin's page", Boolean(z.notice));
     } else {
       check(
         `Zotero: Atlas installed nothing (${x.grade} or no file for this Zotero)`,
         !z.plugin,
         JSON.stringify(z.plugin),
+      );
+    }
+    if (z.notice) {
+      const n = z.notice.at;
+      const o = z.notice.opener;
+      const leaf = o.url.split("/").pop();
+      const corner =
+        n.x >= o.x &&
+        n.y >= o.y &&
+        n.x + n.w <= o.x + o.w &&
+        n.y + n.h <= o.y + o.h &&
+        n.x + n.w >= o.x + o.w - 120 &&
+        n.y + n.h >= o.y + o.h - 160;
+      check(
+        `Zotero: the notice sits at the bottom-right of ${leaf}`,
+        corner,
+        `notice ${JSON.stringify(n)}; window ${JSON.stringify(o)}`,
+      );
+      const near = (a, b) =>
+        Math.abs(a.x - b.x) <= 8 &&
+        Math.abs(a.y - b.y) <= 8 &&
+        Math.abs(a.w - b.w) <= 8 &&
+        Math.abs(a.h - b.h) <= 8;
+      const list = Array.isArray(onScreen) ? onScreen : [];
+      const iN = list.findIndex((w) => near(w, n));
+      const iO = list.findIndex((w) => near(w, o));
+      check(
+        `Zotero: macOS shows the notice over ${leaf}`,
+        iN >= 0 && iO >= 0 && iN < iO,
+        `on screen, front to back: ${JSON.stringify(onScreen)}`,
       );
     }
     check(

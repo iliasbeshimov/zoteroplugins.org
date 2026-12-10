@@ -234,8 +234,16 @@ user_pref("extensions.atlas-win-install.loose-front", "$(if ($arm) { 'yes' })");
       Check "Zotero: Atlas installed $($x.name) by itself" ([bool]($z.plugin.active -and $z.plugin.version -eq $x.version)) "$($z.plugin | ConvertTo-Json -Compress)"
       $notes = @($z.opened | Where-Object { $_.url -like '*progressWindow*' -and $_.text -like "*$($x.name) is installed*" })
       Check "Zotero: a notice says $($x.name) is installed" ($notes.Count -ge 1) (($z.opened | Where-Object { $_.url -like '*progressWindow*' -and $_.text } | ForEach-Object { "$($_.text) (on $(if ($_.opener) { Split-Path $_.opener -Leaf } else { 'no window' }))" }) -join ' | ')
+      # A build of this commit shows the notice with the plugin's page, over the Atlas window.
+      if ($Xpi) { Check "Zotero: the notice is still up with the plugin's page" ([bool]$z.notice) '' }
     } else {
       Check "Zotero: Atlas installed nothing ($($x.grade) or no file for this Zotero)" (-not $z.plugin) "$($z.plugin | ConvertTo-Json -Compress)"
+    }
+    if ($z.notice) {
+      $n = $z.notice.at; $o = $z.notice.opener
+      $corner = $n.x -ge $o.x -and $n.y -ge $o.y -and ($n.x + $n.w) -le ($o.x + $o.w) -and ($n.y + $n.h) -le ($o.y + $o.h) -and
+        ($n.x + $n.w) -ge ($o.x + $o.w - 120) -and ($n.y + $n.h) -ge ($o.y + $o.h - 160)
+      Check "Zotero: the notice sits at the bottom-right of $(Split-Path $o.url -Leaf)" ([bool]$corner) "notice $($n | ConvertTo-Json -Compress); window $($o | ConvertTo-Json -Compress)"
     }
     Check "Zotero: Atlas opened on $($x.name)" ([bool]($z.view.slug -eq $Slug)) "view = $($z.view | ConvertTo-Json -Compress)"
     Check "Zotero: the Atlas window is in front$(if ($z.noticeGone) { ', after the notice closed' })" ([bool]($z.atlasInFront -and $z.noticeGone)) "in front: $($z.front); notice gone: $($z.noticeGone)"

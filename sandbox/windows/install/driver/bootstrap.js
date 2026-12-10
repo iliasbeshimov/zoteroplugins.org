@@ -234,6 +234,26 @@ async function run() {
     return v?.slug ? v : null;
   }, 60000);
   await delay(2500);
+  // While Zotero's notice is up: where it is against the window it belongs to. The scripts
+  // photograph it, and on a Mac ask macOS which of the two is in front.
+  const note = windows().find(
+    (w) => w.document?.documentURI?.includes("progressWindow") && w.opener && !w.opener.closed,
+  );
+  if (note) {
+    const rect = (w) => ({
+      url: w.document?.documentURI || "?",
+      x: w.screenX,
+      y: w.screenY,
+      w: w.outerWidth,
+      h: w.outerHeight,
+    });
+    out.notice = {
+      text: note.document?.documentElement?.textContent?.replace(/\s+/g, " ").trim().slice(0, 200),
+      at: rect(note),
+      opener: rect(note.opener),
+    };
+    await step("notice", out.notice);
+  }
   // Zotero's notice ("... is installed") closes by itself after 8 s and gives the focus to the
   // window it belongs to: look once it's gone.
   out.noticeGone = Boolean(
