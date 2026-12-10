@@ -9,9 +9,10 @@ computer. Then, with Zotero Atlas in that profile and the driver (driver/, link 
   cold    Zotero closed: the link starts it, and Atlas opens on the plugin
   old     Atlas 1.6.3 (before the link): nothing happens, and nothing loops
   none    no Atlas: nothing happens, nothing loops, and select still works
-"Nothing loops": after the link, at most two Zotero main processes ever (the one open and the one
-Windows starts to pass the link on; Zotero's helper processes, "-contentproc", don't count) and one
-at the end, and no window but Atlas's opened.
+"Nothing loops": Windows starts Zotero a few times to pass a link on (a launcher, then the process
+that hands it to the open Zotero; helper processes, "-contentproc", don't count). A loop keeps
+starting it: so none may start in the second half of the 30 seconds after the link, one Zotero is
+left at the end, and no window but Atlas's opened.
 
   pwsh sandbox/windows/install/link.ps1 -Setup Zotero-10.0.10_x64_setup.exe -Atlas zotero-atlas-1.7.0.xpi -Old zotero-atlas-1.6.3.xpi -Out out
 #>
@@ -159,23 +160,24 @@ function Quit {
   Get-Process zotero -ErrorAction SilentlyContinue | Stop-Process -Force
   Start-Sleep -Seconds 2
 }
-# Open an address through Windows (as a browser does once it hands it over), then watch zotero.exe
-# for 30 seconds: every process seen, and how many are left.
+# Open an address through Windows (as a browser does once it hands it over), then watch Zotero's
+# main processes for 30 seconds: how many started, how many of those in the last 15, how many left.
 function Open([string] $address, [scriptblock] $how) {
-  $seen = @{}
-  foreach ($id in Zoteros) { $seen[$id] = $true }
+  $first = @{}
+  foreach ($id in Zoteros) { $first[$id] = -1 }
   if ($how) { & $how } else { Start-Process $address }
-  $end = (Get-Date).AddSeconds(30)
-  while ((Get-Date) -lt $end) {
-    foreach ($id in Zoteros) { $seen[$id] = $true }
-    Start-Sleep -Milliseconds 300
+  $t0 = Get-Date
+  while (((Get-Date) - $t0).TotalSeconds -lt 30) {
+    foreach ($id in Zoteros) { if (-not $first.ContainsKey($id)) { $first[$id] = ((Get-Date) - $t0).TotalSeconds } }
+    Start-Sleep -Milliseconds 250
   }
-  [ordered]@{ seen = $seen.Count; left = (Zoteros).Count }
+  $started = @($first.Values | Where-Object { $_ -ge 0 })
+  [ordered]@{ started = $started.Count; late = @($started | Where-Object { $_ -gt 15 }).Count; left = (Zoteros).Count }
 }
 function NoLoop([string] $case, $watch, $before, $after) {
   if (-not $before -or -not $after) { Check "${case}: nothing loops" $false "the driver didn't answer"; return }
   $new = @(@($after.opened) | Select-Object -Skip @($before.opened).Count | Where-Object { $_.url -notlike '*atlas.xhtml*' })
-  Check "${case}: nothing loops (Zotero seen $($watch.seen), left $($watch.left); other new windows $($new.Count))" ($watch.seen -le 2 -and $watch.left -eq 1 -and $new.Count -eq 0) "$(($new | ForEach-Object { $_.url }) -join ', ')"
+  Check "${case}: nothing loops (Zotero started $($watch.started), $($watch.late) after 15 s; $($watch.left) left; other new windows $($new.Count))" ($watch.late -eq 0 -and $watch.left -eq 1 -and $new.Count -eq 0) "$(($new | ForEach-Object { $_.url }) -join ', ')"
 }
 function CloseAtlas {
   $f = Join-Path $IO 'closeatlas.json'
@@ -232,7 +234,7 @@ $w = Open $link
 $s2 = WaitStart $script:starts
 $cold = Ask 'cold-link'
 Check "cold: with Zotero closed, the link starts it and opens $($entry.name) in Atlas" ([bool]($s2 -and $cold.view.slug -eq $Slug)) "view = $($cold.view | ConvertTo-Json -Compress)"
-Check 'cold: one Zotero' ($w.left -eq 1 -and $w.seen -le 2) "Zotero seen $($w.seen), left $($w.left)"
+Check 'cold: one Zotero, and nothing loops' ($w.left -eq 1 -and $w.late -eq 0) "Zotero started $($w.started), $($w.late) after 15 s; $($w.left) left"
 Quit
 
 # --- old Atlas, no Atlas -----------------------------------------------------------------------
