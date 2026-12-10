@@ -911,8 +911,11 @@ class Collector {
   linkSource: Hit | null = null;
   /** Where it turns Zotero's automatic updates on for an add-on, and the function doing it. */
   autoUpdateSets: { hit: Hit; fn: string | null }[] = [];
-  /** Where it holds, cancels, turns off or on, or changes the update setting of other add-ons. */
-  addonChanges: { hit: Hit; kind: string; arg: string }[] = [];
+  /**
+   * Where it holds, cancels, turns off or on, or changes the update setting of other add-ons: the
+   * ID expression it acts on, and the named function doing it.
+   */
+  addonChanges: { hit: Hit; kind: string; arg: string; fn: string | null }[] = [];
   /** Changes to settings that aren't its own, and prefs.js defaults for Zotero's (C33). */
   settingsSites: SettingsSite[] = [];
   settingsDefaults: { hit: Hit; change: SettingsChange }[] = [];
@@ -4135,6 +4138,7 @@ function analyzeJs(
                   ? ADDON_CHANGE.off
                   : ADDON_CHANGE.sets,
           arg,
+          fn: callerName(anc),
         });
       }
     }
@@ -4814,7 +4818,7 @@ function analyzeJs(
           if (method === "addInstallListener" || method === "addAddonListener") {
             const arg = args[0];
             if (holdingHandlers(code, arg ? code.slice(arg.start, arg.end) : "") > 0)
-              col.addonChanges.push({ hit: hit(n), kind: ADDON_CHANGE.holds, arg: "" });
+              col.addonChanges.push({ hit: hit(n), kind: ADDON_CHANGE.holds, arg: "", fn: null });
           } else if (
             (args.length === 0 && (method === "disable" || method === "enable")) ||
             (args.length <= 1 && method === "uninstall")
@@ -4831,12 +4835,18 @@ function analyzeJs(
                       ? ADDON_CHANGE.on
                       : ADDON_CHANGE.removes,
                 arg,
+                fn: callerName(anc),
               });
           } else if (method === "cancel" || method === "postpone") {
             const before = code.slice(Math.max(0, n.start - 3000), n.start);
             const arg = addonReceiver(before, target, managerNames(code), INSTALL_CALLS);
             if (arg !== null)
-              col.addonChanges.push({ hit: hit(n), kind: ADDON_CHANGE.cancels, arg });
+              col.addonChanges.push({
+                hit: hit(n),
+                kind: ADDON_CHANGE.cancels,
+                arg,
+                fn: callerName(anc),
+              });
           }
         }
         // Any receiver: an alias of IOUtils (`createGlobalProxy("IOUtils")`, zopilot) counts too.
@@ -10552,6 +10562,79 @@ export function namesOwnAddon(arg: string, ownId: string, texts: string[]): bool
   return texts.some((t) => res.some((re) => re.test(t)));
 }
 
+/**
+ * Whether a bare name holds the add-on ID Zotero hands `startup({ id })`, the plugin's own: a
+ * property or variable startup sets from it (`{ pluginID: id }`, the scope its scripts load into,
+ * and no function takes a parameter of that name), or the parameter of the named function the
+ * change is in, when every call of that function passes startup's ID there
+ * (`configurePrivateBuildUpdates(id)`, which turns updates off for the plugin itself).
+ */
+export function startupHandsOwnId(arg: string, fn: string | null, texts: string[]): boolean {
+  if (!/^[\w$]+$/.test(arg)) return false;
+  const esc = (s: string) => s.replaceAll("$", "\\$");
+  const name = esc(arg);
+  const isParam = new RegExp(String.raw`\(\s*(?:[\w$,\s]*[,\s])?${name}\b[^)]*\)\s*(?:=>|\{)`);
+  const f = fn ? esc(fn) : null;
+  // The helper's parameters, from its definition (`function f(id)`, `f = async (id) =>`, `f(id) {`).
+  const params = f
+    ? texts
+        .map(
+          (t) =>
+            t.match(
+              new RegExp(
+                String.raw`(?:\bfunction\s*\*?\s*${f}|\b${f}\s*[:=]\s*(?:async\s+)?(?:function\b\s*)?|^[ \t]*(?:async\s+)?${f})\s*\(([^)]*)\)`,
+                "m",
+              ),
+            )?.[1],
+        )
+        .find((p) => p !== undefined)
+        ?.split(",")
+        .map((p) => p.trim().replace(/\s*=[\s\S]*$/, ""))
+    : undefined;
+  const k = params?.indexOf(arg) ?? -1;
+  // Its calls, not its definition: where each sits and what it passes at the parameter's place.
+  const calls =
+    f && k >= 0
+      ? texts.map((t) =>
+          [
+            ...t.matchAll(
+              new RegExp(String.raw`(?<![\w$.])${f}\s*\(([^()]*)\)(?!\s*(?:\{|=>))`, "g"),
+            ),
+          ]
+            .filter(
+              (m) =>
+                !/\bfunction\s*\*?\s*$/.test(t.slice(Math.max(0, (m.index ?? 0) - 20), m.index)),
+            )
+            .map((m) => ({
+              at: m.index ?? 0,
+              passes: (m[1] ?? "").split(",").map((x) => x.trim())[k],
+            })),
+        )
+      : [];
+  for (const [i, text] of texts.entries())
+    for (const start of text.matchAll(/\bstartup\s*\(\s*\{([^}]{0,200})\}/g)) {
+      const id = (start[1] ?? "").match(/(?:^|,)\s*id\s*(?::\s*([\w$]+))?\s*(?:=[^,]*)?(?:,|$)/);
+      if (!id) continue;
+      const own = id[1] ?? "id";
+      const from = (start.index ?? 0) + start[0].length;
+      const body = text.slice(from, from + 4000);
+      if (
+        arg !== own &&
+        new RegExp(String.raw`\b${name}\s*[:=]\s*${esc(own)}\b(?!\s*[.([])`).test(body) &&
+        !texts.some((t) => isParam.test(t))
+      )
+        return true;
+      const all = calls.flat();
+      if (
+        all.length &&
+        all.every((c) => c.passes === own) &&
+        (calls[i] ?? []).some((c) => c.at >= from && c.at < from + 4000)
+      )
+        return true;
+    }
+  return false;
+}
+
 /** The `{ … }` that starts at or after `from`, as text (braces are counted; strings aren't parsed). */
 function braceBody(code: string, from: number): string {
   const open = code.indexOf("{", from);
@@ -11407,7 +11490,11 @@ export function analyzeXpi(input: AnalyzeInput): AnalyzeResult {
   const ownId = primary?.addonId;
   const texts = col.addonChanges.length && ownId ? files.map((e) => decoder.decode(e.data)) : [];
   for (const a of col.addonChanges)
-    if (!ownId || !a.arg || !namesOwnAddon(a.arg, ownId, texts))
+    if (
+      !ownId ||
+      !a.arg ||
+      !(namesOwnAddon(a.arg, ownId, texts) || startupHandsOwnId(a.arg, a.fn, texts))
+    )
       col.cap("changes-addons", a.hit, a.kind);
   // Where each install's file comes from, and what starts it.
   for (const id of ["installs-addons", "self-installs"] as const) {

@@ -4735,6 +4735,53 @@ describe("changing other add-ons (changes-addons)", () => {
     expect(apis(other)).toEqual(["turns other add-ons off"]);
   });
 
+  it("ignores startup's ID handed to a helper, or set on the scope its scripts load into", async () => {
+    const own = {
+      "manifest.json": JSON.stringify({
+        manifest_version: 2,
+        name: "Fixture",
+        version: "1.0.0",
+        applications: { zotero: { id: "fixture@example.org" } },
+      }),
+    };
+    // A helper startup calls with its own ID turns updates off for the plugin itself (zotmeta).
+    const helper = await scanFiles({
+      ...own,
+      "bootstrap.js": `async function configureUpdates(id) {
+          var { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
+          var addon = await AddonManager.getAddonByID(id);
+          addon.applyBackgroundUpdates = AddonManager.AUTOUPDATE_DISABLE;
+        }
+        async function startup({ id, version, rootURI }) { await configureUpdates(id); }`,
+    });
+    expect(capIn(helper, "changes-addons")).toBeUndefined();
+    // `{ pluginID: id }` is the scope its scripts read: removing that add-on is removing itself
+    // (paper-companion's uninstall after cleaning up).
+    const scope = await scanFiles({
+      ...own,
+      "bootstrap.js": `function startup({ id, version, rootURI }) {
+          scope = { Zotero, pluginID: id, pluginVersion: version };
+          Services.scriptloader.loadSubScript(rootURI + "native.js", scope);
+        }`,
+      "native.js": `async function finalizeUninstall() { const addon = await AddonManager.getAddonByID(pluginID); if (!addon) return; await addon.uninstall(); }`,
+    });
+    expect(capIn(scope, "changes-addons")).toBeUndefined();
+    // The same helper also called with another add-on's ID is about other add-ons.
+    const mixed = await scanFiles({
+      ...own,
+      "bootstrap.js": `async function turnOff(id) { const a = await AddonManager.getAddonByID(id); await a.disable(); }
+        async function startup({ id }) { await turnOff(id); await turnOff("other@example.org"); }`,
+    });
+    expect(apis(mixed)).toEqual(["turns other add-ons off"]);
+    // A name set from startup's ID that a function also takes as a parameter can be anyone's.
+    const manager = await scanFiles({
+      ...own,
+      "bootstrap.js": `function startup({ id }) { scope = { pluginID: id }; }
+        async function remove(pluginID) { const a = await AddonManager.getAddonByID(pluginID); await a.uninstall(); }`,
+    });
+    expect(apis(manager)).toEqual(["removes other add-ons"]);
+  });
+
   it("copies another add-on's on/off state when the value isn't a literal (restore from backup)", async () => {
     const r = await scanFiles({
       "content/a.js": `async function restore(saved) { const a = await AddonManager.getAddonByID(saved.id); a.userDisabled = saved.userDisabled; }`,
