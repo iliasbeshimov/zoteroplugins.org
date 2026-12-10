@@ -403,5 +403,11 @@ describe("bundler module markers", () => {
     const f = new SourceFile("content/bundle.js", text);
     expect(own(f)).toEqual(["// package.json", "// index.ts"]);
     expect(f.regions.map((r) => r.library)).toEqual(["libx"]);
+    // A wrapper assigned to a variable opens the bundle too (zotero-aireader).
+    const assigned = new SourceFile(
+      "content/bundle.js",
+      `var _globalThis = (() => {\n  // package.json\n  var version = "1.0.0";\n})();\n`,
+    );
+    expect(own(assigned)).toEqual(["// package.json"]);
   });
 });

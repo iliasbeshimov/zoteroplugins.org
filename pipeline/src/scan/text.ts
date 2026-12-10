@@ -69,9 +69,12 @@ const VENDOR_DIR = /(^|\/)(lib|libs|vendor|vendors|third[-_]?party|external)\//i
 // (`// content/report.pug`) isn't attributed to the library bundled before it.
 const SECTION_MARKER =
   /^[ \t]*\/\/ ((?:\.\.\/)*[\w@+./-]+\.(?:m?js|cjs|mts|cts|ts|tsx|jsx|json|vue|svelte|pug|jade|html?|xhtml|css|scss|sass|less|styl|md|txt|svg|ftl|ya?ml|wasm|properties))[ \t]*$|["'](\.\/node_modules\/[^"']+)["']\s*:/gm;
-/** What precedes a bundler's module marker: a blank line, or the opening of the bundle's wrapper. */
+/**
+ * What precedes a bundler's module marker: a blank line, or the opening of the bundle's wrapper
+ * (`(() => {`, `var _globalThis = (() => {`, `(function() {`, `"use strict";`).
+ */
 const BUNDLER_MARKER_BEFORE =
-  /\n[ \t]*\n$|(?:^|\n)[ \t]*(?:\(\(\) => \{|\(function ?\(\) ?\{|["']use strict["'];?)[ \t]*\n$/;
+  /\n[ \t]*\n$|(?:^|\n)[ \t]*(?:(?:(?:var|let|const)\s+[\w$]+\s*=\s*)?\(\(\) => \{|\(function ?\(\) ?\{|["']use strict["'];?)[ \t]*\n$/;
 
 export type LibraryEvidence = "banner" | "file-name" | "package-json" | "hash";
 
