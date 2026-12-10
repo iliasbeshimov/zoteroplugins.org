@@ -56,11 +56,14 @@ else
 fi
 printf '%s' "$ROOT/sandbox/backups/driver/" > "$P/extensions/driver@bt.invalid"
 
-# Zotero started here, or restarted by itself: a restart on a Mac drops the arguments and
-# passes the profile as XRE_PROFILE_PATH instead.
+# Zotero started here, or restarted by itself. A restart on a Mac drops the arguments, and ps
+# can't see the new process's environment: it's found by the profile's lock, which it holds.
 ours() {
-  ps -axeww -o pid=,command= | awk -v a="-profile $P" -v e="XRE_PROFILE_PATH=$P" \
-    '$2 ~ /\/Contents\/MacOS\/zotero$/ && (index($0, a) || index($0, e " ")) { print $1 }'
+  {
+    ps -axeww -o pid=,command= | awk -v a="-profile $P" \
+      '$2 ~ /\/Contents\/MacOS\/zotero$/ && index($0, a) { print $1 }'
+    lsof -t "$P/.parentlock" 2> /dev/null || true
+  } | sort -u
 }
 # The driver writes a line at least every few minutes: none for STALL seconds is a stall.
 stalled() {
@@ -106,6 +109,7 @@ while [ "$(date +%s)" -lt "$end" ]; do
   break
 done
 for pid in $(ours); do kill -9 "$pid" 2> /dev/null || true; done
+[ -f "$R/done" ] || echo "ERROR runner: the run didn't finish (Zotero gone, or out of time)"
 python3 - "$R/log.jsonl" <<'PY'
 import json, sys
 n = bad = 0
