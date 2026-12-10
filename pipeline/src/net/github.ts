@@ -45,8 +45,8 @@ const SEARCH_RETRY_WAIT_MS = 60_000;
 /** Tries per search page; each is a full fetchWithRetry round. */
 const SEARCH_TRIES = 2;
 /**
- * Time a run may spend on failed searches before it stops retrying them, so a bad day on GitHub's
- * side can't push the census past its time limit.
+ * Time a run may spend on second tries of failed searches, so a bad day on GitHub's side can't
+ * push the census past its time limit. fetchWithRetry's own retries always happen.
  */
 const SEARCH_RETRY_BUDGET_MS = 10 * 60_000;
 
@@ -87,16 +87,13 @@ export class GitHub {
    * GET with ETag revalidation. A 304 is served from the cache and doesn't count against the
    * rate limit, so re-running the census is nearly free.
    */
-  async rest<T>(
-    path: string,
-    hooks: RetryHooks & { retries?: number } = {},
-  ): Promise<RestResponse<T>> {
+  async rest<T>(path: string, hooks: RetryHooks = {}): Promise<RestResponse<T>> {
     const url = restUrl(path);
     const cached = await this.cache.get<CachedRest>(`rest:${url}`);
     const res = await fetchWithRetry(
       url,
       { headers: this.headers(cached ? { "if-none-match": cached.etag } : {}) },
-      hooks.retries,
+      undefined,
       hooks,
     );
     const remaining = res.headers.get("x-ratelimit-remaining");
@@ -170,8 +167,6 @@ export class GitHub {
       const started = Date.now();
       const hooks = {
         timeoutMs: SEARCH_TIMEOUT_MS,
-        // Out of retry time, a failing search gets one more try, not four.
-        retries: this.searchRetryBudgetMs > 0 ? 4 : 1,
         onRetry: (why: string, wait: number) => log(`    ${label}: ${why}; again in ${secs(wait)}`),
       };
       let failed: string;

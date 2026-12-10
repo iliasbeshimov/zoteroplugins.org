@@ -149,12 +149,24 @@ describe("GitHub search: a failure never reads as no results", () => {
     expect(r.failed).toBe("TimeoutError: The operation was aborted due to timeout");
   });
 
-  it("stops retrying once the run's retry time is spent", async () => {
+  it("stops trying failed searches a second time once the run's retry time is spent", async () => {
     const gh = await newGitHub();
     const calls = answer(secondaryLimit);
     for (let i = 0; i < 25; i++) await settle(gh.search("code", `q${i}`, 1));
     // 10 minutes of budget at a minute's wait per retry: 10 searches tried twice, then once.
     expect(calls).toHaveLength(10 * 2 + 15);
+  });
+
+  it("still retries a 5xx four times once the retry time is spent", async () => {
+    const gh = await newGitHub();
+    const calls = answer(secondaryLimit);
+    for (let i = 0; i < 10; i++) await settle(gh.search("code", `q${i}`, 1));
+    expect(calls).toHaveLength(20);
+    answer(...Array.from({ length: 4 }, () => () => new Response("", { status: 502 })), () =>
+      ok([]),
+    );
+    const r = await settle(gh.search("code", "after", 1));
+    expect(r.failed).toBeUndefined(); // the fifth answer, after four retries
   });
 
   it("sends no ETag for an answer whose body couldn't be read", async () => {
@@ -227,15 +239,20 @@ describe("code search walk: failed requests are listed, the rest kept", () => {
     expect(r.failed).toEqual(["size:0..384000 page 2: TimeoutError: timed out"]);
   });
 
-  it("sums up the failures by reason for the census record", () => {
+  it("sums up the failures by kind for the census record, without GitHub's messages", () => {
     expect(
       incompleteNote([
-        "size:0..192000 page 1: HTTP 403: limit",
+        "size:0..192000 page 1: HTTP 403: You have exceeded a secondary rate limit",
         "size:192001..384000 page 3: HTTP 403: limit",
-        "size:0..10 page 2: TimeoutError: timed out",
+        "size:0..10 page 2: TimeoutError: The operation was aborted due to timeout",
+        "size:0..10 page 3: GitHub marked the results incomplete (incomplete_results)",
+        "size:0..10 page 4: unreadable answer (SyntaxError: bad)",
+        "size:0..10 page 5: TypeError: fetch failed (ECONNRESET)",
       ]),
-    ).toBe("3 search requests failed: HTTP 403: limit (×2); TimeoutError: timed out");
-    expect(incompleteNote(["created:2008-01-01..2026-12-10 page 1: HTTP 502"])).toBe(
+    ).toBe(
+      "6 search requests failed: HTTP 403 (×2), timed out, partial results, unreadable answer, network error",
+    );
+    expect(incompleteNote(["created:2008-01-01..2026-12-10 page 1: HTTP 502: Bad gateway"])).toBe(
       "1 search request failed: HTTP 502",
     );
   });

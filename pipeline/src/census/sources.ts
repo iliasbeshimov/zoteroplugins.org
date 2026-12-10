@@ -212,17 +212,27 @@ export async function searchCode(
   return { repos: out, failed };
 }
 
+/** What kind of failure a search's `failed` names, for the census record: no messages. */
+function failureKind(failed: string): string {
+  const status = failed.match(/^HTTP (\d+)/);
+  if (status) return `HTTP ${status[1]}`;
+  if (failed.startsWith("TimeoutError")) return "timed out";
+  if (failed.startsWith("unreadable answer")) return "unreadable answer";
+  if (failed.includes("incomplete_results")) return "partial results";
+  return "network error";
+}
+
 /**
- * One line on a query's failed requests for the census record: how many, and each distinct
- * reason with its count (statuses and messages, not the ranges).
+ * One line on a query's failed requests for the census record: how many, and each kind of failure
+ * with its count. GitHub's messages are in the run's log.
  */
 export function incompleteNote(failed: string[]): string {
-  const reasons = new Map<string, number>();
+  const kinds = new Map<string, number>();
   for (const f of failed) {
-    const why = f.replace(/^\S+ page \d+: /, "");
-    reasons.set(why, (reasons.get(why) ?? 0) + 1);
+    const kind = failureKind(f.replace(/^\S+ page \d+: /, ""));
+    kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
   }
-  const list = [...reasons].map(([why, n]) => (n > 1 ? `${why} (×${n})` : why)).join("; ");
+  const list = [...kinds].map(([kind, n]) => (n > 1 ? `${kind} (×${n})` : kind)).join(", ");
   return `${failed.length} search request${failed.length === 1 ? "" : "s"} failed: ${list}`;
 }
 
