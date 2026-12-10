@@ -7,7 +7,7 @@ import { loadConfig } from "../config.ts";
 import { loadLibraryIndex } from "../libs/index.ts";
 import { fetchWithRetry } from "../net/http.ts";
 import { paths } from "../paths.ts";
-import { analyzeXpi, developerHints } from "../scan/analyze.ts";
+import { analyzeXpi, developerHints, UNNAMED_LIBRARY } from "../scan/analyze.ts";
 import { loadHostTable } from "../scan/hosts.ts";
 import { unzip } from "../scan/run.ts";
 import { lockfileReader, withLockfileVersions } from "./lockfile.ts";
@@ -17,7 +17,8 @@ type Libraries = Analysis["transparency"]["vendoredLibraries"];
 /**
  * Fills in the bundled libraries' versions on the stored release documents of every listed
  * plugin's current release, without re-running the rest of the analysis: the scanner reads the
- * cached file again and only `version`, `versions` and `versionFrom` are copied over, then the
+ * cached file again and only `version`, `versions` and `versionFrom` are copied over (and a library
+ * found only by code its file never names is dropped, its findings naming it generically), then the
  * lockfile at the release's tag fills what the file doesn't say. Nothing else in a document
  * changes, so no grade moves.
  */
@@ -71,15 +72,21 @@ export async function backfillLibraryVersions(opts: {
       }).analysis.transparency.vendoredLibraries;
       libs = transplant(libs, fresh);
     } else missingFile++;
+    const kept = new Set(libs.map((l) => l.name));
+    const dropped = new Set(
+      analysis.transparency.vendoredLibraries.map((l) => l.name).filter((n) => !kept.has(n)),
+    );
     const next = await withLockfileVersions(
-      { ...analysis, transparency: { ...analysis.transparency, vendoredLibraries: libs } },
+      relabel(
+        { ...analysis, transparency: { ...analysis.transparency, vendoredLibraries: libs } },
+        dropped,
+      ),
       w.doc.repo,
       w.doc.tag,
       analysis,
       read,
     );
-    const before = JSON.stringify(analysis.transparency.vendoredLibraries);
-    if (JSON.stringify(next.transparency.vendoredLibraries) === before) continue;
+    if (JSON.stringify(next) === JSON.stringify(analysis)) continue;
     changed++;
     if (!opts.dryRun)
       await writeFile(w.file, `${JSON.stringify({ ...w.doc, analysis: next }, null, 1)}\n`);
@@ -112,19 +119,50 @@ async function currentRelease(
   return null;
 }
 
-/** The stored libraries with the version fields a fresh read of the same file gives. */
+/**
+ * The stored libraries with the version fields a fresh read of the same file gives. A library
+ * found only by its code that the fresh read no longer lists (the file never names it) goes.
+ */
 export function transplant(stored: Libraries, fresh: Libraries): Libraries {
   const byName = new Map(fresh.map((l) => [l.name, l]));
-  return stored.map((lib) => {
-    const { version: _v, versions: _vs, versionFrom: _f, ...rest } = lib;
-    const f = byName.get(lib.name);
-    return {
-      ...rest,
-      ...(f?.version ? { version: f.version } : {}),
-      ...(f?.versions ? { versions: f.versions } : {}),
-      ...(f?.versionFrom ? { versionFrom: f.versionFrom } : {}),
-    };
-  });
+  return stored
+    .filter((lib) => lib.identifiedBy !== "hash" || byName.has(lib.name))
+    .map((lib) => {
+      const { version: _v, versions: _vs, versionFrom: _f, ...rest } = lib;
+      const f = byName.get(lib.name);
+      return {
+        ...rest,
+        ...(f?.version ? { version: f.version } : {}),
+        ...(f?.versions ? { versions: f.versions } : {}),
+        ...(f?.versionFrom ? { versionFrom: f.versionFrom } : {}),
+      };
+    });
+}
+
+/**
+ * The findings' library names with the libraries a release no longer lists named generically: the
+ * code is still a library's (inVendoredCode stays), only not one the file names.
+ */
+export function relabel(analysis: Analysis, dropped: Set<string>): Analysis {
+  if (!dropped.size) return analysis;
+  const fix = <T extends { libraries?: string[] }>(x: T): T =>
+    x.libraries?.some((l) => dropped.has(l))
+      ? {
+          ...x,
+          libraries: [
+            ...new Set(x.libraries.map((l) => (dropped.has(l) ? UNNAMED_LIBRARY : l))),
+          ].sort(),
+        }
+      : x;
+  return {
+    ...analysis,
+    capabilities: analysis.capabilities.map(fix),
+    network: {
+      ...analysis.network,
+      apis: analysis.network.apis.map(fix),
+      hosts: analysis.network.hosts.map(fix),
+    },
+  };
 }
 
 /** The release file from the blob cache, else downloaded (checked against the stored SHA-256). */

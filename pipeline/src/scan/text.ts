@@ -281,6 +281,24 @@ export class SourceFile {
     return this.identifiedLibraries;
   }
 
+  /**
+   * The identified libraries the file names, in its text or its path. A release that bundles
+   * others' code (vditor ships KaTeX, mermaid ships d3) matches that code wherever it is: it is
+   * still a library's code, but not this one's, so only a library the file names is listed.
+   */
+  named(): string[] {
+    const identified = this.identified();
+    if (this.namedFor?.from !== identified)
+      this.namedFor = {
+        from: identified,
+        names: identified.filter(
+          (lib) => this.index.named(lib, this.text) || this.index.named(lib, this.path),
+        ),
+      };
+    return this.namedFor.names;
+  }
+  private namedFor: { from: string[]; names: string[] } | null = null;
+
   /** What the file's name or markers say the code at `offset` is, before any checking. */
   private claimAt(offset: number): string | null {
     if (this.vendoredFile) return this.vendoredFile;

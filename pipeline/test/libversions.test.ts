@@ -4,12 +4,14 @@ import { join } from "node:path";
 import type { Analysis } from "@atlas/schema";
 import { describe, expect, it } from "vitest";
 import { indexFromSources, loadLibraryIndex } from "../src/libs/index.ts";
+import { relabel, transplant } from "../src/profile/bundledVersions.ts";
 import {
   applyLockfile,
   lockfileReader,
   rawLockfileUrl,
   withLockfileVersions,
 } from "../src/profile/lockfile.ts";
+import { UNNAMED_LIBRARY } from "../src/scan/analyze.ts";
 import {
   bannerVersions,
   inlinedPackageJsonVersions,
@@ -354,7 +356,8 @@ function libSource(api: string, version: string) {
     { length: 40 },
     (_, i) => `  ${api}.registerWidget("widget-name-${i}", options.widgets.item${i});`,
   ).join("\n");
-  return `var ${api} = {};
+  return `/*! libx */
+var ${api} = {};
 var options = {};
 ${lines}
 ${api}.version = "${version}";
@@ -501,5 +504,52 @@ describe("bundled library versions in the scanner", () => {
     const purify = libs.find((l) => l.name !== "jquery");
     expect(purify?.version).toBeUndefined();
     expect(purify?.versionFrom).toBeUndefined();
+  });
+});
+
+describe("bundled library versions: the backfill onto stored documents", () => {
+  type Libs = Analysis["transparency"]["vendoredLibraries"];
+  const lib = (name: string, identifiedBy: Libs[number]["identifiedBy"], extra = {}) => ({
+    name,
+    files: ["content/index.js"],
+    identifiedBy,
+    ...extra,
+  });
+
+  it("copies the fresh read's version fields, and drops a library found by code the file never names", () => {
+    const stored: Libs = [
+      lib("katex", "package-json", { version: "0.1.0", versionFrom: "lockfile" }),
+      lib("vditor", "hash"),
+      lib("jquery", "file-name"),
+    ];
+    const fresh: Libs = [lib("katex", "package-json", { version: "0.16.9", versionFrom: "hash" })];
+    expect(transplant(stored, fresh)).toEqual([
+      lib("katex", "package-json", { version: "0.16.9", versionFrom: "hash" }),
+      // Found by its file name: the fresh read not listing it says nothing about it.
+      lib("jquery", "file-name"),
+    ]);
+  });
+
+  it("names a dropped library generically in the findings, and leaves the code a library's", () => {
+    const analysis = {
+      capabilities: [
+        { id: "dynamic-code", inVendoredCodeOnly: true, libraries: ["katex", "vditor"] },
+        { id: "clipboard", libraries: ["katex"] },
+      ],
+      network: {
+        apis: [{ api: "xhr", inVendoredCodeOnly: true, libraries: ["vditor"] }],
+        hosts: [{ host: "cdn.example.org", inVendoredCode: true, libraries: ["vditor"] }],
+      },
+    } as unknown as Analysis;
+    const next = relabel(analysis, new Set(["vditor"]));
+    expect(next.capabilities.map((c) => c.libraries)).toEqual([
+      [UNNAMED_LIBRARY, "katex"],
+      ["katex"],
+    ]);
+    expect(next.capabilities[0]?.inVendoredCodeOnly).toBe(true);
+    expect(next.network.apis[0]?.libraries).toEqual([UNNAMED_LIBRARY]);
+    expect(next.network.hosts[0]?.libraries).toEqual([UNNAMED_LIBRARY]);
+    expect(next.network.hosts[0]?.inVendoredCode).toBe(true);
+    expect(relabel(analysis, new Set())).toBe(analysis);
   });
 });

@@ -70,6 +70,12 @@ export const Catalogue = z.object({
         .describe(
           'Patterns for the version constant the library keeps in its own code (`VERSION = "{version}"`), each with one {version} placeholder; matched only inside the library\'s own module or code',
         ),
+      markers: z
+        .array(z.string())
+        .optional()
+        .describe(
+          "Words the library's own code always holds (its name when not given): a file whose code matches the library's release is listed as holding it only when one appears in its text or path",
+        ),
     }),
   ),
 });
@@ -109,6 +115,12 @@ export interface LibraryIndex {
   versions: Map<string, string[]>;
   /** The catalogue's version-constant patterns, compiled (capture group 1 is the version). */
   constants: Map<string, RegExp[]>;
+  /**
+   * Whether a file's text names the library (its markers, or its name): a release that bundles
+   * other libraries (vditor ships KaTeX and MathJax) matches their code too, so calls alone don't
+   * say the library is there.
+   */
+  named(npmName: string, text: string): boolean;
 }
 
 export const EMPTY_INDEX: LibraryIndex = {
@@ -119,7 +131,14 @@ export const EMPTY_INDEX: LibraryIndex = {
   network: new Map(),
   versions: new Map(),
   constants: new Map(),
+  named: () => true,
 };
+
+/** `@pdf-lib/fontkit` → /fontkit/i; markers, when given, instead. */
+function markerPattern(name: string, markers?: string[]): RegExp {
+  const words = markers?.length ? markers : [name.split("/").pop() as string];
+  return new RegExp(words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "i");
+}
 
 /** `@scope/name` → `@scope__name`, safe as a file name. */
 export const libraryFileName = (name: string) => name.replaceAll("/", "__");
@@ -130,6 +149,7 @@ export function build(
   aliases: Record<string, string[]>,
   network = new Map<string, NetworkDescriptor>(),
   constants: Record<string, string[]> = {},
+  markers: Record<string, string[]> = {},
 ): LibraryIndex {
   const calls = new Map<string, string[]>();
   const literals = new Map<string, string[]>();
@@ -147,7 +167,10 @@ export function build(
     for (const a of list) alias.set(a.toLowerCase(), name);
   const versions = new Map<string, string[]>();
   for (const [name, set] of sets) if (set.versions?.length) versions.set(name, set.versions);
+  const patterns = new Map<string, RegExp>();
+  for (const name of sets.keys()) patterns.set(name, markerPattern(name, markers[name]));
   return {
+    named: (name, text) => (patterns.get(name) ?? markerPattern(name)).test(text),
     calls,
     literals,
     aliasOf: (name) => (sets.has(name) ? name : (alias.get(name.toLowerCase()) ?? name)),
@@ -186,16 +209,18 @@ export function loadLibraryIndex(dir = join(paths.root, "data", "libraries")): L
     const aliases: Record<string, string[]> = {};
     const network = new Map<string, NetworkDescriptor>();
     const constants: Record<string, string[]> = {};
+    const markers: Record<string, string[]> = {};
     for (const [name, entry] of Object.entries(catalogue.libraries)) {
       aliases[name] = entry.aliases;
       if (entry.network) network.set(name, entry.network);
       if (entry.versionConstants) constants[name] = entry.versionConstants;
+      if (entry.markers) markers[name] = entry.markers;
       const file = join(dir, `${libraryFileName(name)}.json`);
       if (!existsSync(file)) continue;
       const ref = LibraryReference.parse(JSON.parse(readFileSync(file, "utf8")));
       sets.set(name, { ...ref, versions: ref.versions.map((v) => v.version) });
     }
-    index = build(sets, aliases, network, constants);
+    index = build(sets, aliases, network, constants, markers);
   }
   loaded.set(dir, index);
   return index;

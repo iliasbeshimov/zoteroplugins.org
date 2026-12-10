@@ -11842,12 +11842,22 @@ function evidenceList(hits: Hit[]): CodeEvidence[] {
   return out;
 }
 
-/** The bundled libraries a finding sits in, when any of its uses is in one. */
+/** How a finding names a library whose code matched but which the file never names. */
+export const UNNAMED_LIBRARY = "a bundled library";
+
+/**
+ * The bundled libraries a finding sits in, when any of its uses is in one. A library found only by
+ * its code, in a file that never names it, matched code its release bundles from others (vditor
+ * ships KaTeX): the code is still a library's, but it is named generically.
+ */
 function libraryNames(hits: Hit[]): { libraries?: string[] } {
   const names = new Set<string>();
   for (const h of hits) {
     const lib = libraryOf(h);
-    if (lib) names.add(lib);
+    if (!lib) continue;
+    const unnamed =
+      !h.library && h.file.identified().includes(lib) && !h.file.named().includes(lib);
+    names.add(unnamed ? UNNAMED_LIBRARY : lib);
   }
   return names.size ? { libraries: [...names].sort().slice(0, 10) } : {};
 }
@@ -12305,7 +12315,7 @@ function vendoredLibraries(col: Collector): AnalysisDoc["transparency"]["vendore
   const state = new Map<string, { match: "release" | "partial" | "not-in-catalogue"; at: Hit[] }>();
   if (checking)
     for (const file of col.sources) {
-      for (const lib of file.identified()) addVendored(col, lib, file.path, "hash");
+      for (const lib of file.named()) addVendored(col, lib, file.path, "hash");
       for (const [lib, r] of file.libraryReport()) {
         const entry = state.get(lib) ?? { match: r.match, at: [] };
         if (r.match === "partial" || (r.match === "release" && entry.match === "not-in-catalogue"))

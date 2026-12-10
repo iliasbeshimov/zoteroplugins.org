@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { indexFromSources } from "../src/libs/index.ts";
+import { build, indexFromSources } from "../src/libs/index.ts";
 import { callKey, collect } from "../src/libs/normalize.ts";
 import { parseJs } from "../src/libs/parse.ts";
 import { readTar } from "../src/libs/reference.ts";
+import { UNNAMED_LIBRARY } from "../src/scan/analyze.ts";
 import { hostIn, scanFiles } from "./helpers/scan.ts";
 
 /** The key of the first call in a statement. */
@@ -108,7 +109,8 @@ function libSource(
     { length: 40 },
     (_, i) => `  ${api}.registerWidget("widget-name-${i}", ${opts}.widgets.item${i});`,
   ).join("\n");
-  return `var ${api} = {};
+  return `/*! libx */
+var ${api} = {};
 var ${opts} = {};
 ${lines}
 function load(${e}, ${d}) {
@@ -142,6 +144,39 @@ describe("library fingerprints in the scanner", () => {
         files: ["content/editor.js"],
       }),
     ]);
+  });
+
+  it("lists a library found by its code only where the file names it; the code stays a library's", async () => {
+    // vditor's release ships KaTeX: KaTeX code in a plugin matches it, in a file that never says "vditor".
+    const unnamed = libSource(renamed).replace("/*! libx */\n", "");
+    const r = await scanFiles({ "content/editor.js": unnamed }, { libraries: libraries() });
+    expect(r.analysis.transparency.vendoredLibraries).toEqual([]);
+    const xhr = r.analysis.network.apis.find((a) => a.api === "xhr");
+    expect(xhr?.inVendoredCodeOnly).toBe(true);
+    expect(xhr?.libraries).toEqual([UNNAMED_LIBRARY]);
+    // A path that names it is enough (a plugin shipping the library's own dist folder).
+    const inFolder = await scanFiles(
+      { "content/libx/dist/editor.js": unnamed },
+      { libraries: libraries() },
+    );
+    expect(inFolder.analysis.transparency.vendoredLibraries.map((v) => v.name)).toEqual(["libx"]);
+    expect(inFolder.analysis.network.apis.find((a) => a.api === "xhr")?.libraries).toEqual([
+      "libx",
+    ]);
+  });
+
+  it("names a library by the catalogue's markers when its code doesn't spell its package name", () => {
+    const index = build(
+      new Map([["crypto-js", { calls: [], literals: [] }]]),
+      {},
+      new Map(),
+      {},
+      { "crypto-js": ["CryptoJS", "crypto-js"] },
+    );
+    expect(index.named("crypto-js", "var C = CryptoJS.lib;")).toBe(true);
+    expect(index.named("crypto-js", "var C = {};")).toBe(false);
+    // Without markers, the last part of the package name, in any case.
+    expect(index.named("@pdf-lib/fontkit", "Fontkit.create()")).toBe(true);
   });
 
   it("scans code added next to a library call as the plugin's own", async () => {
