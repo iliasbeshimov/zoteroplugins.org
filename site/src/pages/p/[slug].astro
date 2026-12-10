@@ -53,10 +53,13 @@ const canInstall = !!p.installUrl;
 // Not for C or ungraded plugins (we don't want to make those easier to install), Atlas's own page,
 // or plugins Atlas's catalogue leaves out.
 const atlasLine =
-  canInstall && !blocked && !p.retired && !p.removed && !p.hidden && p.slug !== "zotero-atlas" && ["A+", "A", "B"].includes(p.grade);
+  canInstall && !blocked && !p.alert && !p.retired && !p.removed && !p.hidden && p.slug !== "zotero-atlas" && ["A+", "A", "B"].includes(p.grade);
+const alertPaused = p.alert?.install === "paused";
 const installLabel = blocked
   ? "Blocked by Zotero"
-  : p.retired
+  : alertPaused
+    ? "Install paused: security alert"
+    : p.retired
     ? "Retired by its developer"
     : p.removed
       ? "Removed from GitHub"
@@ -65,7 +68,9 @@ const installLabel = blocked
         : `Install v${p.version}`;
 const installNote = canInstall
   ? `Downloads a .xpi file (${p.size}). In Zotero, open Tools → Plugins and install it from the file.`
-  : p.retired
+  : alertPaused
+    ? "Its release file carries malware, so we don't offer it for install until the alert is lifted."
+    : p.retired
     ? "Its developer has retired it, so we don't offer it for install. The source stays linked for reference."
     : p.removed
       ? "Its GitHub repository is gone, so there's nothing left to install."
@@ -170,6 +175,33 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
 <Base title={pluginTitle(p)} description={pluginDescription(p)} noindex={!indexable(p)} jsonld={indexable(p) ? pluginLd(p, crumbs) : undefined}>
   <SiteHeader search />
   {
+    p.alert && (
+      <div role="alert" class="banner">
+        <span class="bi">
+          <StatusIcon kind="serious" size={20} color="var(--ser-on)" inner="var(--ser-solid)" />
+        </span>
+        <span>
+          <strong>Security alert, since {p.alert.since}.</strong> {p.alert.headline}.{" "}
+          <a href="#security-alert" class="banner-link">What to do <span aria-hidden="true">↓</span></a>
+        </span>
+      </div>
+    )
+  }
+  {
+    !p.alert && p.pastAlert && (
+      <div role="note" class="banner retired">
+        <span class="bi">
+          <StatusIcon kind="info" size={20} color="var(--rev-fg)" />
+        </span>
+        <span>
+          <strong>Past security alert, {p.pastAlert.from} to {p.pastAlert.to}.</strong> {p.pastAlert.title}. It's
+          been dealt with.{" "}
+          {p.pastAlert.url && <a href={p.pastAlert.url}>What happened</a>}
+        </span>
+      </div>
+    )
+  }
+  {
     p.banner && (
       <div role="alert" class="banner">
         <span class="bi">
@@ -258,6 +290,70 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
             </a>
           </span>
         </p>
+      )
+    }
+
+    {
+      p.alert && (
+        <section id="security-alert" class="alertbox" aria-labelledby="security-alert-h">
+          <h2 id="security-alert-h">
+            <StatusIcon kind="serious" size={22} color="var(--ser-fg)" />
+            Security alert
+          </h2>
+          <p class="al-lead">{p.alert.headline}.</p>
+          {p.alert.details ? (
+            <div class="al-grid">
+              <div>
+                <h3>What happened</h3>
+                <p>{p.alert.details.happened}</p>
+                <h3>Are you affected?</h3>
+                <p>{p.alert.details.affected}</p>
+              </div>
+              <div>
+                <h3>What to do</h3>
+                <ol class="al-todo">
+                  {p.alert.details.todo.map((t) => (
+                    <li>{t}</li>
+                  ))}
+                </ol>
+              </div>
+            </div>
+          ) : (
+            <p>{p.alert.text}</p>
+          )}
+          {p.alert.steps.length > 0 && (
+            <div class="al-steps">
+              <h3>What we're waiting for</h3>
+              <ul>
+                {p.alert.steps.map((st) => (
+                  <li class={st.done ? "done" : ""}>
+                    <span class="tick" aria-hidden="true">
+                      {st.done ? "✓" : ""}
+                    </span>
+                    <span>
+                      {st.text}
+                      {st.done ? <span class="when"> · done {st.done}</span> : <span class="when"> · not yet</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p class="al-note">
+                We lift the alert when these are done. Until then {alertPaused ? "we don't offer it for install" : "install stays open, behind this alert"}, and Zotero Atlas holds its updates. Checked every hour, last on {p.alert.checked}.
+              </p>
+            </div>
+          )}
+          {p.alert.sources.length > 0 && (
+            <p class="al-src">
+              Sources:{" "}
+              {p.alert.sources.map((x, i) => (
+                <>
+                  {i > 0 && " · "}
+                  <a href={x.url}>{x.label}</a>
+                </>
+              ))}
+            </p>
+          )}
+        </section>
       )
     }
 
@@ -669,6 +765,105 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
     color: var(--ser-on);
     font-size: 15px;
     line-height: 1.45;
+  }
+  .banner-link {
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    white-space: nowrap;
+  }
+  .alertbox {
+    margin: 24px 0 8px;
+    padding: 20px 22px;
+    border: 2px solid var(--ser-fg);
+    border-radius: 10px;
+    background: var(--ser-bg);
+    color: var(--ink);
+  }
+  .alertbox h2 {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin: 0 0 6px;
+    font-size: 20px;
+    color: var(--ser-fg);
+  }
+  .alertbox h3 {
+    margin: 14px 0 4px;
+    font-size: 15px;
+  }
+  .alertbox p {
+    margin: 0;
+    line-height: 1.5;
+  }
+  .alertbox .al-lead {
+    font-weight: 600;
+    font-size: 16px;
+  }
+  .al-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 32px;
+  }
+  .al-todo {
+    margin: 0;
+    padding-left: 22px;
+    list-style: decimal;
+    line-height: 1.5;
+  }
+  .al-todo li + li {
+    margin-top: 6px;
+  }
+  .al-steps ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .al-steps li {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    padding: 3px 0;
+  }
+  .al-steps .tick {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid var(--ink-3);
+    border-radius: 4px;
+    font-size: 12px;
+    line-height: 14px;
+    text-align: center;
+    transform: translateY(3px);
+  }
+  .al-steps li.done .tick {
+    border-color: var(--few-fg);
+    background: var(--few-fg);
+    color: var(--surface);
+  }
+  .al-steps .when {
+    color: var(--ink-3);
+    font-size: 13.5px;
+  }
+  .alertbox .al-note,
+  .alertbox .al-src {
+    margin-top: 10px;
+    color: var(--ink-2);
+    font-size: 14px;
+  }
+  .alertbox a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  @media (max-width: 720px) {
+    .al-grid {
+      grid-template-columns: 1fr;
+    }
+    .alertbox {
+      padding: 16px;
+    }
   }
   .banner.retired {
     background: var(--rev-bg);

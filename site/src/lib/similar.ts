@@ -1,4 +1,4 @@
-import { allPlugins, type Plugin, RANK, shownPlugins } from "./atlas.ts";
+import { allPlugins, type Plugin, RANK, recommendable, shownPlugins } from "./atlas.ts";
 import { stem, tokenize } from "./search.ts";
 
 /**
@@ -143,7 +143,7 @@ export function similarPlugins(p: Plugin, n = MAX_SHOWN): { shown: Similar[]; to
     const bySlug = new Map(shownPlugins().map((x) => [x.slug, x]));
     const checked = p.useInstead.plugins.flatMap((c) => {
       const x = bySlug.get(c.slug);
-      return x?.currentOk && !x.retired
+      return x?.currentOk && !x.retired && recommendable(x)
         ? [{ p: x, score: 1, matched: "", labels: [], checked: true, note: c.note }]
         : [];
     });
@@ -151,7 +151,13 @@ export function similarPlugins(p: Plugin, n = MAX_SHOWN): { shown: Similar[]; to
   }
   const floor = RANK[similarFloor(p)];
   const sameJob = shownPlugins()
-    .filter((x) => x.slug !== p.slug && !x.retired && x.jobs.some((j) => p.jobs.includes(j)))
+    .filter(
+      (x) =>
+        x.slug !== p.slug &&
+        !x.retired &&
+        recommendable(x) &&
+        x.jobs.some((j) => p.jobs.includes(j)),
+    )
     .map((x) => ({ x, score: cosine(p, x), copy: isCopy(p, x) }));
   const best = Math.max(0, ...sameJob.filter((c) => !c.copy).map((c) => c.score));
   const passing = sameJob

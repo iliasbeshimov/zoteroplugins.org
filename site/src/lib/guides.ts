@@ -1,5 +1,12 @@
 import { JOBS } from "@atlas/schema";
-import { CURRENT_ZOTERO_MAJOR, type Grade, type Plugin, RANK, shownPlugins } from "./atlas.ts";
+import {
+  CURRENT_ZOTERO_MAJOR,
+  type Grade,
+  type Plugin,
+  RANK,
+  recommendable,
+  shownPlugins,
+} from "./atlas.ts";
 import { SITE } from "./links.ts";
 import { pageEntries } from "./seo.ts";
 
@@ -115,7 +122,8 @@ export function bestFor(job: string, n = 5): Plugin[] {
         p.currentOk &&
         RANK[p.grade] >= RANK.B &&
         p.downloadsN >= MIN_DOWNLOADS &&
-        !p.retired,
+        !p.retired &&
+        recommendable(p),
     )
     .sort((a, b) => RANK[b.grade] - RANK[a.grade] || b.downloadsN - a.downloadsN)
     .slice(0, n);

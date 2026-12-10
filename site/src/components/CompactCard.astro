@@ -17,9 +17,10 @@ interface Props {
 const { p } = Astro.props;
 type Pill = { t: string; tip: string; tone: "rev" | "ser" | "nd" | "accent" | "few" | "plain"; mark?: string };
 const pills: Pill[] = [];
+if (p.alert) pills.push({ t: "Security alert", tip: `${p.alert.headline}. See its page for what to do.`, tone: "ser" });
 if (p.banner) pills.push({ t: "Blocked by Zotero", tip: "On Zotero's official blocklist: Zotero won't install it.", tone: "ser" });
 if (p.legacy) pills.push({ t: "Zotero 6 only", tip: "Uses the old plugin format, which Zotero 7 and later can't load.", tone: "rev" });
-else if (!p.installUrl && !p.banner) pills.push({ t: "Nothing to install", tip: "We couldn't find a release file that current Zotero can install.", tone: "rev" });
+else if (!p.installUrl && !p.banner && !p.alert) pills.push({ t: "Nothing to install", tip: "We couldn't find a release file that current Zotero can install.", tone: "rev" });
 if (p.maintStatus === "archived") pills.push({ t: "Archived", tip: p.maintTip, tone: "rev" });
 else if (p.maintStatus === "dormant" || p.maintStatus === "unknown") pills.push({ t: p.maintStatus === "dormant" ? "Dormant" : "Activity unknown", tip: p.maintTip, tone: "nd" });
 else if (p.maintStatus === "slowing") pills.push({ t: "Slowing down", tip: p.maintTip, tone: "nd" });

@@ -28,7 +28,8 @@ interface Props {
   better: Plugin[];
 }
 const { p, better } = Astro.props;
-const pause = p.grade === "B" || p.grade === "C";
+const alert = p.alert;
+const pause = !!alert || p.grade === "B" || p.grade === "C";
 const why = capFirst(p.because);
 const job = p.jobs[0];
 const viaAtlas = !p.hidden && p.slug !== "zotero-atlas";
@@ -66,7 +67,36 @@ const check = "M3.5 8.5l3 3 6-7";
   </div>
 
   {
-    p.grade === "B" && (
+    alert && (
+      <div class="pause" data-pause>
+        <div class="box ser">
+          <strong>Security alert: {alert.headline}.</strong>
+          <span>{alert.details ? alert.details.todo[0] : alert.text}</span>
+        </div>
+        {better.length > 0 && (
+          <div class="alts">
+            <span class="eyebrow">Better-graded plugins for the same job</span>
+            {better.map((a) => (
+              <a href={`/p/${a.slug}`} class="alt">
+                <GradeTag grade={a.grade} size="xs" />
+                {a.name}
+              </a>
+            ))}
+          </div>
+        )}
+        <div class="acts">
+          <a href="#security-alert" class="btn btn-dark" data-close>
+            Read the alert
+          </a>
+          <button type="button" class="linkish" data-reveal data-track="install_reveal">
+            I've read it, install anyway
+          </button>
+        </div>
+      </div>
+    )
+  }
+  {
+    !alert && p.grade === "B" && (
       <div class="pause" data-pause>
         <div class="box rev">
           <strong>Before you install: {why}.</strong>
@@ -88,7 +118,7 @@ const check = "M3.5 8.5l3 3 6-7";
     )
   }
   {
-    p.grade === "C" && (
+    !alert && p.grade === "C" && (
       <div class="pause" data-pause>
         <div class="box ser">
           <strong>We don't recommend it</strong>

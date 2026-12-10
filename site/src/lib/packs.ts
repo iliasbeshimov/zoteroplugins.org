@@ -1,5 +1,5 @@
 import { PACKS, type Pack, type PackPick, packSlugs } from "@atlas/schema";
-import { bySlug, type Plugin, RANK } from "./atlas.ts";
+import { bySlug, type Plugin, RANK, recommendable } from "./atlas.ts";
 
 // The packs themselves live in the schema package (schema/src/packs.ts): Zotero Atlas reads them
 // from the catalogue too.
@@ -21,7 +21,7 @@ export interface ResolvedPick {
 function first(slugs: string[], all: Record<string, Plugin>): Plugin | null {
   for (const s of slugs) {
     const p = all[s];
-    if (p && packable(p)) return p;
+    if (p && packable(p) && recommendable(p)) return p;
   }
   return null;
 }

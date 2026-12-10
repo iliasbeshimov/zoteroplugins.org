@@ -1,6 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
+  Advisories,
+  type Advisory,
   becauseClause,
   becauseOf,
   GRADE_RANK,
@@ -253,6 +255,10 @@ export interface Plugin {
    * `updatesStopped` when its update address was in that repository.
    */
   removed: { since: string; updatesStopped: boolean } | null;
+  /** An open security alert on its add-on ID (data/advisories.json): the page leads with it. */
+  alert: SiteAlert | null;
+  /** An alert lifted in the last 90 days: a grey line at the top of the page. */
+  pastAlert: { title: string; from: string; to: string; url: string | null } | null;
   addonId: string | null;
   currentOk: boolean;
   currentMajor: number;
@@ -575,6 +581,79 @@ const toEv = (what: string, e: CodeEv): Evidence => ({
 
 // ---------- the view model ----------
 
+/** An open advisory as the plugin page, its cards and the install sheet show it. */
+export interface SiteAlert {
+  id: string;
+  /** "<name> <title>", e.g. "Zotero Agent can install a hacked version of …". */
+  headline: string;
+  text: string;
+  /** "paused": the plugin file itself is malicious, so there's no install. */
+  install: "warned" | "paused";
+  since: string;
+  details: { happened: string; affected: string; todo: string[] } | null;
+  steps: { text: string; done: string | null }[];
+  sources: { label: string; url: string }[];
+  /** When the watch job last went over the alerts. */
+  checked: string;
+}
+
+let advisoriesDoc: Advisories | null = null;
+function loadAdvisories(): Advisories {
+  if (advisoriesDoc) return advisoriesDoc;
+  const f = `${ROOT}advisories.json`;
+  advisoriesDoc = existsSync(f)
+    ? Advisories.parse(JSON.parse(readFileSync(f, "utf8")))
+    : { schemaVersion: 1, updatedAt: new Date(0).toISOString(), advisories: [], past: [] };
+  return advisoriesDoc;
+}
+
+function siteAlert(a: Advisory, checked: string): SiteAlert {
+  return {
+    id: a.id,
+    headline: `${a.name} ${a.title}`,
+    text: a.text,
+    install: a.install,
+    since: fmtDate(a.publishedAt),
+    details: a.details ?? null,
+    steps: a.steps.map((s) => ({ text: s.text, done: s.doneAt ? fmtDate(s.doneAt) : null })),
+    sources: a.sources,
+    checked: fmtDate(checked),
+  };
+}
+
+const PAST_ALERT_DAYS = 90;
+
+/** The open alert on an add-on ID (the most severe, then the newest), and a recently lifted one. */
+function alertsOf(addonId: string | null | undefined): Pick<Plugin, "alert" | "pastAlert"> {
+  if (!addonId) return { alert: null, pastAlert: null };
+  const doc = loadAdvisories();
+  const open = doc.advisories
+    .filter((a) => a.addon === addonId)
+    .sort(
+      (a, b) =>
+        Number(b.severity === "critical") - Number(a.severity === "critical") ||
+        b.publishedAt.localeCompare(a.publishedAt),
+    )[0];
+  const cutoff = Date.now() - PAST_ALERT_DAYS * 86_400_000;
+  const past = doc.past
+    .filter((a) => a.addon === addonId && Date.parse(a.liftedAt) >= cutoff)
+    .sort((a, b) => b.liftedAt.localeCompare(a.liftedAt))[0];
+  return {
+    alert: open ? siteAlert(open, doc.updatedAt) : null,
+    pastAlert: past
+      ? {
+          title: `${past.name} ${past.title}`,
+          from: fmtDate(past.publishedAt),
+          to: fmtDate(past.liftedAt),
+          url: past.sources[0]?.url ?? null,
+        }
+      : null,
+  };
+}
+
+/** Whether other pages may suggest it: not while it has an open security alert. */
+export const recommendable = (p: Plugin) => !p.alert;
+
 function build(
   p: PluginProfile,
   summaries: Record<string, Summary>,
@@ -588,6 +667,7 @@ function build(
   const rel = loadRelease(p);
   const grade = gradeOf(p);
   const gx = G[grade];
+  const alerts = alertsOf(p.addonId);
   const reasons = t?.overall.reasons ?? [];
   const legacy = p.listing.kind === "legacy";
   const noRelease = p.listing.kind === "no-release" || !p.install;
@@ -1058,7 +1138,12 @@ function build(
     fromUpdateAddress: Boolean(p.install?.fromUpdateAddress),
     size,
     installUrl:
-      blocked || noRelease || installProblem || p.retired || p.removed
+      blocked ||
+      noRelease ||
+      installProblem ||
+      p.retired ||
+      p.removed ||
+      alerts.alert?.install === "paused"
         ? null
         : (p.install?.asset.url ?? null),
     grade,
@@ -1094,6 +1179,7 @@ function build(
           updatesStopped: inRepo(p.install?.updates?.url, p.repo),
         }
       : null,
+    ...alerts,
     addonId: p.addonId ?? null,
     currentOk,
     currentMajor,
@@ -1305,7 +1391,7 @@ export const bySlug = () => Object.fromEntries(allPlugins().map((p) => [p.slug, 
 /** Other shown plugins for the same job, best grade first, then most downloaded. */
 export function alternatives(p: Plugin, n = 4, betterThan?: Grade): Plugin[] {
   return shownPlugins()
-    .filter((x) => x.slug !== p.slug && x.jobs.some((j) => p.jobs.includes(j)))
+    .filter((x) => x.slug !== p.slug && recommendable(x) && x.jobs.some((j) => p.jobs.includes(j)))
     .filter((x) => !betterThan || RANK[x.grade] > RANK[betterThan])
     .sort((a, b) => RANK[b.grade] - RANK[a.grade] || b.downloadsN - a.downloadsN)
     .slice(0, n);
@@ -1387,6 +1473,7 @@ export function workingVersions(p: Plugin, n = 3): WorkingVersion[] {
         !!x.installUrl &&
         !x.retired &&
         !x.removed &&
+        recommendable(x) &&
         RANK[x.grade] >= RANK.A &&
         x.downloadsN >= MIN_VERSION_DOWNLOADS,
     )
