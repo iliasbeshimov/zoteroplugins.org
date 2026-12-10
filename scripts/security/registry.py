@@ -29,7 +29,7 @@ def github_repo(url):
 
 def _empty():
     return {"etag": None, "status": None, "latest": None, "versions": {}, "deps": {}, "repo": None,
-            "removed": {}, "restored": {}, "restoredAt": None, "checkedAt": None}
+            "removed": {}, "restored": {}, "restoredAt": None, "checkedAt": None, "goneAt": {}}
 
 
 class Registry:
@@ -99,6 +99,8 @@ class Registry:
             out["versions"][v] = {"at": times.get(v), "yanked": False, "reason": None}
             deps = {**(man.get("optionalDependencies") or {}), **(man.get("dependencies") or {})}
             out["deps"][v] = [[n, r, ""] for n, r in sorted(deps.items())]
+        # npm keeps the upload time of a version it no longer serves: when a bad version came out
+        out["goneAt"] = {v: t for v, t in times.items() if v not in out["versions"] and v not in ("created", "modified")}
         out["latest"] = (d.get("dist-tags") or {}).get("latest")
         # npm's security holding package is a lone 0.0.1-security as `latest` (tslib has an old one
         # from a name dispute and is fine).
@@ -184,7 +186,7 @@ def newest(eco, s, rng_ok=None):
 def upload_time(s, v):
     """When `v` was uploaded, also after the registry removed it."""
     x = (s.get("versions") or {}).get(v) or (s.get("removed") or {}).get(v) or {}
-    return parse_ts(x.get("at")) if isinstance(x, dict) else None
+    return parse_ts(x.get("at") if isinstance(x, dict) else None) or parse_ts((s.get("goneAt") or {}).get(v))
 
 
 def recent_versions(eco, s, now, days, cap):

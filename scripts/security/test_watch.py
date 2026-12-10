@@ -223,10 +223,37 @@ class Bundled(unittest.TestCase):
         # even with OSV behind it and the file built after the bad version: a private notice, no drafts
         doc, actions, notices, _ = run(empty_doc(), self.ev, {("npm", "pkg"): [u]})
         self.assertEqual(actions, [])
-        self.assertEqual([(n["kind"], n["drafts"], n["upstream"]) for n in notices], [("sign", [], ["lib"])])
+        self.assertEqual([(n["kind"], n["plugins"], n["drafts"], n["upstream"]) for n in notices],
+                         [("sign", [], [], {"lib": 1})])
         # a bad version outside the library's range isn't something its next release picks up
         u2 = Usage("upstream", "npm", "pkg", plugin=plugin(1), edges=[("~1.0.0 <1.0.1", "")], via="lib")
         self.assertEqual(run(empty_doc(), self.ev, {("npm", "pkg"): [u2]})[2], [])
+
+    def test_bundled_trees_have_their_own_budget_and_lockfile_entries_are_not_walked(self):
+        class PkgNeedsLib(FakeNet):
+            def request(self, method, url, headers=None, body=None, etag=None):
+                st, d, e = super().request(method, url, headers, body, etag)
+                if url == "https://registry.npmjs.org/pkg":
+                    for v in d["versions"]:
+                        d["versions"][v]["dependencies"] = {"lib": "^2.0.0"}
+                return st, d, e
+
+        def bundled(name, version, source):
+            return {"eco": "npm", "name": name, "version": version, "versionFrom": source,
+                    "plugins": [{"addonId": "p2@example.org", "slug": "plugin-2", "pluginVersion": "1.0.0",
+                                 "releasedAt": ago(1), "exact": True}]}
+
+        net = PkgNeedsLib()
+        wl = {"plugins": [plugin(1), plugin(2)],
+              "packages": [{"name": "pkg", "ecosystem": "npm", "pinned": None, "plugins": [plugin(1)]}],
+              "bundled": [bundled("pkg", "1.0.0", "lockfile")]}
+        w = watch.Watch(net, Registry(net, {}, NOW), wl, empty_doc(), None).build()
+        self.assertEqual([u.kind for u in w.uses[("npm", "lib")]], ["dep"])  # no 'upstream' from a lockfile entry
+        wl["bundled"] = [bundled("pkg", "1.0.0", "banner")] * 3
+        with unittest.mock.patch.object(watch, "MAX_BUNDLED_NODES", 0):
+            w = watch.Watch(net, Registry(net, {}, NOW), wl, empty_doc(), None).build()
+        self.assertEqual((w.capped, w.capped_bundled), (False, True))
+        self.assertIn("dep", [u.kind for u in w.uses[("npm", "lib")]])
 
     def test_a_library_bundled_at_an_unknown_version_gets_every_version_a_mal_entry_names(self):
         class OldMal(FakeNet):
@@ -248,9 +275,27 @@ class Bundled(unittest.TestCase):
 
     def test_an_unknown_bundled_version_drafts_the_bundled_wording(self):
         _, _, notices, _ = run(empty_doc(), self.ev, self.bundled(version=None, released=ago(1)))
+        self.assertEqual(notices[0]["pending"], ["plugin-1"])
         d = notices[0]["drafts"][0]
         self.assertEqual(d["title"], "may include a hacked copy of pkg")
         self.assertIn("bundles pkg, and we can't tell which version", d["text"])
+
+    def test_the_date_rule_holds_when_the_registry_no_longer_serves_the_bad_version(self):
+        # npm unpublished 1.0.1 but keeps its upload time
+        gone = summ({"1.0.0": ago(days=400)})
+        gone["goneAt"] = {"1.0.1": ago(days=200)}
+        ev = Evidence(reg={("npm", "pkg"): gone}, osv={("npm", "pkg", "1.0.1"): [mal()]}, queried=[("npm", "pkg", "1.0.1")])
+        self.assertEqual(run(empty_doc(), ev, self.bundled(version=None, released=ago(days=300)))[2], [])
+        notices = run(empty_doc(), ev, self.bundled(version=None, released=ago(days=100)))[2]
+        self.assertIn("someone used", notices[0]["drafts"][0]["text"])
+        # no upload time at all: OSV's published date stands in; with neither, nobody claims a day
+        bare = Evidence(reg={("npm", "pkg"): summ({"1.0.0": ago(days=400)})}, osv={("npm", "pkg", "1.0.1"): [
+            mal(published=ago(days=200))]}, queried=[("npm", "pkg", "1.0.1")])
+        self.assertEqual(run(empty_doc(), bare, self.bundled(version=None, released=ago(days=300)))[2], [])
+        undated = Evidence(reg={("npm", "pkg"): summ({"1.0.0": ago(days=400)})}, osv={("npm", "pkg", "1.0.1"): [
+            dict(mal(), published=None)]}, queried=[("npm", "pkg", "1.0.1")])
+        text = run(empty_doc(), undated, self.bundled(version=None, released=ago(days=300)))[2][0]["drafts"][0]["text"]
+        self.assertTrue(text.startswith("Someone used"), text)
 
 
 class Valves(unittest.TestCase):

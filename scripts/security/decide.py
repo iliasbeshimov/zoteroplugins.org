@@ -289,6 +289,13 @@ def _day(t):
     return f"{t.day} {t.strftime('%B')}"
 
 
+def _someone(first_bad, now):
+    """"On 11 May someone" (with the year when it isn't this one), or "Someone" when nobody knows when."""
+    if not first_bad:
+        return "Someone"
+    return f"On {_day(first_bad)}{'' if first_bad.year == now.year else f' {first_bad.year}'} someone"
+
+
 def draft(doc, now, plugin, eco, name, bad, effect, sources, first_bad, taken, usage=None):
     R = REGISTRY[eco]
     allv = bad == ["*"]
@@ -305,18 +312,16 @@ def draft(doc, now, plugin, eco, name, bad, effect, sources, first_bad, taken, u
                 f"Don't use the part of it that does until {name} is back and checked clean; if you installed "
                 f"{name} recently, remove it.")
     elif usage is not None and usage.kind == "bundled":
-        when = _day(first_bad) if first_bad else "a recent day"
         title = f"may include a hacked copy of {name}"
-        text = (f"On {when} someone used the developer's account to publish {name} {vs} on {R} with malware in "
-                f"it. This plugin's release file bundles {name}, and we can't tell which version. If you "
+        text = (f"{_someone(first_bad, now)} used the developer's account to publish {name} {vs} on {R} with "
+                f"malware in it. This plugin's release file bundles {name}, and we can't tell which version. If you "
                 f"installed or updated the plugin since then, remove it from Zotero (Tools → Plugins) until its "
                 f"developer confirms the release is clean.")
     else:
-        when = _day(first_bad) if first_bad else "a recent day"
         title = f"can install a hacked version of {name}"
-        text = (f"On {when} someone used the developer's account to publish {name} {vs} on {R} with malware in "
-                f"it. This plugin installs or runs {name}{via}. Don't use the part of it that does until a clean "
-                f"{name} is out; if you installed or updated {name} since then, remove it.")
+        text = (f"{_someone(first_bad, now)} used the developer's account to publish {name} {vs} on {R} with "
+                f"malware in it. This plugin installs or runs {name}{via}. Don't use the part of it that does until "
+                f"a clean {name} is out; if you installed or updated {name} since then, remove it.")
     pkgs = [{"ecosystem": eco, "name": name, "versions": list(bad)}]
     freeze, affects = [], {"min": None, "max": None}
     if effect == "paused" and usage is not None:
@@ -511,7 +516,9 @@ def run(doc, ev, uses, now, repo_check, repos_of=lambda eco, name: [], plugin_re
             lines.append(pl)
         if not pub and not priv and not pl:
             continue
-        times = [upload_time(s, v) for v in pub + priv]
+        # when the first bad version came out: its upload, else when OSV published the entry
+        times = [upload_time(s, v) or min((t for t in (parse_ts(e.get("published")) for e in ev.osv_entries(eco, name, v))
+                                           if t), default=None) for v in pub + priv]
         first_bad = min((t for t in times if t), default=None)
         for u in us:
             if u.kind != "own":
@@ -520,7 +527,7 @@ def run(doc, ev, uses, now, repo_check, repos_of=lambda eco, name: [], plugin_re
             if hit:
                 notices.append({"key": f"own:{eco}:{name}@{','.join(hit)}", "kind": "own", "eco": eco, "name": name,
                                 "versions": hit, "where": u.plugin, "evidence": lines})
-        by_addon, private_plugins, private_drafts, upstream = {}, [], [], set()
+        by_addon, private_plugins, private_drafts, upstream, pending = {}, [], [], {}, set()
         for u in us:
             if u.kind == "own":
                 continue
@@ -539,20 +546,23 @@ def run(doc, ev, uses, now, repo_check, repos_of=lambda eco, name: [], plugin_re
                 if e1 == "paused" and x["effect"] != "paused":
                     x.update(effect="paused", usage=u)
             elif e1 or e2:
-                private_plugins.append(u.plugin)
-                if u.kind == "upstream":  # a signal about next releases: nothing to publish
-                    upstream.add(u.via)
+                if u.kind == "upstream":  # a signal about next releases: nothing to publish, a count
+                    upstream.setdefault(u.via, set()).add((u.plugin or {}).get("slug"))
                     continue
+                private_plugins.append(u.plugin)
+                if u.kind == "bundled" and (u.version is None or not u.exact):
+                    pending.add((u.plugin or {}).get("slug"))
                 eff = e2 if e2 in ("paused", "warned") else e1 if e1 in ("paused", "warned") else "warned"
                 if addon:
                     private_drafts.append((u, eff))
-        if private_plugins:
+        if private_plugins or upstream:
             vs = priv or pub or ["*"]
             dr = [draft(doc, now, u.plugin, eco, name, vs, eff, [], first_bad, [], u) for u, eff in private_drafts]
             notices.append({"key": f"sign:{eco}:{name}:{','.join(vs)}", "kind": "sign", "eco": eco, "name": name,
                             "versions": vs, "plugins": _dedupe(private_plugins, key=lambda p: p.get("slug")),
                             "evidence": lines, "drafts": _dedupe(dr, key=lambda d: d["addon"]),
-                            "upstream": sorted(upstream), "public": bool(pub)})
+                            "upstream": {lib: len(sl) for lib, sl in sorted(upstream.items())},
+                            "pending": sorted(pending - {None}), "public": bool(pub)})
         for addon, x in sorted(by_addon.items()):
             vs = x["versions"]
             if _dismissed(doc, addon, eco, name, vs):

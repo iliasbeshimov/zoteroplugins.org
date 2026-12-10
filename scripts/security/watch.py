@@ -38,11 +38,12 @@ AGENT = "<!-- agent -->"
 SITE = "https://zoteroplugins.org"
 RECENT_DAYS = 30
 MAX_VERSIONS = 12
-MAX_NODES = 8000
+MAX_NODES = 8000  # versions resolved in what plugins install
+MAX_BUNDLED_NODES = 12000  # and, separately, under libraries bundled in their files
 MAX_REPORT_REPOS = 40
 CENSUS_WAIT_MIN = 40
 COMMIT_KINDS = {"published", "updated", "lifted", "withdrawn"}
-CACHE_VERSION = 1
+CACHE_VERSION = 2
 LABELS = {"security-published": ("B60205", "Published by the security watch: reply no to take it down"),
           "security-alert": ("D93F0B", "Security watch: reply yes to publish the draft, no to drop it"),
           "security-notice": ("0E8A16", "Security watch: for your information")}
@@ -70,7 +71,7 @@ class Watch:
         self.plugin_repo = {p["addon"]: p["repo"] for p in wl.get("plugins") or [] if p.get("addon")}
         self.resolved = {}  # (eco, name, range) -> version
         self.deps = {}  # (eco, name, version) -> [[dep, range, marker]] or None
-        self.capped = False
+        self.capped = self.capped_bundled = False
 
     def use(self, u):
         self.uses.setdefault((u.eco, u.name), []).append(u)
@@ -107,12 +108,13 @@ class Watch:
             self.resolved[k] = v
         return self.resolved[k]
 
-    def walk(self, tops):
-        """Resolve every top-level package and its dependencies, level by level, in parallel."""
+    def walk(self, tops, cap):
+        """Resolve every top-level package and its dependencies, level by level, in parallel, up to
+        `cap` resolved versions. True when it stopped at the cap."""
         frontier = {(eco, name, rng) for eco, name, rng, _, _ in tops}
         seen = set()
         with ThreadPoolExecutor(16) as pool:
-            while frontier and len(seen) < MAX_NODES:
+            while frontier and len(seen) < cap:
                 self.reg.prefetch([(e, n) for e, n, _ in frontier])
                 nodes = set()
                 for e, n, r in frontier:
@@ -129,7 +131,7 @@ class Watch:
                         if "extra" in (mk or ""):
                             continue  # only with an extra the plugin doesn't ask for
                         frontier.add((e, norm(e, dn), dr or ""))
-        self.capped = len(seen) >= MAX_NODES
+        return bool(frontier) and len(seen) >= cap
 
     def closure(self, eco, name, rng):
         """{dep: [(range, marker)]} reachable from one top-level package, from the walked graph."""
@@ -152,10 +154,13 @@ class Watch:
         tops = self.tops()
         bundled = [(b.get("eco", "npm"), norm(b.get("eco", "npm"), b["name"]), b.get("version") or "", b)
                    for b in self.wl.get("bundled") or []]
+        # What plugins install first, with its own budget: bundled libraries can't crowd it out.
+        self.capped = self.walk(tops, MAX_NODES)
         # A bundled library's own dependencies sit frozen in the file at the versions its lockfile
-        # picked (the scanner lists those as bundled entries of their own). Walked at their newest,
-        # they only say what the plugins' next releases could pick up: private notices.
-        self.walk(tops + [(e, n, r, [], True) for e, n, r, _ in bundled])
+        # picked (the scanner lists those as bundled entries of their own, so those aren't walked).
+        # Walked at their newest, they only say what the plugins' next releases could pick up.
+        walked = [x for x in bundled if x[3].get("versionFrom") != "lockfile"]
+        self.capped_bundled = self.walk([(e, n, r, [], True) for e, n, r, _ in walked], MAX_BUNDLED_NODES)
         for eco, name, rng, plugins, certain in tops:
             self.want(eco, name, self.resolve(eco, name, rng))
             for dep, edges in self.closure(eco, name, rng).items():
@@ -173,6 +178,8 @@ class Watch:
                                       exact=bp.get("exact", True), released=bp.get("releasedAt"),
                                       plugin_version=bp.get("pluginVersion")))
             self.want(eco, name, b.get("version"))
+            if b.get("versionFrom") == "lockfile":
+                continue
             for dep, edges in self.closure(eco, name, rng).items():
                 if dep == name:
                     continue
@@ -473,7 +480,7 @@ def send_notices(priv, notices):
             head = f"{a['id']} ({a['name']}): {a['title']}"
             if k == "published":
                 body = (f"**Published automatically: {head}.**\n\nEvidence (internal):\n{ev}\n\nIt shows on the plugin's page "
-                        f"within minutes and in Zotero Atlas within 6 hours. Reply **no** to take it down (it won't come back "
+                        f"within minutes and in Zotero Atlas within the hour. Reply **no** to take it down (it won't come back "
                         f"for the same versions); nothing else is needed.\n\n```json\n{json.dumps(a, indent=2, ensure_ascii=False)}\n```\n")
                 priv.send(n["key"], "security-published", f"Security: published {head}", body)
             elif k == "updated":
@@ -491,10 +498,16 @@ def send_notices(priv, notices):
                        "install them.** Nothing is published by itself."
                        if n.get("public") else "a sign without public evidence yet.** Nothing is published until OSV, "
                        "the registry or a public report backs it."))
-            body = (head + "\n\nPlugins:\n" + "\n".join(plugin_line(p) for p in n["plugins"])
-                    + (f"\n\nSome get it only through {', '.join(n['upstream'])}, a library bundled in them: for those "
-                       "it's never an alert. Their files hold the versions their lockfiles picked; their next releases "
-                       "could pick this one up." if n.get("upstream") else "")
+            up = n.get("upstream") or {}
+            body = (head
+                    + ("\n\nPlugins:\n" + "\n".join(plugin_line(p) for p in n["plugins"]) if n["plugins"] else "")
+                    + (f"\n\nVersion check pending for {', '.join(n['pending'])}: the scanner couldn't tell which "
+                       f"{n['name']} version the file carries. When it can, the watch checks that exact version."
+                       if n.get("pending") else "")
+                    + ("\n\nAlso a dependency of libraries bundled in plugins: "
+                       + "; ".join(f"{lib} (in {c} plugin{'s' if c != 1 else ''})" for lib, c in up.items())
+                       + ". Never an alert: the files out now hold the versions their lockfiles picked; the plugins' "
+                       "next releases could pick this one up." if up else "")
                     + f"\n\nEvidence (internal):\n{ev}\n\n"
                     + ("Reply **yes** to publish the drafts below now, **no** to drop them.\n\n```json\n"
                        + json.dumps(n["drafts"], indent=2, ensure_ascii=False) + "\n```\n" if n.get("drafts") else ""))
@@ -520,6 +533,10 @@ def send_notices(priv, notices):
             priv.send(n["key"], "security-notice", f"Security: a report in {r['repo']}: “{r['title'][:120]}”",
                       f"[{r['repo']}#{r['number']}]({r['url']}) by {r.get('author')}, {r['at']}.\n\nA report alone "
                       "publishes nothing; the watch combines it with a malware verdict or a takedown if one comes.")
+        elif k == "capped":
+            priv.send(n["key"], "security-notice", f"Security: the watch stopped walking {n['what']}",
+                      f"**The dependency walk under {n['what']} stopped at {n['cap']} versions**, so some packages "
+                      f"deeper in those trees went unchecked. Raise the cap in scripts/security/watch.py.")
 
 
 # ---------- main ----------
@@ -583,6 +600,10 @@ def main(argv):
     if stack_err:
         extra.append({"key": f"own:stack-error:{now.strftime('%Y-%m-%d')}", "kind": "own", "name": "our stack",
                       "versions": ["?"], "where": "the three repositories", "evidence": [f"couldn't read it: {stack_err}"]})
+    for what, cap, hit in (("what plugins install", MAX_NODES, w.capped),
+                            ("libraries bundled in plugins", MAX_BUNDLED_NODES, w.capped_bundled)):
+        if hit:
+            extra.append({"key": f"capped:{what}:{now.strftime('%Y-%m')}", "kind": "capped", "what": what, "cap": cap})
     lap("actions")
     check = repo_checker(net)
 
@@ -598,7 +619,7 @@ def main(argv):
     census = census_running(net) if not args.get("advisories") else False
     first = decision(doc, False) if census else full
     lap("decide")
-    report = {"packages": len(w.versions), "versions": len(pairs), "nodes": len(w.deps), "capped": w.capped,
+    report = {"packages": len(w.versions), "versions": len(pairs), "nodes": len(w.deps), "capped": [w.capped, w.capped_bundled],
               "uses": sum(len(x) for x in w.uses.values()), "census": census,
               "actions": full[1], "notices": [n["key"] for n in full[2] + extra],
               "sources": w.sources(), "seconds": None, "phases": phases, "live": priv.live}
