@@ -355,10 +355,10 @@ export function buildProgram(): Command {
   libs
     .command("versions")
     .description(
-      "fill in bundled libraries' versions on listed plugins' current release documents (from the cached file, then the lockfile at the release's tag); nothing else changes",
+      "fill in bundled libraries' versions on every plugin's current release document, hidden ones too (from the cached file, then the lockfile at the release's tag); nothing else changes",
     )
     .option("-p, --plugin <slug>", "one plugin")
-    .option("--limit <n>", "only the first n listed plugins")
+    .option("--limit <n>", "only the first n plugins")
     .option("--offline", "cached release files and lockfiles only")
     .option("--dry-run", "count what would change, write nothing")
     .action(

@@ -15,8 +15,8 @@ import { lockfileReader, withLockfileVersions } from "./lockfile.ts";
 type Libraries = Analysis["transparency"]["vendoredLibraries"];
 
 /**
- * Fills in the bundled libraries' versions on the stored release documents of every listed
- * plugin's current release, without re-running the rest of the analysis: the scanner reads the
+ * Fills in the bundled libraries' versions on the stored release documents of every plugin's
+ * current release (hidden ones too), without re-running the rest of the analysis: the scanner reads the
  * cached file again and only `version`, `versions` and `versionFrom` are copied over (and a library
  * found only by code its file never names is dropped, its findings naming it generically), then the
  * lockfile at the release's tag fills what the file doesn't say. Nothing else in a document
@@ -39,17 +39,18 @@ export async function backfillLibraryVersions(opts: {
     token: config.githubToken,
     offline: opts.offline,
   });
-  const catalog = JSON.parse(await readFile(join(paths.generated, "catalog.json"), "utf8")) as {
-    plugins: { slug: string; version: string; id: string | null; repo: string }[];
-  };
-  let plugins = catalog.plugins.filter((p) => !opts.plugin || p.slug === opts.plugin);
-  if (opts.limit) plugins = plugins.slice(0, opts.limit);
+  // Every profile, hidden ones too: catalog.json lists only the plugins shown by default.
+  let slugs = (await readdir(paths.generated, { withFileTypes: true }))
+    .filter((d) => d.isDirectory() && (!opts.plugin || d.name === opts.plugin))
+    .map((d) => d.name)
+    .sort();
+  if (opts.limit) slugs = slugs.slice(0, opts.limit);
 
   const work: { file: string; doc: Release; addon: string | null }[] = [];
-  for (const p of plugins) {
-    const found = await currentRelease(p.slug, p.version);
+  for (const slug of slugs) {
+    const found = await currentRelease(slug);
     if (found?.doc.analysis?.transparency.vendoredLibraries.length)
-      work.push({ ...found, addon: p.id });
+      work.push({ ...found, addon: found.doc.manifest?.addonId ?? null });
   }
   log(`${work.length} current releases bundle libraries`);
 
@@ -98,25 +99,22 @@ export async function backfillLibraryVersions(opts: {
   return { changed, releases: work.length, missingFile };
 }
 
-/** The stored document for the listed version. */
-async function currentRelease(
-  slug: string,
-  version: string,
-): Promise<{ file: string; doc: Release } | null> {
-  const dir = join(paths.generated, slug);
-  let names: string[] = [];
+/** The stored document of the release a plugin's card is for. */
+async function currentRelease(slug: string): Promise<{ file: string; doc: Release } | null> {
+  let profile: { install?: { releaseFile?: string | null } | null };
   try {
-    names = await readdir(dir);
+    profile = JSON.parse(await readFile(join(paths.generated, slug, "profile.json"), "utf8"));
   } catch {
     return null;
   }
-  for (const name of names.sort()) {
-    if (!name.endsWith(".json") || name === "profile.json") continue;
-    const file = join(dir, name);
-    const doc = JSON.parse(await readFile(file, "utf8")) as Release;
-    if (doc.version === version) return { file, doc };
+  const rel = profile.install?.releaseFile;
+  if (!rel) return null;
+  const file = join(paths.generated, rel);
+  try {
+    return { file, doc: JSON.parse(await readFile(file, "utf8")) as Release };
+  } catch {
+    return null;
   }
-  return null;
 }
 
 /**
