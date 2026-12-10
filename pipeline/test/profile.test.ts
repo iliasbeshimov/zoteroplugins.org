@@ -2134,6 +2134,26 @@ describe("re-applying the hosts table", () => {
     expect(reclassifyHosts(a, table, { names: [], domains: [] })).toBe(a);
   });
 
+  it("keeps the flags the code gave a host: plain http, an account written into a webhook", () => {
+    const a = analyze(
+      `async function send(text) {
+        await fetch("http://api.plainhost-fixture.org/v1/notes", { method: "POST", body: text });
+        await fetch("https://flomoapp.com/iwh/OTcyMDYw/414d91d69c76016b4267c4adaeb18170/", { method: "POST", body: text });
+      }`,
+    );
+    const flags = (x: typeof a, host: string) =>
+      x.network.hosts.find((h) => h.host === host)?.flags;
+    expect(flags(a, "api.plainhost-fixture.org")).toContain("unencrypted");
+    expect(flags(a, "flomoapp.com")).toContain("fixed-account");
+    const b = reclassifyHosts(a, { ...table, version: "test-3" } as HostTable, {
+      names: [],
+      domains: [],
+    });
+    expect(b.network.hostsTableVersion).toBe("test-3");
+    expect(flags(b, "api.plainhost-fixture.org")).toEqual(flags(a, "api.plainhost-fixture.org"));
+    expect(flags(b, "flomoapp.com")).toEqual(flags(a, "flomoapp.com"));
+  });
+
   it("classifies the update host, recognising the developer's own domain", () => {
     expect(
       updateHostOf("https://raw.githubusercontent.com/o/r/main/update.json", table, {
