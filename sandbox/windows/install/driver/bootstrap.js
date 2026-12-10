@@ -196,9 +196,92 @@ async function run() {
   await step("result", { view: out.view, plugin: out.plugin, front: out.front });
 }
 
+/*
+ * Link mode (link.ps1, setting mode = "link"): Zotero runs as a person's would, from its default
+ * profile, and the script opens zotero:// links through Windows. This answers the script's
+ * questions until it says quit: cp-<name>.req asks for a checkpoint, written to cp-<name>.json
+ * (Atlas's page, what's installed, the selected item, every window opened so far); quit.req quits.
+ * It also keeps an item to select (itemkey.txt) and notes each start (start-<n>.json).
+ */
+const opened = [];
+async function checkpoint() {
+  const pluginId = setting("pluginid");
+  let selected = null;
+  try {
+    selected =
+      Zotero.getActiveZoteroPane()
+        ?.getSelectedItems()
+        .map((i) => i.key) ?? null;
+  } catch (e) {
+    selected = String(e);
+  }
+  return {
+    at: Date.now(),
+    atlas: await addon(ATLAS),
+    plugin: pluginId ? await addon(pluginId) : null,
+    atlasWindow: Boolean(atlasWindow()),
+    view: atlasView(),
+    selected,
+    front: front(),
+    windows: windows().map((w) => w.document?.documentURI || "?"),
+    opened: [...opened],
+  };
+}
+
+async function runLink() {
+  await Zotero.initializationPromise;
+  await Promise.race([Zotero.uiReadyPromise, delay(60000)]);
+  AM = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs").AddonManager;
+  const keyFile = PathUtils.join(IO, "itemkey.txt");
+  let key = await IOUtils.readUTF8(keyFile).catch(() => "");
+  if (!key || !Zotero.Items.getByLibraryAndKey(Zotero.Libraries.userLibraryID, key)) {
+    const item = new Zotero.Item("book");
+    item.setField("title", "Atlas link check");
+    await item.saveTx();
+    key = item.key;
+    await IOUtils.writeUTF8(keyFile, key);
+  }
+  let n = 1;
+  while (await IOUtils.exists(PathUtils.join(IO, `start-${n}.json`))) n++;
+  await delay(3000);
+  await write(`start-${n}.json`, {
+    zotero: Zotero.version,
+    os: Services.sysinfo.getProperty("version"),
+    key,
+    ...(await checkpoint()),
+  });
+  for (;;) {
+    for (const child of await IOUtils.getChildren(IO)) {
+      const name = PathUtils.filename(child);
+      if (name === "quit.req") {
+        await IOUtils.remove(child);
+        Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit);
+        return;
+      }
+      const m = /^cp-(.+)\.req$/.exec(name);
+      if (!m) continue;
+      await IOUtils.remove(child);
+      await write(`cp-${m[1]}.json`, await checkpoint());
+    }
+    await delay(500);
+  }
+}
+
 // biome-ignore lint/correctness/noUnusedVariables: Zotero calls it
 function startup() {
   if (!IO) return;
+  Services.ww.registerNotification((win, topic) => {
+    if (topic !== "domwindowopened") return;
+    win.addEventListener(
+      "load",
+      () => opened.push({ at: Date.now(), url: win.document?.documentURI || "?" }),
+      { once: true },
+    );
+  });
+  if (setting("mode") === "link") {
+    runLink().catch((e) => write("link-error.json", { error: String(e?.stack || e) }));
+    return;
+  }
   Services.console.registerListener({
     observe(m) {
       const s = String(m.message ?? m);

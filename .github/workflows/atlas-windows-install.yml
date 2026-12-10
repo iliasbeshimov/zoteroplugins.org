@@ -75,3 +75,60 @@ jobs:
             ${{ runner.temp }}/out/shots
             ${{ runner.temp }}/out/summary.json
             ${{ runner.temp }}/out/io
+
+  # "Open in Zotero Atlas": zotero://select/atlas/plugin/<slug> through Windows, with Zotero
+  # installed by its installer (it registers zotero://) and its default profile; warm, from Edge,
+  # cold, with Atlas 1.6.3 and with no Atlas (sandbox/windows/install/link.ps1).
+  link:
+    name: Open in Zotero Atlas, ${{ matrix.os }}, Zotero ${{ matrix.zotero }}, ${{ matrix.xpi }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2025, arch: x64, zotero: "10.0.10", xpi: released }
+          - { os: windows-2025, arch: x64, zotero: "10.0.10", xpi: this-commit }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v7
+        if: matrix.xpi == 'this-commit'
+        with:
+          python-version: "3.13"
+
+      - name: Zotero's installer, Zotero Atlas, and Atlas 1.6.3
+        shell: pwsh
+        run: |
+          $ua = "zoteroplugins.org atlas (+https://zoteroplugins.org)"
+          $setup = "$env:RUNNER_TEMP\Zotero-${{ matrix.zotero }}_${{ matrix.arch }}_setup.exe"
+          curl.exe -sSfL -A $ua -o $setup "https://download.zotero.org/client/release/${{ matrix.zotero }}/Zotero-${{ matrix.zotero }}_${{ matrix.arch }}_setup.exe"
+          $old = "$env:RUNNER_TEMP\zotero-atlas-1.6.3.xpi"
+          curl.exe -sSfL -o $old "https://github.com/iliasbeshimov/zotero-atlas/releases/download/v1.6.3/zotero-atlas-1.6.3.xpi"
+          if ('${{ matrix.xpi }}' -eq 'this-commit') {
+            python zotero-atlas/build.py
+            $v = (Get-Content zotero-atlas/src/manifest.json -Raw | ConvertFrom-Json).version
+            $atlas = (Resolve-Path "zotero-atlas/dist/zotero-atlas-$v.xpi").Path
+          } else {
+            $listed = Invoke-RestMethod "https://zoteroplugins.org/data/atlas-file.json"
+            $atlas = "$env:RUNNER_TEMP\zotero-atlas-$($listed.version).xpi"
+            curl.exe -sSfL -o $atlas $listed.url
+          }
+          "ZOTERO_SETUP=$setup" >> $env:GITHUB_ENV
+          "ATLAS_XPI=$atlas" >> $env:GITHUB_ENV
+          "ATLAS_OLD=$old" >> $env:GITHUB_ENV
+
+      - name: Open the link through Windows
+        shell: pwsh
+        run: ./sandbox/windows/install/link.ps1 -Setup $env:ZOTERO_SETUP -Atlas $env:ATLAS_XPI -Old $env:ATLAS_OLD -Out "$env:RUNNER_TEMP\out" -MustPass
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: atlas-windows-link-${{ matrix.os }}-${{ matrix.zotero }}-${{ matrix.xpi }}
+          path: |
+            ${{ runner.temp }}/out/shots
+            ${{ runner.temp }}/out/summary.json
+            ${{ runner.temp }}/out/io

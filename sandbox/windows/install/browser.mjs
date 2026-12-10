@@ -3,14 +3,16 @@
 // names and saves the files itself, as for anyone. Opens a plugin's page on zoteroplugins.org,
 // opens the install dialog, clicks "Get <plugin> via Zotero Atlas", goes Back and clicks it again
 // (a second copy, which browsers rename), and photographs the page at each step.
+// With "link <address>" instead (link.ps1): on the same page, clicks a link to that address, as a
+// visitor clicks "Open in Zotero Atlas", so the browser hands it to Windows.
 //
-//   node browser.mjs <port> <page url> <folder for pictures> <name>
+//   node browser.mjs <port> <page url> <folder for pictures> <name> [link <address>]
 //
 // Prints one line of JSON: what the dialog showed.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const [port, url, shots, name] = process.argv.slice(2);
+const [port, url, shots, name, mode, href] = process.argv.slice(2);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function pageSocket() {
@@ -68,14 +70,24 @@ async function waitFor(expression, ms) {
 // A real click (mouse down and up where the element is), so the browser treats each download as
 // one a person started: a page that starts downloads by itself gets asked about, or blocked.
 async function click(selector) {
-  const at = await js(`(() => {
-    const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find((e) => e.getClientRects().length);
-    if (!el) return null;
-    el.scrollIntoView({ block: "center" });
-    const b = el.getBoundingClientRect();
-    return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-  })()`);
-  if (!at) throw new Error(`nothing to click: ${selector}`);
+  // Where the element is once the page has stopped moving, and only if it's what's under the
+  // pointer there (a late font or picture can shift it onto a neighbouring link).
+  let at = null;
+  for (let i = 0; i < 20 && !at?.hit; i++) {
+    at = await js(`(() => {
+      const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find((e) => e.getClientRects().length);
+      if (!el) return null;
+      el.scrollIntoView({ block: "center" });
+      const b = el.getBoundingClientRect();
+      const x = b.x + b.width / 2;
+      const y = b.y + b.height / 2;
+      const top = document.elementFromPoint(x, y);
+      return { x, y, hit: !!top && (top === el || el.contains(top)) };
+    })()`);
+    if (!at) throw new Error(`nothing to click: ${selector}`);
+    if (!at.hit) await sleep(500);
+  }
+  if (!at.hit) throw new Error(`something else is over ${selector}`);
   for (const type of ["mouseMoved", "mousePressed", "mouseReleased"])
     await send("Input.dispatchMouseEvent", {
       type,
@@ -97,13 +109,9 @@ const state = () =>
 
 const GET = "dialog[data-install] a.go[data-atlas-get]";
 const out = { browser: name, url };
-try {
-  await send("Page.enable");
-  await send("Runtime.enable");
-  await send("Page.navigate", { url });
-  if (!(await waitFor(`!!document.querySelector("[data-open-install]")`, 60000)))
-    throw new Error("the page has no Install button");
-  out.userAgent = await js("navigator.userAgent");
+
+/** Install, Get, Back, Get again: two downloads the browser names itself. */
+async function getTwice() {
   await click("[data-open-install]");
   await waitFor(`!!document.querySelector("dialog[data-install]")?.open`, 5000);
   await sleep(600);
@@ -119,6 +127,40 @@ try {
   await sleep(4000);
   out.afterSecondGet = await state();
   await shot("3-after-second-get");
+}
+
+/** A link to the address on the page, clicked as a visitor clicks "Open in Zotero Atlas". */
+async function openLink() {
+  await js(`(() => {
+    const a = document.createElement("a");
+    a.href = ${JSON.stringify(href)};
+    a.id = "atlas-link-check";
+    a.textContent = "Open in Zotero Atlas (check)";
+    a.style.cssText = "position:fixed;top:120px;left:40px;z-index:99999;padding:12px;background:#fff;font-size:20px";
+    document.body.append(a);
+  })()`);
+  await shot("link-1-page");
+  await click("#atlas-link-check");
+  await sleep(6000);
+  await shot("link-2-after-click");
+  out.clicked = href;
+}
+
+try {
+  await send("Page.enable");
+  await send("Runtime.enable");
+  await send("Page.navigate", { url });
+  if (
+    !(await waitFor(
+      `document.readyState === "complete" && !!document.querySelector("[data-open-install]")`,
+      60000,
+    ))
+  )
+    throw new Error("the page has no Install button");
+  await js("document.fonts.ready.then(() => true)");
+  await sleep(1500);
+  out.userAgent = await js("navigator.userAgent");
+  await (mode === "link" ? openLink() : getTwice());
 } catch (e) {
   out.error = String(e?.stack || e);
 }
