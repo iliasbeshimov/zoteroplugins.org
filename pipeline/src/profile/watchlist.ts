@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { Catalog, Release } from "@atlas/schema";
+import type { Analysis, Catalog, Release } from "@atlas/schema";
 import { paths } from "../paths.ts";
 
 /**
@@ -49,6 +49,11 @@ export interface BundledPlugin {
   releasedAt: string | null;
   /** False when the file's evidence named several versions: it holds one or more of them. */
   exact: boolean;
+  /**
+   * How the scanner found the library in this file. "hash" alone is the weakest: code shared with
+   * other libraries can match it, so the file may not hold the library at all.
+   */
+  identifiedBy: Analysis["transparency"]["vendoredLibraries"][number]["identifiedBy"];
 }
 
 export interface BundledLibrary {
@@ -91,6 +96,7 @@ export function buildBundled(
             pluginVersion: p.version,
             releasedAt: doc?.publishedAt ?? null,
             exact: !lib.versions,
+            identifiedBy: lib.identifiedBy,
           });
         byKey.set(key, entry);
       }

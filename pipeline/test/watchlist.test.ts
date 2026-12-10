@@ -108,6 +108,7 @@ describe("watchlist", () => {
         doc("2.0", "2026-02-01T00:00:00Z", [
           toolkit({ versions: ["4.1.2", "5.0.0"], versionFrom: "lockfile" }),
           { name: "jquery", files: ["lib/jquery.min.js"], identifiedBy: "file-name" },
+          { name: "vditor", files: ["content/index.js"], identifiedBy: "hash" },
         ]),
       ],
       c: [
@@ -122,28 +123,30 @@ describe("watchlist", () => {
         b.name,
         b.version,
         b.versionFrom,
-        b.plugins.map((p) => [p.slug, p.exact]),
+        b.plugins.map((p) => [p.slug, p.exact, p.identifiedBy]),
       ]),
     ).toEqual([
-      ["jquery", null, null, [["b", true]]],
+      ["jquery", null, null, [["b", true, "file-name"]]],
+      ["vditor", null, null, [["b", true, "hash"]]],
       [
         "zotero-plugin-toolkit",
         "4.1.2",
         "lockfile",
         [
-          ["a", true],
-          ["b", false],
+          ["a", true, "package-json"],
+          ["b", false, "package-json"],
         ],
       ],
-      ["zotero-plugin-toolkit", "4.1.2", "package-json", [["c", true]]],
-      ["zotero-plugin-toolkit", "5.0.0", "lockfile", [["b", false]]],
+      ["zotero-plugin-toolkit", "4.1.2", "package-json", [["c", true, "package-json"]]],
+      ["zotero-plugin-toolkit", "5.0.0", "lockfile", [["b", false, "package-json"]]],
     ]);
-    expect(list.bundled[1]?.plugins[0]).toEqual({
+    expect(list.bundled[2]?.plugins[0]).toEqual({
       addonId: "a@example.org",
       slug: "a",
       pluginVersion: "1.0",
       releasedAt: "2026-01-01T00:00:00Z",
       exact: true,
+      identifiedBy: "package-json",
     });
     expect(list.bundled[0]?.eco).toBe("npm");
   });
