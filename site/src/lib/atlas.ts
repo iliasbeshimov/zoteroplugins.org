@@ -601,7 +601,12 @@ function loadAdvisories(): Advisories {
   const f = `${ROOT}advisories.json`;
   advisoriesDoc = existsSync(f)
     ? Advisories.parse(JSON.parse(readFileSync(f, "utf8")))
-    : { schemaVersion: 1, updatedAt: new Date(0).toISOString(), advisories: [], past: [] };
+    : Advisories.parse({
+        schemaVersion: 1,
+        updatedAt: new Date(0).toISOString(),
+        advisories: [],
+        past: [],
+      });
   return advisoriesDoc;
 }
 
