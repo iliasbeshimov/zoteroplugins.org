@@ -44,11 +44,11 @@ jobs:
           - { os: windows-2025, arch: x64, zotero: "10.0.10", xpi: this-commit, slug: zoplicate, over: "1.6.3", browsers: none }
           - { os: windows-2025, arch: x64, zotero: "10.0.10", xpi: this-commit, slug: zoplicate, over: listed, browsers: none }
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: matrix.xpi == 'this-commit'
         with:
           python-version: "3.13"
@@ -60,7 +60,7 @@ jobs:
           "LISTED=$($listed.version)" >> $env:GITHUB_ENV
           "LISTED_URL=$($listed.url)" >> $env:GITHUB_ENV
       # Zotero and the Atlas releases, fetched once per version rather than on every run.
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/files
           key: atlas-win-install-zotero-${{ matrix.zotero }}-${{ matrix.arch }}-atlas-1.6.3-${{ env.LISTED }}
@@ -105,7 +105,7 @@ jobs:
           if ('${{ matrix.grade }}') { $run.Grade = '${{ matrix.grade }}' }
           ./sandbox/windows/install/run.ps1 @run
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: atlas-windows-install-${{ matrix.os }}-${{ matrix.zotero }}-${{ matrix.xpi }}-${{ matrix.slug }}${{ matrix.over && format('-over-{0}', matrix.over) || '' }}
@@ -131,11 +131,11 @@ jobs:
           - { os: windows-11-arm, arch: arm64, zotero: "10.0.10", xpi: this-commit }
           - { os: windows-2025, arch: x64, zotero: "7.0.32", xpi: this-commit }
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: matrix.xpi == 'this-commit'
         with:
           python-version: "3.13"
@@ -146,7 +146,7 @@ jobs:
           $listed = Invoke-RestMethod "https://zoteroplugins.org/data/atlas-file.json"
           "LISTED=$($listed.version)" >> $env:GITHUB_ENV
           "LISTED_URL=$($listed.url)" >> $env:GITHUB_ENV
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/files
           key: atlas-win-link-zotero-${{ matrix.zotero }}-${{ matrix.arch }}-atlas-1.6.3-${{ env.LISTED }}
@@ -180,7 +180,7 @@ jobs:
         shell: pwsh
         run: ./sandbox/windows/install/link.ps1 -Setup $env:ZOTERO_SETUP -Atlas $env:ATLAS_XPI -Old $env:ATLAS_OLD -Out "$env:RUNNER_TEMP\out" -MustPass
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: atlas-windows-link-${{ matrix.os }}-${{ matrix.zotero }}-${{ matrix.xpi }}
@@ -202,15 +202,15 @@ jobs:
           - { zotero: "10.0.10", xpi: as-downloaded, safari: true }
           - { zotero: "10.0.10", xpi: this-commit, safari: false }
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: matrix.xpi == 'this-commit'
         with:
           python-version: "3.13"
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/files
           key: atlas-mac-zotero-${{ matrix.zotero }}
@@ -250,7 +250,7 @@ jobs:
           if [ -n "$ATLAS_XPI" ]; then set -- "$@" --xpi "$ATLAS_XPI"; fi
           node sandbox/mac/install/run.mjs "$@"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: atlas-mac-install-${{ matrix.zotero }}-${{ matrix.xpi }}

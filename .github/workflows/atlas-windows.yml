@@ -37,9 +37,9 @@ jobs:
           - { os: windows-2025, arch: x64, zotero: "7.0.32", xpi: this-commit }
           - { os: windows-2025, arch: x64, zotero: beta, xpi: this-commit }
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: matrix.xpi == 'this-commit'
         with:
           python-version: "3.13"
@@ -83,7 +83,7 @@ jobs:
           $must = '${{ matrix.xpi }}' -eq 'this-commit'
           ./sandbox/windows/run.ps1 -Zotero $env:ZOTERO_EXE -Xpi $env:ATLAS_XPI -Out "$env:RUNNER_TEMP\out" -MustPass:$must
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: atlas-windows-${{ matrix.os }}-${{ matrix.zotero }}-${{ matrix.xpi }}
@@ -110,9 +110,9 @@ jobs:
           - { os: windows-2025, arch: x64, zotero: "10.0.8", mode: upgrade }
           - { os: windows-11-arm, arch: arm64, zotero: "10.0.8", mode: upgrade }
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
 
@@ -147,7 +147,7 @@ jobs:
         shell: pwsh
         run: ./sandbox/windows/backups.ps1 -Zotero $env:ZOTERO_EXE -Xpi $env:ATLAS_XPI -Out "$env:RUNNER_TEMP\bt" -Upgrade:$('${{ matrix.mode }}' -eq 'upgrade')
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: atlas-backups-${{ matrix.os }}-${{ matrix.zotero }}${{ matrix.mode && format('-{0}', matrix.mode) || '' }}
