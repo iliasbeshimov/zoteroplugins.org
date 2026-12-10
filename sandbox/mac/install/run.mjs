@@ -220,11 +220,18 @@ if (flag("safari")) {
     names[0] === `zotero-atlas+${SLUG}.xpi`,
     names.join(" | "),
   );
+  // A release can land while this runs: what the site lists after the download counts too.
+  const now = await (await fetch(`${SITE}/data/atlas-file.json`)).json();
+  const was =
+    now.version !== listed.version
+      ? ` (the site moved from ${listed.version} to ${now.version} meanwhile)`
+      : "";
   check(
-    `safari: every copy is the Zotero Atlas ${listed.version} release`,
-    saved.length > 0 && saved.every((f) => f.sha256 === listed.sha256),
+    `safari: every copy is the Zotero Atlas release the site lists${was}`,
+    saved.length > 0 && saved.every((f) => f.sha256 === listed.sha256 || f.sha256 === now.sha256),
     saved.map((f) => `${f.name} ${f.bytes} B ${f.sha256.slice(0, 12)}`).join(" | "),
   );
+
   if (saved.length > 1) {
     check(
       `safari: the second copy (${names[1]}) still names ${SLUG} for Atlas`,

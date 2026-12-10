@@ -130,8 +130,11 @@ foreach ($b in $Browsers) {
   Check "${b}: nothing left half-downloaded" ($partial.Count -eq 0) (($partial | ForEach-Object { $_.Name }) -join ', ')
   Check "${b}: the first copy is named zotero-atlas+$Slug.xpi" ($names.Count -ge 1 -and $names[0] -eq "zotero-atlas+$Slug.xpi") ($names -join ' | ')
   Check "${b}: a second copy is saved too, renamed" ($names.Count -ge 2) ($names -join ' | ')
-  $bad = @($saved[$b] | Where-Object { $_.sha256 -ne $listed.sha256 })
-  Check "${b}: every copy is the Zotero Atlas $($listed.version) release" ($saved[$b].Count -gt 0 -and $bad.Count -eq 0) (($saved[$b] | ForEach-Object { "$($_.name) $($_.bytes) B $($_.sha256.Substring(0, 12))" }) -join ' | ')
+  # A release can land while this runs: what the site lists after the download counts too.
+  $now = Invoke-RestMethod "$Site/data/atlas-file.json"
+  $bad = @($saved[$b] | Where-Object { $_.sha256 -ne $listed.sha256 -and $_.sha256 -ne $now.sha256 })
+  $was = if ($now.version -ne $listed.version) { " (the site moved from $($listed.version) to $($now.version) meanwhile)" } else { '' }
+  Check "${b}: every copy is the Zotero Atlas release the site lists$was" ($saved[$b].Count -gt 0 -and $bad.Count -eq 0) (($saved[$b] | ForEach-Object { "$($_.name) $($_.bytes) B $($_.sha256.Substring(0, 12))" }) -join ' | ')
   Write-Host "$b user agent: $ua"
   $port++
 }
