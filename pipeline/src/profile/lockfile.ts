@@ -49,23 +49,16 @@ export function lockfileReader(opts: {
     const merged = new Map<string, Set<string>>();
     let found = false;
     for (const file of LOCKFILES) {
-      const res = await get(rawLockfileUrl(repo, tag, file), {
-        headers: {
-          "user-agent": opts.userAgent,
-          ...(opts.token ? { authorization: `token ${opts.token}` } : {}),
-        },
-      });
-      if (res.status === 404) {
-        await res.body?.cancel();
-        continue;
-      }
-      // Anything else unexpected: say nothing and don't remember it, so a later run asks again.
-      if (!res.ok) {
-        await res.body?.cancel();
+      let text: string | null;
+      try {
+        text = await fetchText(get, rawLockfileUrl(repo, tag, file), opts.userAgent, opts.token);
+      } catch {
+        // Unreachable or unexpected: say nothing and don't remember it, so a later run asks again.
         return null;
       }
+      if (text === null) continue;
       found = true;
-      for (const [name, vs] of lockfileVersions(file, await res.text())) {
+      for (const [name, vs] of lockfileVersions(file, text)) {
         const set = merged.get(name) ?? new Set<string>();
         for (const v of vs) set.add(v);
         merged.set(name, set);
@@ -74,6 +67,27 @@ export function lockfileReader(opts: {
     await cache.set(key, found ? fromMap(merged) : null);
     return found ? merged : null;
   };
+}
+
+/** The file's text; null when the tag has no such file; throws on anything else. */
+async function fetchText(
+  get: typeof fetchWithRetry,
+  url: string,
+  userAgent: string,
+  token: string | undefined,
+): Promise<string | null> {
+  const res = await get(url, {
+    headers: { "user-agent": userAgent, ...(token ? { authorization: `token ${token}` } : {}) },
+  });
+  if (res.status === 404) {
+    await res.body?.cancel();
+    return null;
+  }
+  if (!res.ok) {
+    await res.body?.cancel();
+    throw new Error(`${url}: HTTP ${res.status}`);
+  }
+  return res.text();
 }
 
 const toMap = (r: Record<string, string[]>) =>

@@ -1,7 +1,15 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { Analysis } from "@atlas/schema";
 import { describe, expect, it } from "vitest";
 import { indexFromSources } from "../src/libs/index.ts";
-import { applyLockfile, rawLockfileUrl, withLockfileVersions } from "../src/profile/lockfile.ts";
+import {
+  applyLockfile,
+  lockfileReader,
+  rawLockfileUrl,
+  withLockfileVersions,
+} from "../src/profile/lockfile.ts";
 import {
   bannerVersions,
   inlinedPackageJsonVersions,
@@ -269,6 +277,45 @@ marked@^4.0.0:
     expect(again[0]).toEqual(
       expect.objectContaining({ version: "2.0.0", versionFrom: "lockfile" }),
     );
+  });
+
+  it("reads every lockfile at the tag once, and says nothing when GitHub can't be reached", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "lockfiles-"));
+    try {
+      const urls: string[] = [];
+      const ok = (async (url: string) => {
+        urls.push(url);
+        return url.endsWith("/package-lock.json")
+          ? new Response(
+              JSON.stringify({ packages: { "node_modules/marked": { version: "4.3.0" } } }),
+            )
+          : new Response("", { status: 404 });
+      }) as unknown as typeof fetch;
+      const read = lockfileReader({ cacheDir: dir, userAgent: "t", offline: false, fetch: ok });
+      expect([...((await read("o/r", "v1"))?.get("marked") ?? [])]).toEqual(["4.3.0"]);
+      expect(urls).toHaveLength(4);
+      // The tag's answer is kept: no second round of requests, and offline reads it too.
+      await read("o/r", "v1");
+      expect(urls).toHaveLength(4);
+      const offline = lockfileReader({ cacheDir: dir, userAgent: "t", offline: true });
+      expect((await offline("o/r", "v1"))?.has("marked")).toBe(true);
+      expect(await offline("o/r", "v2")).toBeNull();
+      const down = (async () => {
+        throw new Error("connect ETIMEDOUT");
+      }) as unknown as typeof fetch;
+      const failing = lockfileReader({
+        cacheDir: dir,
+        userAgent: "t",
+        offline: false,
+        fetch: down,
+      });
+      expect(await failing("o/r", "v3")).toBeNull();
+      // Not remembered: a later run asks again.
+      const later = lockfileReader({ cacheDir: dir, userAgent: "t", offline: false, fetch: ok });
+      expect((await later("o/r", "v3"))?.has("marked")).toBe(true);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 
   it("asks for the tag's lockfiles only when a library needs one", async () => {
