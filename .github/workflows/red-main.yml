@@ -1,0 +1,33 @@
+name: Red main
+
+# Hourly: one `red-main` issue per workflow failing on main (here, in
+# zotero-source-finder and in zotero-atlas), closed when it passes again;
+# runs whose jobs never got a runner are re-run once. See scripts/red-main.py.
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  actions: write
+
+concurrency:
+  group: red-main
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+
+      - run: python3 scripts/red-main.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
