@@ -1,0 +1,214 @@
+/* global Zotero, Services, ChromeUtils, IOUtils, PathUtils, Ci */
+/*
+ * The install path on a real Windows desktop (sandbox/windows/install/run.ps1). Zotero installs
+ * Zotero Atlas from the file a browser saved from a plugin's page, as Tools › Plugins › Install
+ * Plugin From File does, and this records what Atlas does next: whether it installed the plugin
+ * (or only opened its page) and whether its window came up in front. What should happen comes from
+ * the live catalogue, by Atlas's own rule: A+, A or B with a checked file for this Zotero installs;
+ * anything else opens its page.
+ *
+ * Settings (user.js), under extensions.atlas-win-install.:
+ *   io     folder shared with the script
+ *   file   the Atlas file in Downloads, as the browser named it
+ *   slug   the plugin page it came from
+ * Files in io:
+ *   ready-<step>.json  written here when there's something to photograph
+ *   acted-<step>       written by the script once it has
+ *   finished.json      written here at the end: everything this saw
+ */
+const P = "extensions.atlas-win-install.";
+const setting = (k) => {
+  try {
+    return Services.prefs.getStringPref(P + k);
+  } catch (_e) {
+    return "";
+  }
+};
+const IO = setting("io");
+const FILE = setting("file");
+const SLUG = setting("slug") || "zoplicate";
+const ATLAS = "atlas@zoteroatlas.com";
+const CATALOG =
+  "https://raw.githubusercontent.com/iliasbeshimov/zoteroplugins.org/main/data/generated/catalog.json";
+const INSTALLS = new Set(["A+", "A", "B"]);
+const out = { slug: SLUG, file: FILE, events: [], errors: [], console: [] };
+let AM;
+
+// biome-ignore lint/correctness/noUnusedVariables: Zotero calls it
+function install() {}
+// biome-ignore lint/correctness/noUnusedVariables: Zotero calls it
+function uninstall() {}
+// biome-ignore lint/correctness/noUnusedVariables: Zotero calls it
+function shutdown() {}
+
+const { setTimeout } = ChromeUtils.importESModule("resource://gre/modules/Timer.sys.mjs");
+const delay = (ms) => new Promise((r) => setTimeout(r, ms));
+const write = (name, data) =>
+  IOUtils.writeUTF8(PathUtils.join(IO, name), JSON.stringify(data, null, 2));
+const ev = (what, o = {}) => out.events.push({ what, at: Date.now(), ...o });
+
+async function waitFor(fn, ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    try {
+      const v = await fn();
+      if (v) return v;
+    } catch (_e) {
+      // not yet
+    }
+    await delay(500);
+  }
+  return null;
+}
+
+function windows() {
+  const l = [];
+  for (const w of Services.wm.getEnumerator(null)) if (!w.closed) l.push(w);
+  return l;
+}
+const byUrl = (part) => windows().find((w) => (w.document?.documentURI || "").includes(part));
+const atlasWindow = () => byUrl("zotero-atlas/content/atlas.xhtml");
+const firstRunWindow = () => byUrl("zotero-atlas/content/firstrun.xhtml");
+
+function atlasView() {
+  const w = atlasWindow();
+  if (!w) return null;
+  try {
+    const v = w.zoteroAtlasFind?.view;
+    return { name: v?.name ?? null, slug: v?.slug ?? null };
+  } catch (e) {
+    return { error: String(e) };
+  }
+}
+
+async function addon(id) {
+  const a = await AM.getAddonByID(id);
+  return a
+    ? { id: a.id, version: a.version, active: a.isActive, source: a.sourceURI?.spec ?? null }
+    : null;
+}
+
+function front() {
+  const w = Services.focus.activeWindow;
+  return w ? w.document?.documentURI || "?" : null;
+}
+
+/** Hand a step to the script: it photographs the screen, then says so. */
+async function step(name, data = {}) {
+  ev(`step ${name}`, data);
+  await write(`ready-${name}.json`, { step: name, ...data });
+  await waitFor(() => IOUtils.exists(PathUtils.join(IO, `acted-${name}`)), 30000);
+}
+
+/** What Atlas should do for this plugin on this Zotero, by its own rule (handoffPlan). */
+async function expectation() {
+  const xhr = await Zotero.HTTP.request("GET", CATALOG, { responseType: "json", timeout: 60000 });
+  const entry = xhr.response?.plugins?.find((p) => p.slug === SLUG);
+  if (!entry) return { listed: false, install: false };
+  const zv = Zotero.version;
+  const works = (b) =>
+    b?.supports?.length > 0 &&
+    !(b.min && Services.vc.compare(zv, b.min) < 0) &&
+    !(b.max && Services.vc.compare(zv, b.max) > 0);
+  const build =
+    entry.file && entry.supports.length > 0 && works(entry.file)
+      ? entry.file
+      : (entry.builds || []).find(works);
+  return {
+    listed: true,
+    id: entry.id,
+    name: entry.name,
+    grade: entry.grade,
+    version: entry.version,
+    file: build?.name ?? null,
+    install: INSTALLS.has(entry.grade) && !entry.blocked && Boolean(build?.sha256),
+  };
+}
+
+/** Tools › Plugins, as a person opens it before choosing Install Plugin From File. */
+async function openPlugins() {
+  const doc = Zotero.getMainWindow().document;
+  const item = [...doc.querySelectorAll("menuitem")].find((m) =>
+    /^(Plugins|Add-ons)$/.test(m.getAttribute("label") || ""),
+  );
+  if (item) item.doCommand();
+  const w = await waitFor(() => byUrl("about:addons"), 15000);
+  ev("plugins window", { menu: item?.id || item?.getAttribute("label") || null, open: Boolean(w) });
+  await delay(2000);
+}
+
+async function run() {
+  await Zotero.initializationPromise;
+  await Promise.race([Zotero.uiReadyPromise, delay(60000)]);
+  AM = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs").AddonManager;
+  out.zotero = Zotero.version;
+  out.os = Services.sysinfo.getProperty("version");
+  out.expect = await expectation();
+  ev("ready", { atlas: await addon(ATLAS), expect: out.expect });
+  await delay(3000);
+  await step("zotero");
+
+  await openPlugins();
+  await step("plugins");
+
+  const { FileUtils } = ChromeUtils.importESModule("resource://gre/modules/FileUtils.sys.mjs");
+  const file = new FileUtils.File(FILE);
+  out.fileExists = file.exists();
+  const inst = await AM.getInstallForFile(file, null, {
+    source: "about:addons",
+    method: "install-from-file",
+  });
+  await inst.install();
+  out.atlas = await addon(ATLAS);
+  ev("atlas installed", { atlas: out.atlas });
+
+  // Atlas's first-run screen comes first; the plugin waits until it's closed.
+  const first = await waitFor(() => firstRunWindow(), 40000);
+  out.firstRun = Boolean(first);
+  if (first) {
+    await delay(2500);
+    await step("first-run", { front: front() });
+    first.close();
+  }
+
+  const id = out.expect.id;
+  if (out.expect.install) {
+    out.plugin = await waitFor(() => (id ? addon(id) : null), 120000);
+  } else {
+    // Nothing should install: give it time to, then look.
+    await delay(25000);
+    out.plugin = id ? await addon(id) : null;
+  }
+  const shown = await waitFor(() => {
+    const v = atlasView();
+    return v?.slug ? v : null;
+  }, 60000);
+  await delay(2500);
+  out.view = shown || atlasView();
+  out.atlasWindow = Boolean(atlasWindow());
+  out.front = front();
+  out.atlasInFront = out.front === atlasWindow()?.document?.documentURI;
+  try {
+    out.handoffPref = Services.prefs.getStringPref("extensions.zotero-atlas.handoff");
+  } catch (_e) {
+    out.handoffPref = null;
+  }
+  await step("result", { view: out.view, plugin: out.plugin, front: out.front });
+}
+
+// biome-ignore lint/correctness/noUnusedVariables: Zotero calls it
+function startup() {
+  if (!IO) return;
+  Services.console.registerListener({
+    observe(m) {
+      const s = String(m.message ?? m);
+      if (/atlas/i.test(s) && out.console.length < 200) out.console.push(s.slice(0, 400));
+    },
+  });
+  run()
+    .catch((e) => out.errors.push(String(e?.stack || e)))
+    .finally(async () => {
+      await write("finished.json", out).catch(() => {});
+      Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit);
+    });
+}

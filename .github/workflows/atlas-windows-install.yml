@@ -1,0 +1,77 @@
+name: Zotero Atlas install path on Windows
+# Most of zoteroplugins.org's visitors are on Windows. On a real Windows desktop, the installed
+# Edge and Chrome download Zotero Atlas from a plugin's page on the live site (the browser names
+# and saves the files itself), then Zotero installs that file from Downloads and Atlas must install
+# the plugin, or only open its page, as the live catalogue says (sandbox/windows/install/).
+#   as downloaded: Zotero installs exactly what the browser saved (the release people get today)
+#   this commit:   the build under test, under the name the browser gave (before a release)
+# Weekly too, so an Edge, Chrome, Windows or Zotero update that breaks it shows up.
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "zotero-atlas/src/**"
+      - "sandbox/windows/install/**"
+      - ".github/workflows/atlas-windows-install.yml"
+      - "site/src/components/InstallSheet.astro"
+      - "site/functions/get/**"
+  schedule:
+    - cron: "37 14 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install:
+    name: ${{ matrix.os }}, Zotero ${{ matrix.zotero }}, ${{ matrix.xpi }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2025, arch: x64, zotero: "10.0.10", xpi: as-downloaded }
+          - { os: windows-2025, arch: x64, zotero: "10.0.10", xpi: this-commit }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v7
+        if: matrix.xpi == 'this-commit'
+        with:
+          python-version: "3.13"
+
+      - name: Zotero
+        shell: pwsh
+        run: |
+          $ua = "zoteroplugins.org atlas (+https://zoteroplugins.org)"
+          $zip = "Zotero-${{ matrix.zotero }}_win-${{ matrix.arch }}.zip"
+          curl.exe -sSfL -A $ua -o "$env:RUNNER_TEMP\zotero.zip" "https://download.zotero.org/client/release/${{ matrix.zotero }}/$zip"
+          Expand-Archive "$env:RUNNER_TEMP\zotero.zip" "$env:RUNNER_TEMP\zotero"
+          $exe = (Get-ChildItem "$env:RUNNER_TEMP\zotero" -Recurse -Filter zotero.exe | Select-Object -First 1).FullName
+          if (-not $exe) { throw "no zotero.exe in $zip" }
+          "ZOTERO_EXE=$exe" >> $env:GITHUB_ENV
+
+      - name: Zotero Atlas build
+        if: matrix.xpi == 'this-commit'
+        shell: pwsh
+        run: |
+          python zotero-atlas/build.py
+          $v = (Get-Content zotero-atlas/src/manifest.json -Raw | ConvertFrom-Json).version
+          "ATLAS_XPI=$((Resolve-Path "zotero-atlas/dist/zotero-atlas-$v.xpi").Path)" >> $env:GITHUB_ENV
+
+      - name: Download from the site, install in Zotero
+        shell: pwsh
+        run: |
+          $run = @{ Zotero = $env:ZOTERO_EXE; Out = "$env:RUNNER_TEMP\out"; MustPass = $true }
+          if ($env:ATLAS_XPI) { $run.Xpi = $env:ATLAS_XPI }
+          ./sandbox/windows/install/run.ps1 @run
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: atlas-windows-install-${{ matrix.os }}-${{ matrix.zotero }}-${{ matrix.xpi }}
+          path: |
+            ${{ runner.temp }}/out/shots
+            ${{ runner.temp }}/out/summary.json
+            ${{ runner.temp }}/out/io
