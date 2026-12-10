@@ -22,7 +22,7 @@ export const isVersion = (v: string): boolean => EXACT.test(v);
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 
 /** Distinct versions, in a stable order. */
-const distinct = (vs: Iterable<string>): string[] =>
+export const distinct = (vs: Iterable<string>): string[] =>
   [...new Set(vs)].filter(isVersion).sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
 
 /**

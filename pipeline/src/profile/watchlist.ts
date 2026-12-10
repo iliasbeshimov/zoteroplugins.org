@@ -68,7 +68,8 @@ export interface BundledLibrary {
 /**
  * Every library the scanner found bundled in a listed plugin's current release, by version: one
  * entry per library, version and the evidence that named it. A library whose evidence named
- * several versions is listed under each, with `exact: false`.
+ * several versions is listed under each, with `exact: false`; each copy of one the file holds at
+ * several versions is listed under its own, exact.
  */
 export function buildBundled(
   catalog: Catalog,
@@ -78,9 +79,15 @@ export function buildBundled(
   for (const p of catalog.plugins) {
     const doc = releasesOf(p.slug).find((r) => r.version === p.version);
     for (const lib of doc?.analysis?.transparency?.vendoredLibraries ?? []) {
-      const versions = lib.versions ?? (lib.version ? [lib.version] : [null]);
-      for (const version of versions) {
-        const versionFrom = version ? (lib.versionFrom ?? null) : null;
+      // Copies are each in the file for certain; versions without copies are "one or more of these".
+      const rows = lib.copies
+        ? lib.copies.map((c) => ({ version: c.version, versionFrom: c.versionFrom, exact: true }))
+        : (lib.versions ?? (lib.version ? [lib.version] : [null])).map((version) => ({
+            version,
+            versionFrom: version ? (lib.versionFrom ?? null) : null,
+            exact: !lib.versions,
+          }));
+      for (const { version, versionFrom, exact } of rows) {
         const key = `${lib.name}|${version ?? ""}|${versionFrom ?? ""}`;
         const entry = byKey.get(key) ?? {
           eco: "npm" as const,
@@ -95,7 +102,7 @@ export function buildBundled(
             slug: p.slug,
             pluginVersion: p.version,
             releasedAt: doc?.publishedAt ?? null,
-            exact: !lib.versions,
+            exact,
             identifiedBy: lib.identifiedBy,
           });
         byKey.set(key, entry);

@@ -101,7 +101,7 @@ const wantsLockfile = (lib: Libraries[number]) =>
   ((!lib.version && !lib.versions) || lib.versionFrom === "source-map");
 
 const withoutVersion = (lib: Libraries[number]) => {
-  const { version: _v, versions: _vs, versionFrom: _f, ...rest } = lib;
+  const { version: _v, versions: _vs, versionFrom: _f, copies: _c, ...rest } = lib;
   return rest;
 };
 

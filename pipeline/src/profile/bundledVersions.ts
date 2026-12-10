@@ -128,13 +128,14 @@ export function transplant(stored: Libraries, fresh: Libraries): Libraries {
   return stored
     .filter((lib) => lib.identifiedBy !== "hash" || byName.has(lib.name))
     .map((lib) => {
-      const { version: _v, versions: _vs, versionFrom: _f, ...rest } = lib;
+      const { version: _v, versions: _vs, versionFrom: _f, copies: _c, ...rest } = lib;
       const f = byName.get(lib.name);
       return {
         ...rest,
         ...(f?.version ? { version: f.version } : {}),
         ...(f?.versions ? { versions: f.versions } : {}),
         ...(f?.versionFrom ? { versionFrom: f.versionFrom } : {}),
+        ...(f?.copies ? { copies: f.copies } : {}),
       };
     });
 }

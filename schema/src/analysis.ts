@@ -85,13 +85,26 @@ export const VendoredLibrary = z.object({
     .min(2)
     .optional()
     .describe(
-      "When the evidence names several versions (two copies, or a lockfile that resolves it twice): the bundle holds one or more of these",
+      "When the evidence names several versions (two copies, or a lockfile that resolves it twice): the bundle holds one or more of these; with copies, every one of them",
     ),
   versionFrom: z
     .enum(["hash", "constant", "package-json", "banner", "lockfile", "source-map"])
     .optional()
     .describe(
       "hash: a version string of the library's official release, in code that matched that release; constant: the version constant the library keeps in its own code (VERSION = ...), inside its own module; package-json: a package.json shipped in the file, or a bundler path or module marker that names the version; banner: the library's licence header; lockfile: the lockfile in the plugin's repository at the release's tag; source-map: a source map shipped in the file",
+    ),
+  copies: z
+    .array(
+      z.object({
+        version: z.string(),
+        versionFrom: z.enum(["hash", "constant", "package-json", "banner"]),
+        files: z.array(z.string()).min(1),
+      }),
+    )
+    .min(2)
+    .optional()
+    .describe(
+      "When separate files each name one version and the versions differ (a prebuilt bundle carrying its own copy next to the plugin's): the release holds every one of these, each in its files. versions then lists them all, and versionFrom is the strongest copy's",
     ),
   files: z.array(z.string()),
   identifiedBy: z

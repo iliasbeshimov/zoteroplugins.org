@@ -20,6 +20,7 @@ import {
 } from "./hosts.ts";
 import {
   bannerVersions,
+  distinct,
   inlinedPackageJsonVersions,
   isVersion,
   pathVersions,
@@ -12170,7 +12171,8 @@ const MAX_VERSION_FILE_BYTES = 20 * 1024 * 1024;
  * Each bundled library's version, from the strongest evidence in the file that names one: its
  * official release's version string in code that matched the release, a package.json or package
  * manager path, its licence header, a source map. Unknown stays unknown (the profile then reads
- * the repository's lockfile at the release's tag).
+ * the repository's lockfile at the release's tag). Separate files naming different versions are
+ * copies, each listed with its files.
  */
 function withVersions(
   col: Collector,
@@ -12188,6 +12190,16 @@ function withVersions(
   const maps = readable.filter((e) => e.path.endsWith(".map"));
   return libs.map((lib) => {
     const files = lib.files.map((p) => byPath.get(p)).filter((f): f is SourceFile => !!f);
+    const copies = copiesOf(col, lib.name, files);
+    if (copies)
+      return {
+        ...lib,
+        versions: copies.map((c) => c.version),
+        versionFrom: [...copies].sort(
+          (a, b) => COPY_SOURCES.indexOf(a.versionFrom) - COPY_SOURCES.indexOf(b.versionFrom),
+        )[0]?.versionFrom,
+        copies,
+      };
     const sources: [VersionSource, () => string[]][] = [
       ["hash", () => hashVersions(col, lib.name, files)],
       ["constant", () => constantVersions(col, lib.name, files)],
@@ -12216,6 +12228,55 @@ function withVersions(
     }
     return lib;
   });
+}
+
+type Copy = NonNullable<AnalysisDoc["transparency"]["vendoredLibraries"][number]["copies"]>[number];
+/** The sources that speak for one file alone, strongest first. */
+const COPY_SOURCES: Copy["versionFrom"][] = ["hash", "constant", "package-json", "banner"];
+
+/**
+ * The copies of a library at different versions, when separate files each name exactly one and
+ * they differ (zotero-ai-butler: a prebuilt markmap bundle carrying KaTeX 0.16.27, the plugin's own
+ * bundle KaTeX 0.18.1). Each file speaks for itself by its strongest evidence; a file naming two
+ * versions can't say which copy is where, so then there are no copies to tell apart.
+ */
+function copiesOf(col: Collector, name: string, files: SourceFile[]): Copy[] | null {
+  if (files.length < 2) return null;
+  const byVersion = new Map<string, Copy>();
+  for (const f of files) {
+    const reads: Record<Copy["versionFrom"], () => string[]> = {
+      hash: () => hashVersions(col, name, [f]),
+      constant: () => constantVersions(col, name, [f]),
+      "package-json": () => [
+        ...pathVersions(f.text, name),
+        ...inlinedPackageJsonVersions(f.text, name),
+      ],
+      banner: () => libraryTexts(col, f, name).flatMap((t) => bannerVersions(t, name)),
+    };
+    for (const from of COPY_SOURCES) {
+      const found = distinct(reads[from]());
+      if (!found.length) continue;
+      if (found.length > 1) return null;
+      const version = found[0] as string;
+      const copy = byVersion.get(version);
+      if (!copy) byVersion.set(version, { version, versionFrom: from, files: [f.path] });
+      else {
+        copy.files.push(f.path);
+        if (COPY_SOURCES.indexOf(from) < COPY_SOURCES.indexOf(copy.versionFrom))
+          copy.versionFrom = from;
+      }
+      break;
+    }
+  }
+  if (byVersion.size < 2) return null;
+  // One release can spell itself two ways (React 18.2.0's production build says
+  // "18.2.0-next-9e3b772b8-20220608"): versions that differ only after the patch number aren't
+  // told apart as copies.
+  const releases = new Set([...byVersion.keys()].map((v) => v.replace(/-.*$/, "")));
+  if (releases.size < byVersion.size) return null;
+  return [...byVersion.values()].sort((a, b) =>
+    a.version.localeCompare(b.version, "en", { numeric: true }),
+  );
 }
 
 /**

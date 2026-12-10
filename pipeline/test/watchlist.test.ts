@@ -150,4 +150,41 @@ describe("watchlist", () => {
     });
     expect(list.bundled[0]?.eco).toBe("npm");
   });
+
+  it("lists each copy of a library the file holds at several versions as exact", () => {
+    const catalog = {
+      plugins: [
+        {
+          slug: "a",
+          name: "a",
+          id: "a@example.org",
+          repo: "https://github.com/o/a",
+          version: "1.0",
+        },
+      ],
+    } as unknown as Catalog;
+    const katex = {
+      name: "katex",
+      files: ["content/markmap-bundle.js", "content/scripts/index.js"],
+      identifiedBy: "package-json",
+      versions: ["0.16.27", "0.18.1"],
+      versionFrom: "constant",
+      copies: [
+        { version: "0.16.27", versionFrom: "constant", files: ["content/markmap-bundle.js"] },
+        { version: "0.18.1", versionFrom: "hash", files: ["content/scripts/index.js"] },
+      ],
+    };
+    const release = {
+      version: "1.0",
+      publishedAt: "2026-12-01T00:00:00Z",
+      analysis: { capabilities: [], transparency: { vendoredLibraries: [katex] } },
+    } as unknown as Release;
+    const list = buildWatchlist(catalog, () => [release], "2026-12-10T00:00:00Z");
+    expect(
+      list.bundled.map((b) => [b.version, b.versionFrom, b.plugins.map((p) => p.exact)]),
+    ).toEqual([
+      ["0.16.27", "constant", [true]],
+      ["0.18.1", "hash", [true]],
+    ]);
+  });
 });

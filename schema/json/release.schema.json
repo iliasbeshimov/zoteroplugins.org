@@ -560,7 +560,7 @@
                         "type": "string"
                       },
                       "versions": {
-                        "description": "When the evidence names several versions (two copies, or a lockfile that resolves it twice): the bundle holds one or more of these",
+                        "description": "When the evidence names several versions (two copies, or a lockfile that resolves it twice): the bundle holds one or more of these; with copies, every one of them",
                         "minItems": 2,
                         "type": "array",
                         "items": {
@@ -578,6 +578,40 @@
                           "lockfile",
                           "source-map"
                         ]
+                      },
+                      "copies": {
+                        "description": "When separate files each name one version and the versions differ (a prebuilt bundle carrying its own copy next to the plugin's): the release holds every one of these, each in its files. versions then lists them all, and versionFrom is the strongest copy's",
+                        "minItems": 2,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "version": {
+                              "type": "string"
+                            },
+                            "versionFrom": {
+                              "type": "string",
+                              "enum": [
+                                "hash",
+                                "constant",
+                                "package-json",
+                                "banner"
+                              ]
+                            },
+                            "files": {
+                              "minItems": 1,
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "version",
+                            "versionFrom",
+                            "files"
+                          ]
+                        }
                       },
                       "files": {
                         "type": "array",

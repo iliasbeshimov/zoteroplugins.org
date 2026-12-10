@@ -389,6 +389,12 @@ describe("bundled library versions: version constants from the catalogue", () =>
       "0.19.0",
     ]);
     expect(hits("katex", '// version: "3.3.0" for MathJax and KaTeX')).toEqual([]);
+    // esbuild's ESM bundle renames it (zotero-ai-butler's aiButler.js).
+    expect(hits("katex", 'version3 = "0.18.1";\n      __domTree = {')).toEqual(["0.18.1"]);
+    expect(hits("katex", 'var version = "0.18.1";\nvar __domTree = {')).toEqual([
+      "0.18.1",
+      "0.18.1",
+    ]);
     expect(
       hits("mermaid", 'DEFAULT_INFO_DB = { version: "11.17.2" + (true ? "" : "-tiny") }'),
     ).toEqual(["11.17.2"]);
@@ -489,6 +495,61 @@ describe("bundled library versions in the scanner", () => {
         versionFrom: "package-json",
       }),
     ]);
+  });
+
+  it("lists each copy when separate files hold the library at different versions", async () => {
+    const bundle = (version: string) => `(() => {
+  // node_modules/.pnpm/zotero-plugin-toolkit@${version}/node_modules/zotero-plugin-toolkit/dist/index.js
+  var BasicTool = class { log() { return 1; } };
+  // src/index.ts
+  var addon = new BasicTool();
+})();
+`;
+    const r = await scanFiles({
+      "content/scripts/index.js": bundle("5.0.0"),
+      "content/vendor/viewer.js": bundle("4.1.2"),
+      "legacy/content/vendor/viewer.js": bundle("4.1.2"),
+    });
+    expect(r.analysis.transparency.vendoredLibraries).toEqual([
+      expect.objectContaining({
+        name: "zotero-plugin-toolkit",
+        versions: ["4.1.2", "5.0.0"],
+        versionFrom: "package-json",
+        copies: [
+          {
+            version: "4.1.2",
+            versionFrom: "package-json",
+            files: ["content/vendor/viewer.js", "legacy/content/vendor/viewer.js"],
+          },
+          { version: "5.0.0", versionFrom: "package-json", files: ["content/scripts/index.js"] },
+        ],
+      }),
+    ]);
+    expect(r.analysis.transparency.vendoredLibraries[0]?.version).toBeUndefined();
+    // Every file at the same version: one version, no copies.
+    const same = await scanFiles({
+      "content/scripts/index.js": bundle("4.1.2"),
+      "content/vendor/viewer.js": bundle("4.1.2"),
+    });
+    expect(same.analysis.transparency.vendoredLibraries[0]).toEqual(
+      expect.objectContaining({ version: "4.1.2" }),
+    );
+    expect(same.analysis.transparency.vendoredLibraries[0]?.copies).toBeUndefined();
+    // One file naming two versions can't say which copy is where: "one or more of these".
+    const mixed = await scanFiles({
+      "content/scripts/index.js": `${bundle("4.1.2")}${bundle("5.0.0")}`,
+      "content/vendor/viewer.js": bundle("4.1.2"),
+    });
+    expect(mixed.analysis.transparency.vendoredLibraries[0]).toEqual(
+      expect.objectContaining({ versions: ["4.1.2", "5.0.0"] }),
+    );
+    expect(mixed.analysis.transparency.vendoredLibraries[0]?.copies).toBeUndefined();
+    // Two spellings of one release (React 18.2.0's production build) aren't two copies.
+    const spelled = await scanFiles({
+      "content/scripts/index.js": bundle("4.1.2"),
+      "content/vendor/viewer.js": bundle("4.1.2-next-9e3b772b8-20220608"),
+    });
+    expect(spelled.analysis.transparency.vendoredLibraries[0]?.copies).toBeUndefined();
   });
 
   it("takes a library file's licence header, and leaves an unknown version empty", async () => {
