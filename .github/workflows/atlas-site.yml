@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -49,6 +49,17 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 zotero-atlas/check_site_release.py
 
+      # wrangler comes from the lockfile, so the version deployed with is the one checked.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: env.SKIP != '1'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: env.SKIP != '1'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - if: env.SKIP != '1'
+        run: pnpm install --frozen-lockfile
+
       - name: Deploy to Cloudflare Pages
         if: env.SKIP != '1'
         env:
@@ -57,7 +68,7 @@ jobs:
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::warning::CLOUDFLARE_API_TOKEN is not set; not deploying."; exit 0; fi
           cd zotero-atlas/site
-          npx -y wrangler@4 pages deploy . --project-name zoteroatlas --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=false
+          "$GITHUB_WORKSPACE/node_modules/.bin/wrangler" pages deploy . --project-name zoteroatlas --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=false
 
       - name: Check the live site
         if: env.SKIP != '1'
