@@ -6,6 +6,10 @@ name: Census
 # Nightly runs also add plugins new on the curated lists (syt2's add-on market, zotero-chinese,
 # ZotDex).
 # Weekly (Sunday): full discovery across every source, GitHub search included.
+#
+# On time, the Cloudflare Worker workers/census-clock starts these runs (if_due): GitHub starts
+# this file's own schedule hours late (6-23 h from 2026-10 to 2026-12, none on 2026-12-02). That
+# schedule stays as the fallback; a run from either skips when its snapshot is already saved today.
 on:
   schedule:
     - cron: "17 3 * * *"
@@ -17,6 +21,10 @@ on:
         type: choice
         options: [refresh, full]
         default: refresh
+      if_due:
+        description: "only if no snapshot of this mode (full counts for refresh) is saved today"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -29,7 +37,48 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  due:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.mode.outputs.mode }}
+      run: ${{ steps.due.outputs.run }}
+    steps:
+      - name: Pick mode
+        id: mode
+        run: |
+          mode="${{ inputs.mode }}"
+          if [ -z "$mode" ]; then
+            if [ "${{ github.event.schedule }}" = "43 4 * * 0" ]; then mode=full; else mode=refresh; fi
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+
+      # A saved snapshot is a commit on main named for its mode and today's date (UTC). A run that
+      # failed to save leaves none, so the next one runs again.
+      - name: Due?
+        id: due
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ steps.mode.outputs.mode }}
+          CHECK: ${{ github.event_name == 'schedule' || inputs.if_due }}
+        run: |
+          if [ "$CHECK" != "true" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          today=$(date -u +%F)
+          if [ "$MODE" = full ]; then modes=full; else modes="refresh|full"; fi
+          if gh api --paginate "repos/$GITHUB_REPOSITORY/commits?sha=main&since=${today}T00:00:00Z&per_page=100" \
+            --jq '.[].commit.message | split("\n")[0]' | grep -qE "^Census and profiles \(($modes)\) $today\$"; then
+            echo "Today's $MODE snapshot is already saved."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            echo "::warning::GitHub's late schedule found no $MODE snapshot saved today: did the census-clock Worker start one? (wrangler tail zoteroplugins-census-clock)"
+          fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
   census:
+    needs: due
+    if: needs.due.outputs.run == 'true'
     runs-on: ubuntu-latest
     # The first profile run without a warm cache can wait on the built-in token's hourly limit.
     timeout-minutes: 240
@@ -54,15 +103,6 @@ jobs:
           key: census-${{ github.run_id }}
           restore-keys: census-
 
-      - name: Pick mode
-        id: mode
-        run: |
-          mode="${{ inputs.mode }}"
-          if [ -z "$mode" ]; then
-            if [ "${{ github.event.schedule }}" = "43 4 * * 0" ]; then mode=full; else mode=refresh; fi
-          fi
-          echo "mode=$mode" >> "$GITHUB_OUTPUT"
-
       - name: Run census
         id: census
         env:
@@ -74,7 +114,10 @@ jobs:
           if [ "$HAS_PAT" != "true" ]; then
             echo "::warning::CENSUS_GITHUB_TOKEN is not set; using the built-in token (slower, no code search)."
           fi
-          pnpm atlas census --mode "${{ steps.mode.outputs.mode }}"
+          # The day the census dates its history rows: the commit is named for it even past midnight,
+          # or the next day's run would find its own snapshot "saved" and skip.
+          echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+          pnpm atlas census --mode "${{ needs.due.outputs.mode }}"
           pnpm atlas census-explorer
 
       # Code scan, scorecard, compatibility and languages for every listed plugin. A failure here
@@ -107,38 +150,20 @@ jobs:
         continue-on-error: true
         run: pnpm atlas icons
 
+      # Retries a push main moved under, and rebuilds the snapshot on top of main when main changed
+      # the same files during the run; still unsaved, it goes to a census-unsaved/ branch. See the
+      # script. The token is for that rebuild's re-measure and profile run.
       - name: Commit snapshot
         id: commit
         if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.CENSUS_GITHUB_TOKEN || github.token }}
+          RUN_ID: ${{ github.run_id }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data/census data/generated data/slugs.json data/submissions site/public/icons
-          if git diff --cached --quiet; then
-            echo "No changes."
-            exit 0
-          fi
-          git commit -m "Census and profiles (${{ steps.mode.outputs.mode }}) $(date -u +%F)"
-          # A push to main between the pull and the push (a release, a hand fix) is rejected as
-          # behind, and GitHub sometimes refuses a push outright (500 on 2026-11-04): pull again and
-          # retry, rather than lose the night's snapshot. A rebase stopped by a conflict is undone
-          # first, or every later try fails on it.
-          for try in 1 2 3 4 5; do
-            if git pull --rebase origin main; then
-              if git push origin HEAD:main; then
-                echo "changed=true" >> "$GITHUB_OUTPUT"
-                exit 0
-              fi
-            else
-              git rebase --abort || true
-            fi
-            sleep $((try * 15))
-          done
-          # Still not pushed: keep the snapshot on a branch, since the runner's copy goes with it.
-          branch="census-unsaved/$(date -u +%F)-${{ github.run_id }}"
-          git push origin "HEAD:refs/heads/$branch" &&
-            echo "::error::Couldn't push the snapshot to main; it's on the branch $branch"
-          exit 1
+          day="${{ steps.census.outputs.date }}"
+          scripts/census-save.sh "Census and profiles (${{ needs.due.outputs.mode }}) ${day:-$(date -u +%F)}"
 
       # Publish the new grades the same night: a developer who ships a fix sees it on the site and
       # on their README badge the next day. HEAD is the main just pushed, rebased on anything newer.
