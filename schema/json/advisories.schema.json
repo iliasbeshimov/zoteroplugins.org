@@ -81,7 +81,7 @@
           "title": {
             "type": "string",
             "minLength": 1,
-            "description": "One line: what's wrong, e.g. 'uploads your library'"
+            "description": "One line after '<name> <installed version>': what's wrong, e.g. 'uploads your library'"
           },
           "text": {
             "type": "string",
@@ -104,6 +104,299 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "install": {
+            "default": "warned",
+            "description": "paused: the plugin file itself is malicious, so the site and Atlas offer no install; warned: the file is fine but something around it isn't, so install stays behind the alert",
+            "type": "string",
+            "enum": [
+              "warned",
+              "paused"
+            ]
+          },
+          "details": {
+            "description": "The alert box on the plugin's page; without it the page shows `text`",
+            "type": "object",
+            "properties": {
+              "happened": {
+                "type": "string",
+                "minLength": 1
+              },
+              "affected": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Who is at risk"
+              },
+              "todo": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "What to do, in order"
+              }
+            },
+            "required": [
+              "happened",
+              "affected",
+              "todo"
+            ]
+          },
+          "packages": {
+            "default": [],
+            "description": "Malicious package versions behind the alert",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ecosystem": {
+                  "type": "string",
+                  "enum": [
+                    "npm",
+                    "pypi"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "versions": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "description": "The malicious versions"
+                }
+              },
+              "required": [
+                "ecosystem",
+                "name",
+                "versions"
+              ]
+            }
+          },
+          "freeze": {
+            "default": [],
+            "description": "While open, the census ignores these repositories' releases published after `after`, so the catalogue keeps listing the last release from before the incident",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "repo": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9-]+\\/[a-z0-9._-]+$",
+                  "description": "Canonical GitHub repository key: lowercase owner/name"
+                },
+                "after": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                }
+              },
+              "required": [
+                "repo",
+                "after"
+              ]
+            }
+          },
+          "steps": {
+            "default": [],
+            "description": "What we're waiting for before lifting it",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9-]+$"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "What has to happen, as the alert's status list says it"
+                },
+                "check": {
+                  "anyOf": [
+                    {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "registry-version-gone"
+                            },
+                            "ecosystem": {
+                              "type": "string",
+                              "enum": [
+                                "npm",
+                                "pypi"
+                              ]
+                            },
+                            "package": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "version": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "ecosystem",
+                            "package",
+                            "version"
+                          ],
+                          "description": "Done when the registry no longer serves that version (removed or yanked)"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "registry-newer-clean"
+                            },
+                            "ecosystem": {
+                              "type": "string",
+                              "enum": [
+                                "npm",
+                                "pypi"
+                              ]
+                            },
+                            "package": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "after": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "ecosystem",
+                            "package",
+                            "after"
+                          ],
+                          "description": "Done when a version newer than `after` is out and no malware check flags it"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "repo-file-lacks"
+                            },
+                            "repo": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9-]+\\/[a-z0-9._-]+$",
+                              "description": "Canonical GitHub repository key: lowercase owner/name"
+                            },
+                            "ref": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "path": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "pattern": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "repo",
+                            "ref",
+                            "path",
+                            "pattern"
+                          ],
+                          "description": "Done when the file at that branch or tag no longer contains the text (or is gone)"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "repo-tag-gone"
+                            },
+                            "repo": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9-]+\\/[a-z0-9._-]+$",
+                              "description": "Canonical GitHub repository key: lowercase owner/name"
+                            },
+                            "tag": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "repo",
+                            "tag"
+                          ],
+                          "description": "Done when the repository has neither that tag nor a release for it"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "doneAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "When it was first seen done; null while waiting"
+                }
+              },
+              "required": [
+                "id",
+                "text",
+                "check",
+                "doneAt"
+              ]
+            }
+          },
+          "sources": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              },
+              "required": [
+                "label",
+                "url"
+              ]
+            }
+          },
+          "liftedAt": {
+            "description": "Set when it moves to `past`",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           }
         },
         "required": [
@@ -118,6 +411,410 @@
           "fixedIn",
           "url",
           "publishedAt"
+        ]
+      },
+      "description": "Open: Atlas warns and holds; the site shows the alert"
+    },
+    "past": {
+      "default": [],
+      "description": "Lifted: Atlas ignores them; the site shows a past-alert line for 90 days",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^ZPA-\\d{4}-\\d{3}$",
+            "description": "ZPA-<year>-<number>, never reused"
+          },
+          "addon": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The add-on ID Zotero knows the plugin by"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 100,
+                "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its page on zoteroplugins.org, when it's listed"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "affects": {
+            "type": "object",
+            "properties": {
+              "min": {
+                "description": "The first affected version, or null for all before max",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "max": {
+                "description": "The last affected version, or null for every later one",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "min",
+              "max"
+            ],
+            "description": "Inclusive, compared the way Zotero compares versions"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "important"
+            ],
+            "description": "critical: a bar above the library until dealt with; important: one notice and the red dot"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One line after '<name> <installed version>': what's wrong, e.g. 'uploads your library'"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What happens and what to do, in a sentence or two"
+          },
+          "fixedIn": {
+            "description": "The first version without the problem, if any",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Where to read more: the plugin's card, or the developer's notice"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "install": {
+            "default": "warned",
+            "description": "paused: the plugin file itself is malicious, so the site and Atlas offer no install; warned: the file is fine but something around it isn't, so install stays behind the alert",
+            "type": "string",
+            "enum": [
+              "warned",
+              "paused"
+            ]
+          },
+          "details": {
+            "description": "The alert box on the plugin's page; without it the page shows `text`",
+            "type": "object",
+            "properties": {
+              "happened": {
+                "type": "string",
+                "minLength": 1
+              },
+              "affected": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Who is at risk"
+              },
+              "todo": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "What to do, in order"
+              }
+            },
+            "required": [
+              "happened",
+              "affected",
+              "todo"
+            ]
+          },
+          "packages": {
+            "default": [],
+            "description": "Malicious package versions behind the alert",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ecosystem": {
+                  "type": "string",
+                  "enum": [
+                    "npm",
+                    "pypi"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "versions": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "description": "The malicious versions"
+                }
+              },
+              "required": [
+                "ecosystem",
+                "name",
+                "versions"
+              ]
+            }
+          },
+          "freeze": {
+            "default": [],
+            "description": "While open, the census ignores these repositories' releases published after `after`, so the catalogue keeps listing the last release from before the incident",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "repo": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9-]+\\/[a-z0-9._-]+$",
+                  "description": "Canonical GitHub repository key: lowercase owner/name"
+                },
+                "after": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                }
+              },
+              "required": [
+                "repo",
+                "after"
+              ]
+            }
+          },
+          "steps": {
+            "default": [],
+            "description": "What we're waiting for before lifting it",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9-]+$"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "What has to happen, as the alert's status list says it"
+                },
+                "check": {
+                  "anyOf": [
+                    {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "registry-version-gone"
+                            },
+                            "ecosystem": {
+                              "type": "string",
+                              "enum": [
+                                "npm",
+                                "pypi"
+                              ]
+                            },
+                            "package": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "version": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "ecosystem",
+                            "package",
+                            "version"
+                          ],
+                          "description": "Done when the registry no longer serves that version (removed or yanked)"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "registry-newer-clean"
+                            },
+                            "ecosystem": {
+                              "type": "string",
+                              "enum": [
+                                "npm",
+                                "pypi"
+                              ]
+                            },
+                            "package": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "after": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "ecosystem",
+                            "package",
+                            "after"
+                          ],
+                          "description": "Done when a version newer than `after` is out and no malware check flags it"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "repo-file-lacks"
+                            },
+                            "repo": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9-]+\\/[a-z0-9._-]+$",
+                              "description": "Canonical GitHub repository key: lowercase owner/name"
+                            },
+                            "ref": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "path": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "pattern": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "repo",
+                            "ref",
+                            "path",
+                            "pattern"
+                          ],
+                          "description": "Done when the file at that branch or tag no longer contains the text (or is gone)"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "repo-tag-gone"
+                            },
+                            "repo": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9-]+\\/[a-z0-9._-]+$",
+                              "description": "Canonical GitHub repository key: lowercase owner/name"
+                            },
+                            "tag": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "repo",
+                            "tag"
+                          ],
+                          "description": "Done when the repository has neither that tag nor a release for it"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "doneAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "When it was first seen done; null while waiting"
+                }
+              },
+              "required": [
+                "id",
+                "text",
+                "check",
+                "doneAt"
+              ]
+            }
+          },
+          "sources": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              },
+              "required": [
+                "label",
+                "url"
+              ]
+            }
+          },
+          "liftedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "id",
+          "addon",
+          "slug",
+          "name",
+          "affects",
+          "severity",
+          "title",
+          "text",
+          "fixedIn",
+          "url",
+          "publishedAt",
+          "liftedAt"
         ]
       }
     }

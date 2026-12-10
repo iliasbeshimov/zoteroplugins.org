@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { Advisories } from "@atlas/schema";
 import { loadConfig, requireGithubToken } from "../config.ts";
 import { GitHub } from "../net/github.ts";
 import { DiskCache, mapLimit } from "../net/http.ts";
@@ -95,6 +96,31 @@ export function maintenanceOf(lastActivityAt: string | null, archived: boolean, 
   if (!lastActivityAt) return "unknown" as const;
   const age = now - Date.parse(lastActivityAt);
   return age <= 183 * DAY ? "active" : age <= 548 * DAY ? "slowing" : "dormant";
+}
+
+/**
+ * The repositories an open advisory freezes, with the time after which their releases are
+ * ignored: while someone else controls a developer's account, the catalogue keeps listing the
+ * last release from before the incident instead of whatever the account publishes next.
+ */
+export async function loadFreezes(
+  file = join(paths.root, "data", "advisories.json"),
+): Promise<Map<string, string>> {
+  const doc = Advisories.parse(JSON.parse(await readFile(file, "utf8")));
+  const out = new Map<string, string>();
+  for (const a of doc.advisories)
+    for (const f of a.freeze) {
+      const was = out.get(f.repo);
+      if (!was || Date.parse(f.after) < Date.parse(was)) out.set(f.repo, f.after);
+    }
+  return out;
+}
+
+/** The releases the census may pick from: none published after the repository's freeze time. */
+export function unfrozen(releases: ReleaseInfo[], after: string | undefined): ReleaseInfo[] {
+  if (!after) return releases;
+  const cut = Date.parse(after);
+  return releases.filter((r) => r.publishedAt !== null && Date.parse(r.publishedAt) <= cut);
 }
 
 /** Latest non-prerelease release that ships an .xpi, else the latest one that does. */
@@ -406,6 +432,9 @@ export async function measureRepos(
   skipped: string[] = [],
 ): Promise<CensusRow[]> {
   log("Pass B: full metadata and download counts");
+  const freezes = await loadFreezes();
+  for (const [repo, after] of freezes)
+    log(`Frozen by an advisory: ${repo}, releases after ${after}`);
   const full = await fetchFull(gh, allKeys, log);
   const keys = allKeys.filter((k) => full.has(k));
   skipped.push(...allKeys.filter((k) => !full.has(k)));
@@ -418,7 +447,7 @@ export async function measureRepos(
   >();
   await mapLimit(keys, 8, async (key) => {
     const repo = full.get(key);
-    const release = repo && pickRelease(repo.releases);
+    const release = repo && pickRelease(unfrozen(repo.releases, freezes.get(key.toLowerCase())));
     if (!release) return;
     const found: XpiManifest[] = [];
     let error: string | undefined;

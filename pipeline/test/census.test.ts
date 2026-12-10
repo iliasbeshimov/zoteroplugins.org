@@ -8,7 +8,13 @@ import {
 } from "../src/census/compat.ts";
 import { parseCsv, toCsv } from "../src/census/csv.ts";
 import { fetchFull, fetchLight } from "../src/census/metadata.ts";
-import { maintenanceOf, newOnLists, pickRelease } from "../src/census/run.ts";
+import {
+  loadFreezes,
+  maintenanceOf,
+  newOnLists,
+  pickRelease,
+  unfrozen,
+} from "../src/census/run.ts";
 import { curatedLists, repoKeyFromUrl } from "../src/census/sources.ts";
 import {
   parseInstallRdf,
@@ -306,6 +312,22 @@ describe("helpers", () => {
       { tag: "v2", publishedAt: "2026-08-01", prerelease: false, assets: [asset("p.xpi")] },
     ];
     expect(pickRelease(releases)?.tag).toBe("v2");
+  });
+
+  it("ignores releases after an advisory's freeze time", async () => {
+    const asset = { name: "p.xpi", size: 1, downloadCount: 0, updatedAt: "", downloadUrl: "" };
+    const releases = [
+      { tag: "v0.18.1", publishedAt: "2026-12-10T17:20:33Z", prerelease: false, assets: [asset] },
+      { tag: "v0.18.0", publishedAt: "2026-12-09T22:56:31Z", prerelease: false, assets: [asset] },
+      { tag: "v0.17.5", publishedAt: "2026-12-02T21:04:11Z", prerelease: false, assets: [asset] },
+    ];
+    expect(pickRelease(unfrozen(releases, undefined))?.tag).toBe("v0.18.1");
+    expect(pickRelease(unfrozen(releases, "2026-12-02T21:04:11Z"))?.tag).toBe("v0.17.5");
+    const freezes = await loadFreezes();
+    for (const [repo, after] of freezes) {
+      expect(repo).toBe(repo.toLowerCase());
+      expect(Number.isNaN(Date.parse(after))).toBe(false);
+    }
   });
 
   it("classifies maintenance by last activity", () => {
