@@ -270,6 +270,14 @@ def next_id(doc, now, taken=()):
     return f"ZPA-{year}-{n:03d}"
 
 
+def _or(xs):
+    return xs[0] if len(xs) == 1 else f"{', '.join(xs[:-1])} or {xs[-1]}"
+
+
+def newest_clean_text(eco, name):
+    return f"A {name} newer than every bad version is out on {REGISTRY[eco]} and checked clean"
+
+
 def auto_steps(packages, start=1):
     steps = []
     for i, p in enumerate(packages, start):
@@ -281,7 +289,7 @@ def auto_steps(packages, start=1):
         steps.append({"id": f"pulled-{i}", "text": pulled,
                       "check": {"type": "bad-versions-out", "ecosystem": p["ecosystem"], "package": p["name"],
                                 "versions": list(p["versions"])}, "doneAt": None})
-        steps.append({"id": f"newest-clean-{i}", "text": f"The newest {p['name']} on {R} is checked clean",
+        steps.append({"id": f"newest-clean-{i}", "text": newest_clean_text(p["ecosystem"], p["name"]),
                       "check": {"type": "newest-clean", "ecosystem": p["ecosystem"], "package": p["name"]},
                       "doneAt": None})
     steps.append({"id": "quiet", "text": f"{QUIET_HOURS} hours pass with no new sign of trouble",
@@ -400,8 +408,11 @@ def step_done(check, ev, adv, now, repo_check, repos=()):
             return None, f"{REGISTRY[eco]} didn't answer"
         bad = _alert_versions(adv, eco, name)
         nv = newest(eco, s)
-        if t == "registry-newer-clean" and (not nv or vkey(eco, nv) <= vkey(eco, check["after"])):
-            return False, f"nothing newer than {check['after']} yet"
+        # Newer than every bad version: an older release left newest after a pull isn't a fix.
+        floor = [v for v in bad if v != "*"] + ([check["after"]] if t == "registry-newer-clean" else [])
+        top = max(floor, key=lambda v: vkey(eco, v)) if floor else None
+        if top and (not nv or vkey(eco, nv) <= vkey(eco, top)):
+            return False, f"nothing newer than {top} yet"
         if not nv:
             return False, f"{REGISTRY[eco]} serves no version of {name}"
         if nv in bad:
@@ -675,14 +686,16 @@ def migrate_steps(doc):
                       "check": {"type": "quiet-period", "hours": QUIET_HOURS}, "doneAt": None}
                 changed = True
             elif c and c["type"] == "registry-newer-clean":
-                st = dict(st, text=f"The newest {c['package']} on {REGISTRY[c['ecosystem']]} is checked clean",
+                st = dict(st, text=newest_clean_text(c["ecosystem"], c["package"]),
                           check={"type": "newest-clean", "ecosystem": c["ecosystem"], "package": c["package"]})
                 changed = True
             elif c and c["type"] == "registry-version-gone":
-                st = dict(st, text=f"{REGISTRY[c['ecosystem']]} has pulled {c['package']} {c['version']}, "
+                eco = c["ecosystem"]
+                vs = sorted({c["version"]} | _alert_versions(a, eco, c["package"]), key=lambda v: vkey(eco, v))
+                st = dict(st, text=f"{REGISTRY[eco]} doesn't serve {c['package']} {_or(vs)}, "
                                    "or a fixed version is named",
-                          check={"type": "bad-versions-out", "ecosystem": c["ecosystem"], "package": c["package"],
-                                 "versions": [c["version"]]})
+                          check={"type": "bad-versions-out", "ecosystem": eco, "package": c["package"],
+                                 "versions": vs})
                 changed = True
             out.append(st)
         a["steps"] = out

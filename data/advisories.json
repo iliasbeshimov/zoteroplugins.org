@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-10T20:40:17Z",
+  "updatedAt": "2026-12-10T23:50:38Z",
   "advisories": [
     {
       "id": "ZPA-2026-001",
@@ -13,16 +13,16 @@
       },
       "severity": "critical",
       "title": "can install a hacked version of zotero-mcp-server",
-      "text": "On 10 December someone used its developer's account to put malware in zotero-mcp-server 0.18.1, which this plugin's Install zotero-cli button installs. Don't press it or update zotero-mcp until a clean release is out. If you installed or updated it after 17:06 UTC that day on a Mac or Windows, look for the file ~/.cache/zotero-mcp/.r.",
+      "text": "On 10 December someone used its developer's account to put malware in zotero-mcp-server 0.18.1, which this plugin's Install zotero-cli button installs. Don't press it or update zotero-mcp until we confirm a clean release; 0.18.2, tagged later that day, still carries the malware. If you installed or updated it after 17:06 UTC that day on a Mac or Windows, look for the file ~/.cache/zotero-mcp/.r.",
       "fixedIn": null,
       "url": "https://zoteroplugins.org/p/zotero-mcp--54yyyu",
       "publishedAt": "2026-12-10T19:00:25Z",
       "install": "warned",
       "details": {
-        "happened": "On 10 December 2026 someone used the developer's GitHub account to publish zotero-mcp-server 0.18.1, the Python package this plugin works through, with hidden malware in it. The plugin file we checked is unchanged. But its Install zotero-cli button, and its chat setup when zotero-mcp isn't installed, fetch whatever version is newest, and that's the hacked one until it's pulled. The hacked code also reached the project's main branch, and SafeDep reports its Docker images are affected too.",
+        "happened": "On 10 December 2026 someone used the developer's GitHub account to publish zotero-mcp-server 0.18.1, the Python package this plugin works through, with hidden malware in it. The plugin file we checked is unchanged. But its Install zotero-cli button, and its chat setup when zotero-mcp isn't installed, fetch whatever version is newest, and that's the hacked one until it's pulled. The hacked code also reached the project's main branch, and SafeDep reports its Docker images are affected too. A 0.18.2 tagged on GitHub at 21:05 UTC the same day still contains the malware. PyPI refused it, but the project's Docker images built from it (0.18.2, main, latest) carry it.",
         "affected": "You're at risk if, on a Mac or a Windows computer, you installed or updated zotero-mcp-server after 17:06 UTC on 10 December 2026 (through this plugin, uv, pip or Docker) and then ran it with zotero-mcp already set up. Linux isn't targeted. Having the plugin, or Zotero updating it to 0.18.1, doesn't put you at risk on its own: the plugin file is the same as before.",
         "todo": [
-          "Don't press Install zotero-cli, and don't install or update zotero-mcp-server, until a clean release is out.",
+          "Don't press Install zotero-cli, and don't install or update zotero-mcp-server or its Docker images, until we confirm a clean release. 0.18.2 isn't one.",
           "Look for the file ~/.cache/zotero-mcp/.r and for a folder named mp in your temporary folder ($TMPDIR/mp or /tmp/mp on a Mac, %TEMP%\\mp on Windows).",
           "If you find either, treat the computer as compromised: take it offline and, from another device, change your passwords and your Zotero, AI-service and SSH keys. SafeDep's write-up lists every sign to look for."
         ]
@@ -32,7 +32,8 @@
           "ecosystem": "pypi",
           "name": "zotero-mcp-server",
           "versions": [
-            "0.18.1"
+            "0.18.1",
+            "0.18.2"
           ]
         }
       ],
@@ -77,13 +78,23 @@
           "doneAt": null
         },
         {
+          "id": "release-2-gone",
+          "text": "The second hacked release, v0.18.2, is taken down",
+          "check": {
+            "type": "repo-tag-gone",
+            "repo": "54yyyu/zotero-mcp",
+            "tag": "v0.18.2"
+          },
+          "doneAt": null
+        },
+        {
           "id": "new-release",
           "text": "A newer zotero-mcp-server is out, and no malware check flags it",
           "check": {
             "type": "registry-newer-clean",
             "ecosystem": "pypi",
             "package": "zotero-mcp-server",
-            "after": "0.18.1"
+            "after": "0.18.2"
           },
           "doneAt": null
         },

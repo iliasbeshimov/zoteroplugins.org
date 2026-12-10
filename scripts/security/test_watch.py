@@ -358,6 +358,26 @@ class Lifecycle(unittest.TestCase):
         self.assertEqual(len(doc["advisories"]), 1)
         self.assertNotIn("lifted", [a[0] for a in actions])
 
+    def test_an_older_release_left_newest_is_not_a_clean_one(self):
+        # 1.0.1 and 1.0.2 bad, both pulled: the newest is 1.0.0, clean but older than them
+        s = summ({"1.0.0": ago(days=40)}, removed={"1.0.1": {"removedAt": ago(70), "at": ago(81)}})
+        ev = Evidence(reg={("npm", "pkg"): s}, sd={("npm", "pkg", "1.0.0"): verdict("clean")},
+                      queried=[("npm", "pkg", "1.0.0"), ("npm", "pkg", "1.0.1"), ("npm", "pkg", "1.0.2")])
+        doc, actions, _, _ = run(open_alert(versions=("1.0.1", "1.0.2")), ev, {("npm", "pkg"): [runs()]})
+        a = doc["advisories"][0]
+        self.assertIsNone({st["id"]: st["doneAt"] for st in a["steps"]}["newest-clean-1"])
+        self.assertNotIn("lifted", [x[0] for x in actions])
+        done, why = decide.step_done(a["steps"][1]["check"], ev, a, NOW, no_repo_check)
+        self.assertEqual((done, why), (False, "nothing newer than 1.0.2 yet"))
+
+    def test_a_bad_version_uploaded_after_the_alert_restarts_the_quiet_period(self):
+        # 1.0.2 is on the alert before it reaches the registry; its upload 5 hours ago is the last sign
+        s = summ({"1.0.0": ago(days=40), "1.0.2": ago(5)}, removed={"1.0.1": {"removedAt": ago(70), "at": ago(81)}})
+        ev = Evidence(reg={("npm", "pkg"): s}, queried=[("npm", "pkg", "1.0.1"), ("npm", "pkg", "1.0.2")])
+        a = open_alert(versions=("1.0.1", "1.0.2"))["advisories"][0]
+        self.assertEqual(decide.quiet_since(ev, a, [], NOW), NOW - timedelta(hours=5))
+        self.assertEqual(decide.step_done({"type": "quiet-period", "hours": 72}, ev, a, NOW, no_repo_check)[0], False)
+
     def test_a_quarantined_package_still_dates_its_quiet_period(self):
         s = summ({}, status="quarantined", removed={"1.0.1": {"removedAt": ago(70), "at": ago(81)}})
         ev = Evidence(reg={("npm", "pkg"): s}, queried=[("npm", "pkg", "1.0.1")])
@@ -423,8 +443,12 @@ class Lifecycle(unittest.TestCase):
         self.assertTrue(decide.migrate_steps(doc))
         steps = [(st["id"], (st["check"] or {}).get("type")) for st in a["steps"]]
         self.assertEqual(steps, [("pypi-pulled", "bad-versions-out"), ("main-clean", "repo-file-lacks"),
-                                 ("release-gone", "repo-tag-gone"), ("new-release", "newest-clean"),
-                                 ("quiet", "quiet-period")])
+                                 ("release-gone", "repo-tag-gone"), ("release-2-gone", "repo-tag-gone"),
+                                 ("new-release", "newest-clean"), ("quiet", "quiet-period")])
+        pulled = a["steps"][0]
+        self.assertEqual(pulled["check"]["versions"], ["0.18.1", "0.18.2"])
+        self.assertEqual(pulled["text"], "PyPI doesn't serve zotero-mcp-server 0.18.1 or 0.18.2, or a fixed version is named")
+        self.assertIsNotNone(pulled["doneAt"])
         self.assertFalse(decide.migrate_steps(doc))
         self.assertEqual(watch.validate(doc), [])
 
