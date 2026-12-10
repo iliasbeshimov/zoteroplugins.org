@@ -1,4 +1,4 @@
-name: Zotero Atlas install path on Windows
+name: Zotero Atlas install path on Windows and Mac
 # Most of zoteroplugins.org's visitors are on Windows. On a real Windows desktop, the installed
 # Edge and Chrome download Zotero Atlas from a plugin's page on the live site (the browser names
 # and saves the files itself), then Zotero installs that file from Downloads and Atlas must install
@@ -8,13 +8,15 @@ name: Zotero Atlas install path on Windows
 # Rows: Zotero 10 on x64 and on ARM; Zotero 7, where Zoplicate has no file (Atlas only opens it);
 # a C plugin (the dialog warns first; Atlas only opens it); and someone who has Atlas already,
 # 1.6.3 (before Atlas read the file name) or the release the site lists, then gets the file.
-# Weekly too, so an Edge, Chrome, Windows or Zotero update that breaks it shows up.
+# On a Mac, Safari downloads it and Zotero installs it the same way (sandbox/mac/install/).
+# Weekly too, so an Edge, Chrome, Safari, Windows, macOS or Zotero update that breaks it shows up.
 on:
   push:
     branches: ["**"]
     paths:
       - "zotero-atlas/src/**"
       - "sandbox/windows/install/**"
+      - "sandbox/mac/install/**"
       - ".github/workflows/atlas-windows-install.yml"
       - "site/src/components/InstallSheet.astro"
       - "site/functions/get/**"
@@ -187,3 +189,72 @@ jobs:
             ${{ runner.temp }}/out/summary.json
             ${{ runner.temp }}/out/io
             ${{ runner.temp }}/out/edge-link.json
+
+  # Safari on a Mac: the same page, the same dialog, Zotero installs what Safari saved.
+  mac:
+    name: macOS, Safari, Zotero ${{ matrix.zotero }}, ${{ matrix.xpi }}
+    runs-on: macos-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { zotero: "10.0.10", xpi: as-downloaded, safari: true }
+          - { zotero: "10.0.10", xpi: this-commit, safari: false }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v7
+        if: matrix.xpi == 'this-commit'
+        with:
+          python-version: "3.13"
+      - uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/files
+          key: atlas-mac-zotero-${{ matrix.zotero }}
+
+      - name: Zotero
+        run: |
+          mkdir -p "$RUNNER_TEMP/files"
+          dmg="$RUNNER_TEMP/files/Zotero-${{ matrix.zotero }}.dmg"
+          [ -f "$dmg" ] || curl -sSfL -A "zoteroplugins.org atlas (+https://zoteroplugins.org)" -o "$dmg" "https://download.zotero.org/client/release/${{ matrix.zotero }}/Zotero-${{ matrix.zotero }}.dmg"
+          yes | PAGER=cat hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/zmnt" "$dmg" > /dev/null
+          cp -R "$RUNNER_TEMP/zmnt/Zotero.app" "$RUNNER_TEMP/Zotero.app"
+          hdiutil detach "$RUNNER_TEMP/zmnt" > /dev/null
+          ls "$RUNNER_TEMP/Zotero.app/Contents/MacOS/"
+          echo "ZOTERO_BIN=$RUNNER_TEMP/Zotero.app/Contents/MacOS/zotero" >> "$GITHUB_ENV"
+
+      - name: Safari, without analytics
+        if: matrix.safari
+        run: |
+          sw_vers -productVersion
+          defaults read /Applications/Safari.app/Contents/Info CFBundleShortVersionString
+          # Test visits mustn't count as visits (Safari has no switch for it; the hosts file does).
+          printf '0.0.0.0 %s\n' www.googletagmanager.com www.google-analytics.com region1.google-analytics.com analytics.google.com static.cloudflareinsights.com | sudo tee -a /etc/hosts
+          sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder || true
+          sudo safaridriver --enable
+
+      - name: Zotero Atlas build
+        if: matrix.xpi == 'this-commit'
+        run: |
+          python zotero-atlas/build.py
+          v=$(python -c "import json; print(json.load(open('zotero-atlas/src/manifest.json'))['version'])")
+          echo "ATLAS_XPI=$PWD/zotero-atlas/dist/zotero-atlas-$v.xpi" >> "$GITHUB_ENV"
+
+      - name: Download in Safari, install in Zotero
+        run: |
+          set -- --zotero "$ZOTERO_BIN" --out "$RUNNER_TEMP/out" --must-pass
+          if [ "${{ matrix.safari }}" = "true" ]; then set -- "$@" --safari; fi
+          if [ -n "$ATLAS_XPI" ]; then set -- "$@" --xpi "$ATLAS_XPI"; fi
+          node sandbox/mac/install/run.mjs "$@"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: atlas-mac-install-${{ matrix.zotero }}-${{ matrix.xpi }}
+          path: |
+            ${{ runner.temp }}/out/shots
+            ${{ runner.temp }}/out/summary.json
+            ${{ runner.temp }}/out/io
