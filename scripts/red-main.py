@@ -87,17 +87,26 @@ def finished_runs(repo, wf, branch):
 
 
 def verdict(repo, runs):
-    """(run, state, jobs, starved): the newest run whose jobs ran, 'pass' or 'fail'
-    (None if none did in LOOK_BACK runs), and the newest run if it is starved."""
-    starved = None
+    """(run, state, jobs, streak): the newest run whose jobs ran, 'pass' or 'fail'
+    (None if none did in LOOK_BACK runs), and the starved runs newer than it,
+    newest first."""
+    streak = []
     for run in runs[:LOOK_BACK]:
         if run["conclusion"] == "success":
-            return run, "pass", [], starved
+            return run, "pass", [], streak
         jobs = jobs_of(repo, run["id"])
         if classify(run, jobs) == "fail":
-            return run, "fail", jobs, starved
-        starved = starved or run
-    return None, None, [], starved
+            return run, "fail", jobs, streak
+        streak.append(run)
+    return None, None, [], streak
+
+
+def pending_since(repo, wf, branch, stamp):
+    """A run of this workflow on branch created at or after stamp is queued or running
+    (a new push, or a re-run of a starved run)."""
+    path = f"/repos/{repo}/actions/workflows/{wf['id']}/runs?per_page=10"
+    runs = gh("GET", f"{path}&branch={urllib.parse.quote(branch)}")["workflow_runs"]
+    return any(r["status"] != "completed" and r["created_at"] >= stamp for r in runs)
 
 
 def hours_since(stamp, now):
@@ -204,28 +213,39 @@ def main(dry):
             if not runs:
                 continue
             issue = next((i for i in open_issues if marker(repo, wf) in (i["body"] or "")), None)
-            run, state, jobs, starved = verdict(repo, runs)
+            run, state, jobs, streak = verdict(repo, runs)
             name = f"{repo} · {wf['name']}"
+            starved = streak[0] if streak else None
             untested = False
             if starved:
-                age = hours_since(starved["created_at"], now)
+                # Untested since the oldest run of the streak: a new push that starves
+                # too doesn't restart the clock.
+                age = hours_since(streak[-1]["created_at"], now)
                 print(f"starved  {name}  {starved['html_url']} (no runner, {age:.0f} h)")
-                due = starved["run_attempt"] == 1 or (
-                    hours_since(starved["updated_at"], now) >= RERUN_EVERY_HOURS
-                )
-                if age < STARVED_HOURS and repo == HOME and due:
-                    act(
-                        f"re-run {name} {starved['html_url']} (jobs never got a runner)",
-                        "POST",
-                        f"/repos/{repo}/actions/runs/{starved['id']}/rerun-failed-jobs",
+                if pending_since(repo, wf, branch, starved["created_at"]):
+                    print(f"         {name}: a newer run or a re-run is queued or running; wait")
+                elif age < STARVED_HOURS:
+                    due = starved["run_attempt"] == 1 or (
+                        hours_since(starved["updated_at"], now) >= RERUN_EVERY_HOURS
                     )
-                if age >= STARVED_HOURS and state != "fail":
+                    if repo == HOME and due:
+                        try:
+                            act(
+                                f"re-run {name} {starved['html_url']} (jobs never got a runner)",
+                                "POST",
+                                f"/repos/{repo}/actions/runs/{starved['id']}/rerun-failed-jobs",
+                            )
+                        except urllib.error.HTTPError as e:
+                            print(f"         re-run refused: HTTP {e.code}")
+                elif state != "fail":
                     run, state, jobs, untested = starved, "fail", jobs_of(repo, starved["id"]), True
             if not run:
                 continue
             print(f"{'untested' if untested else state:8} {name}  {run['html_url']}")
 
             if state == "pass":
+                if starved:
+                    continue  # the newest commit is untested: don't call it fixed yet
                 if issue:
                     act(
                         f"close #{issue['number']} ({name} passes)",
