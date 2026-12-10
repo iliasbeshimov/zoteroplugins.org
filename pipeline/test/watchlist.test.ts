@@ -57,7 +57,7 @@ describe("watchlist", () => {
       c: [],
     };
     const list = buildWatchlist(catalog, (s) => releases[s] ?? [], "2026-12-10T00:00:00Z");
-    expect(list.repos).toEqual(["owner/a", "owner/b", "owner/c"]);
+    expect(list.plugins.map((p) => p.repo)).toEqual(["owner/a", "owner/b", "owner/c"]);
     expect(list.packages.map((p) => [p.name, p.ecosystem, p.pinned, p.plugins.length])).toEqual([
       ["babeldoc", "pypi", "0.6.4", 1],
       ["zotero-mcp-server", "pypi", null, 2],

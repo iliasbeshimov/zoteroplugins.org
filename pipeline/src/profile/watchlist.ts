@@ -6,8 +6,8 @@ import { paths } from "../paths.ts";
 /**
  * data/generated/watchlist.json: what the security watch job (in the private outreach repository)
  * checks every hour. The packages each listed plugin installs or runs from npm or PyPI at run time
- * (the scanner's `package-run` capability on the version we list), and every listed plugin's
- * repository, for reports of a compromise. Written with catalog.json, from the same release
+ * (the scanner's `package-run` capability on the version we list), and every listed plugin with
+ * its repository, for reports of a compromise. Written with catalog.json, from the same release
  * documents.
  */
 export const WATCHLIST_FILE = join(paths.generated, "watchlist.json");
@@ -35,8 +35,8 @@ export interface Watchlist {
   schemaVersion: 1;
   generatedAt: string;
   packages: WatchedPackage[];
-  /** owner/name, lower case: every listed plugin's repository. */
-  repos: string[];
+  /** Every listed plugin (repo: owner/name, lower case), for reports of a compromise. */
+  plugins: WatchedPlugin[];
 }
 
 const NPM = /\b(npx|pnpm|yarn|bunx)\b|\bnpm/i;
@@ -75,9 +75,16 @@ export function buildWatchlist(
   generatedAt: string,
 ): Watchlist {
   const byKey = new Map<string, WatchedPackage>();
-  const repos = new Set<string>();
+  const plugins: WatchedPlugin[] = [];
   for (const p of catalog.plugins) {
-    repos.add(repoKey(p.repo));
+    const self = {
+      slug: p.slug,
+      name: p.name,
+      addon: p.id,
+      repo: repoKey(p.repo),
+      version: p.version,
+    };
+    plugins.push(self);
     const doc = releasesOf(p.slug).find((r) => r.version === p.version);
     for (const cap of doc?.analysis?.capabilities ?? []) {
       if (cap.id !== "package-run") continue;
@@ -88,14 +95,7 @@ export function buildWatchlist(
         const ecosystem = ecosystemOf(parsed.name, snippets);
         const key = `${ecosystem}|${parsed.name.toLowerCase()}|${parsed.pinned ?? ""}`;
         const entry = byKey.get(key) ?? { ...parsed, ecosystem, plugins: [] };
-        if (!entry.plugins.some((x) => x.slug === p.slug))
-          entry.plugins.push({
-            slug: p.slug,
-            name: p.name,
-            addon: p.id,
-            repo: repoKey(p.repo),
-            version: p.version,
-          });
+        if (!entry.plugins.some((x) => x.slug === p.slug)) entry.plugins.push(self);
         byKey.set(key, entry);
       }
     }
@@ -103,7 +103,8 @@ export function buildWatchlist(
   const packages = [...byKey.values()].sort(
     (a, b) => a.name.localeCompare(b.name) || (a.pinned ?? "").localeCompare(b.pinned ?? ""),
   );
-  return { schemaVersion: 1, generatedAt, packages, repos: [...repos].sort() };
+  plugins.sort((a, b) => a.slug.localeCompare(b.slug));
+  return { schemaVersion: 1, generatedAt, packages, plugins };
 }
 
 export async function writeWatchlist(
@@ -115,7 +116,7 @@ export async function writeWatchlist(
   const list = buildWatchlist(catalog, releasesOf, generatedAt);
   await writeFile(WATCHLIST_FILE, `${JSON.stringify(list, null, 1)}\n`);
   log(
-    `Wrote ${list.packages.length} packages and ${list.repos.length} repositories to watchlist.json`,
+    `Wrote ${list.packages.length} packages and ${list.plugins.length} plugins to watchlist.json`,
   );
   return list;
 }
