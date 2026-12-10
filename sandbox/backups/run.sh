@@ -21,6 +21,11 @@ PM=(podman --connection atlas-sandbox)
 NAME=backups
 [ "${UPGRADE:-0}" = 1 ] && NAME=upgrade
 NEWV=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['version'])" "$ROOT/zotero-atlas/src/manifest.json")
+OLDXPI=$(ls "$ROOT"/zotero-atlas/site/zotero-atlas-*.xpi | head -1)
+if [ "$NAME" = upgrade ] && [ "$(basename "$OLDXPI")" = "zotero-atlas-$NEWV.xpi" ]; then
+  echo "nothing to update from: the released file is already $NEWV"
+  exit 0
+fi
 for v in "$@"; do
   d="$IO/runs/$NAME-$v"
   rm -rf "$d"
@@ -29,7 +34,7 @@ for v in "$@"; do
   cp -R "$ROOT/sandbox/backups/driver" "$ROOT/sandbox/backups/entry.sh" "$d/bt/"
   python3 "$ROOT/sandbox/backups/make_xpis.py" "$d/bt/xpi" > /dev/null
   if [ "${UPGRADE:-0}" = 1 ]; then
-    cp "$(ls "$ROOT"/zotero-atlas/site/zotero-atlas-*.xpi | head -1)" "$d/bt/xpi/atlas-old.xpi"
+    cp "$OLDXPI" "$d/bt/xpi/atlas-old.xpi"
     (cd "$ROOT/zotero-atlas" && python3 build.py > /dev/null)
     cp "$ROOT/zotero-atlas/dist/zotero-atlas-$NEWV.xpi" "$d/bt/xpi/atlas-new.xpi"
   fi

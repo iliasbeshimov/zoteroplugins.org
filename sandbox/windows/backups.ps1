@@ -57,9 +57,15 @@ user_pref("extensions.bt.tmp", "$(& $js $T)");
 if ($Upgrade) {
   $old = Get-ChildItem (Join-Path $PSScriptRoot '..\..\zotero-atlas\site') -Filter 'zotero-atlas-*.xpi' | Select-Object -First 1
   if (-not $old) { throw 'no released .xpi in zotero-atlas/site' }
+  $newv = (Get-Content (Join-Path $PSScriptRoot '..\..\zotero-atlas\src\manifest.json') -Raw | ConvertFrom-Json).version
+  if ($old.Name -eq "zotero-atlas-$newv.xpi") {
+    $msg = "Nothing to update from: the released file is already $newv."
+    if ($env:GITHUB_STEP_SUMMARY) { Add-Content $env:GITHUB_STEP_SUMMARY $msg }
+    Write-Host $msg
+    exit 0
+  }
   Copy-Item $old.FullName (Join-Path $P 'extensions\atlas@zoteroatlas.com.xpi')
   Copy-Item $Xpi (Join-Path $X 'atlas-new.xpi')
-  $newv = (Get-Content (Join-Path $PSScriptRoot '..\..\zotero-atlas\src\manifest.json') -Raw | ConvertFrom-Json).version
   Add-Content (Join-Path $P 'user.js') "user_pref(`"extensions.bt.mode`", `"upgrade`");`nuser_pref(`"extensions.bt.newVersion`", `"$newv`");"
 } else {
   Copy-Item $Xpi (Join-Path $P 'extensions\atlas@zoteroatlas.com.xpi')

@@ -46,7 +46,12 @@ user_pref("extensions.bt.tmp", "$T");
 PREFS
 if [ "${UPGRADE:-0}" = 1 ]; then
   NEWV=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['version'])" "$ROOT/zotero-atlas/src/manifest.json")
-  cp "$(ls "$ROOT"/zotero-atlas/site/zotero-atlas-*.xpi | head -1)" "$P/extensions/atlas@zoteroatlas.com.xpi"
+  OLDXPI=$(ls "$ROOT"/zotero-atlas/site/zotero-atlas-*.xpi | head -1)
+  if [ "$(basename "$OLDXPI")" = "zotero-atlas-$NEWV.xpi" ]; then
+    echo "nothing to update from: the released file is already $NEWV"
+    exit 0
+  fi
+  cp "$OLDXPI" "$P/extensions/atlas@zoteroatlas.com.xpi"
   (cd "$ROOT/zotero-atlas" && python3 build.py > /dev/null)
   cp "$ROOT/zotero-atlas/dist/zotero-atlas-$NEWV.xpi" "$X/atlas-new.xpi"
   printf 'user_pref("extensions.bt.mode", "upgrade");\nuser_pref("extensions.bt.newVersion", "%s");\n' "$NEWV" >> "$P/user.js"
