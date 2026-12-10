@@ -981,28 +981,58 @@ async function finish() {
 }
 
 /** An existing user's update: the released Atlas runs, the new build installs over it while
- * Zotero runs (as Zotero's update does), and comes up with restore points and the log on. */
+ * Zotero runs (as Zotero's update does), and comes up with restore points and the log on. A
+ * released Atlas with restore points (1.8.0 on) makes its first one before the update, and the
+ * new build must keep it. */
 async function upgrade() {
   const ID = "atlas@zoteroatlas.com";
+  const want = Services.prefs.getStringPref("extensions.bt.newVersion", "");
   const before = await addon(ID);
   await log("upgrade: from", { version: before?.version });
-  await check("upgrade: the released Atlas runs first", Boolean(before?.isActive && !B()), {
-    version: before?.version,
-  });
+  await check(
+    "upgrade: the released Atlas runs first",
+    Boolean(before?.isActive && before.version !== want && A()),
+    { version: before?.version, want },
+  );
+  const old = A();
+  let kept = [];
+  if (B()?.available?.()) {
+    const made = await until(
+      async () => {
+        const p = await B().points();
+        return p.length ? p : null;
+      },
+      180000,
+      2000,
+    );
+    kept = (made || []).map((p) => p.name);
+    await check("upgrade: the released Atlas made a restore point to keep", kept.length > 0, {
+      kept,
+    });
+  }
   await delay(5000);
   const t0 = Date.now();
   await installXpi(PathUtils.join(XPI, "atlas-new.xpi"));
-  const want = Services.prefs.getStringPref("extensions.bt.newVersion", "");
   const now = await until(async () => {
     const a = await addon(ID);
     return a?.isActive && a.version === want ? a : null;
   }, 60000);
   await check("upgrade: the new version runs, no restart", Boolean(now), { want });
-  await until(() => B(), 60000);
+  // The new build's own Atlas, not the released one's still in memory.
+  await until(() => A() && A() !== old && B(), 60000);
   await check(
     "upgrade: restore points on",
-    Boolean(B()) && Services.prefs.getStringPref("extensions.zotero-atlas.backups", "on") !== "off",
+    Boolean(A() !== old && B()?.available?.()) &&
+      Services.prefs.getStringPref("extensions.zotero-atlas.backups", "on") !== "off",
   );
+  if (kept.length) {
+    const after = (await B().points()).map((p) => p.name);
+    await check(
+      "upgrade: the released Atlas's restore points are kept",
+      kept.every((n) => after.includes(n)),
+      { kept, after },
+    );
+  }
   await check("upgrade: what plugins change, on", Boolean(A().activity?.on?.()));
   await delay(3000);
   const hrefs = () => [...Services.wm.getEnumerator(null)].map((w) => w.location?.href || "");
