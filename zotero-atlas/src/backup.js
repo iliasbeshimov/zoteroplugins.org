@@ -892,6 +892,17 @@ function makeBackups(deps) {
       throw e;
     }
     const base = PathUtils.parent(PathUtils.parent(pointPath));
+    // A point in a cloud folder can reach another computer before all of its files do: check
+    // before anything is changed. (A restore resumed after a restart is past that.)
+    if (!resumed) {
+      step({ phase: "Checking the restore point" });
+      const short = await notHere(m, pointPath, base);
+      if (short) {
+        const e = new Error(`${short} of this restore point's files aren't here yet`);
+        e.atlas = { code: "incomplete", missing: short };
+        throw e;
+      }
+    }
     const syncOn = Boolean(
       Zotero.Sync?.Data?.Local?.getAPIKey && (await Zotero.Sync.Data.Local.getAPIKey()),
     );
@@ -1109,6 +1120,29 @@ function makeBackups(deps) {
         Zotero.debug(`Zotero Atlas: couldn't set ${k}: ${e}`);
       }
     }
+  }
+
+  /** How many of the files a point needs aren't in the backup folder (or not whole). */
+  async function notHere(m, pointPath, base) {
+    // Databases are stored as snapshots, whose size isn't the one listed: only that they're there.
+    const need = [[join(pointPath, "zotero.sqlite"), null]];
+    for (const [rel, [id, size]] of Object.entries(m.files || {}))
+      need.push([blobPath(base, id), isDb(rel) ? null : size]);
+    for (const [id, size] of Object.values(m.linked || {})) need.push([blobPath(base, id), size]);
+    for (const p of m.plugins || []) if (p.blob) need.push([blobPath(base, p.blob), null]);
+    let short = 0;
+    for (let i = 0; i < need.length; i += 64) {
+      const ok = await Promise.all(
+        need.slice(i, i + 64).map(([path, size]) =>
+          IOUtils.stat(path).then(
+            (st) => size === null || st.size === size,
+            () => false,
+          ),
+        ),
+      );
+      short += ok.filter((x) => !x).length;
+    }
+    return short;
   }
 
   async function restorePlugins(m, base, now, AM) {

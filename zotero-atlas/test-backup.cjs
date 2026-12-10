@@ -1038,6 +1038,41 @@ const blobCount = (dir) => {
   });
 
   await run(
+    "a point still syncing (a file not here yet, one cut short) isn't restored; nothing changes",
+    async (t) => {
+      await library(t);
+      const p = await t.b.makePoint({ kind: "manual" });
+      await t.write("storage/AAAA1111/paper.pdf", "%PDF changed");
+      const m = (await t.b.points())[0];
+      const base = path.dirname(path.dirname(p.path));
+      const blob = (rel) => {
+        const id = m.files[rel][0];
+        return path.join(base, "files", id.slice(0, 2), id);
+      };
+      const pdf = blob("storage/AAAA1111/paper.pdf");
+      const csl = blob("styles/apa.csl");
+      await fsp.rename(pdf, `${pdf}.away`);
+      await fsp.writeFile(csl, "<st");
+      const e = await t.b.restore(p.path, {}).catch((x) => x);
+      assert.equal(e?.atlas?.code, "incomplete");
+      assert.equal(e.atlas.missing, 2);
+      assert.equal(await t.b.marker(), null, "nothing was started");
+      assert.deepEqual(t.quit, [], "no restart");
+      assert.equal((await t.b.points()).length, 1, "no undo point made");
+      assert.equal(await t.read("storage/AAAA1111/paper.pdf"), "%PDF changed");
+      assert.equal(t.addons.find((a) => a.id === "notes@example.org").isActive, true);
+      assert.equal(t.prefs["extensions.zotero.sync.autoSync"], true);
+
+      // Synced: the restore goes ahead.
+      await fsp.rename(`${pdf}.away`, pdf);
+      await fsp.writeFile(csl, "<style/>");
+      await t.b.restore(p.path, {});
+      assert.equal(await t.read("storage/AAAA1111/paper.pdf"), "%PDF original");
+      assert.deepEqual(t.quit, [true]);
+    },
+  );
+
+  await run(
     "a new computer: points from another computer's folder; linked files only where their folder exists",
     async (t) => {
       await library(t);

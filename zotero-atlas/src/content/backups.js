@@ -658,7 +658,9 @@ window.ZoteroAtlasBackups = ({ A, el, button, status }) => {
           ? `There isn't room to keep your library as it is now (needs ${size(e.atlas.need)}, ${size(e.atlas.free)} free), so nothing was changed.`
           : e?.atlas?.code === "newer"
             ? `This restore point was made with Zotero ${e.atlas.zotero}. Update Zotero first.`
-            : `The restore stopped: ${e?.message || e}. If anything was changed, Zotero Atlas finishes or undoes it when Zotero next starts.`;
+            : e?.atlas?.code === "incomplete"
+              ? `Part of this restore point isn't on this computer yet (${e.atlas.missing} file${e.atlas.missing === 1 ? "" : "s"}). If your backups are in a cloud folder, let it finish syncing, then try again. Nothing was changed.`
+              : `The restore stopped: ${e?.message || e}. If anything was changed, Zotero Atlas finishes or undoes it when Zotero next starts.`;
       s.box.append(el("p", "note bad", msg), acts(button("Close", "primary", s.close)));
     }
   }
