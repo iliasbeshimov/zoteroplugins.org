@@ -111,15 +111,20 @@ export function reclassifyHosts(
     hosts.push({
       ...rest,
       category: dev ? "developer-server" : found.category,
-      // Flags the analysis found in the code stay with it.
-      flags: dev
-        ? []
-        : [
-            ...found.flags,
-            ...h.flags.filter(
-              (f) => f === "encrypted-upload" && found.flags.includes("public-relay"),
-            ),
-          ],
+      // Flags the analysis found in the code stay with it: an account written into a webhook
+      // address, an upload encrypted to the developer's key (to a public file drop), a request over
+      // plain http. Only the table's own flags are re-read.
+      flags: [
+        ...new Set([
+          ...(dev ? [] : found.flags),
+          ...h.flags.filter(
+            (f) =>
+              f === "fixed-account" ||
+              f === "unencrypted" ||
+              (f === "encrypted-upload" && found.flags.includes("public-relay")),
+          ),
+        ]),
+      ],
       ...(dev
         ? { provider: "Plugin developer (name match)" }
         : found.provider
