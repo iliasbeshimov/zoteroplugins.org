@@ -221,8 +221,13 @@ if ($edgeExe) {
   $bp = Start-Process $edgeExe -PassThru -ArgumentList @("--user-data-dir=`"$udd`"", '--remote-debugging-port=9444', '--no-first-run', '--no-default-browser-check', "--host-resolver-rules=`"$block`"", '--window-size=1280,900', 'about:blank')
   $w = Open $link { $script:edgeLine = node (Join-Path $PSScriptRoot 'browser.mjs') 9444 "$Site/p/$Slug" $Shots 'edge' link $link }
   Write-Host "edge: $edgeLine"
+  $e = try { $edgeLine | ConvertFrom-Json } catch { $null }
   $after = Ask 'edge-link'
-  Check "edge: clicked on zoteroplugins.org in Edge, the link opens $($entry.name) in Atlas" ([bool]($before -and -not $before.atlasWindow -and $after.atlasWindow -and $after.view.slug -eq $Slug)) "before: Atlas window $($before.atlasWindow); after: $($after.view | ConvertTo-Json -Compress)"
+  $what = if ($e.via -eq 'dialog') { "the dialog's own Open link" } else { 'a link put on the page: the dialog does not show its own yet' }
+  Check "edge: clicked on zoteroplugins.org in Edge ($what), the link opens $($entry.name) in Atlas" ([bool]($before -and -not $before.atlasWindow -and $after.atlasWindow -and $after.view.slug -eq $Slug)) "before: Atlas window $($before.atlasWindow); after: $($after.view | ConvertTo-Json -Compress); $($e.error)"
+  if ($e.opened.link -eq 'live') {
+    Check "edge: the dialog shows Open $($entry.name) in Atlas, to the link, and then its Look in Zotero view" ([bool]($e.via -eq 'dialog' -and $e.ownHref -eq $link -and $e.afterOpen.view -eq 'opened')) "via $($e.via), href $($e.ownHref), view after $($e.afterOpen.view)"
+  }
   NoLoop 'edge' $w $before $after
   Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 }

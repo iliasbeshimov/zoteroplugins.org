@@ -3,8 +3,9 @@
 // names and saves the files itself, as for anyone. Opens a plugin's page on zoteroplugins.org,
 // opens the install dialog, clicks "Get <plugin> via Zotero Atlas", goes Back and clicks it again
 // (a second copy, which browsers rename), and photographs the page at each step.
-// With "link <address>" instead (link.ps1): on the same page, clicks a link to that address, as a
-// visitor clicks "Open in Zotero Atlas", so the browser hands it to Windows.
+// With "link <address>" instead (link.ps1): on the same page, opens the install dialog and clicks
+// its own "Open <plugin> in Atlas" when the site shows it, so the browser hands the link to
+// Windows; while the site keeps that link back, a link to the address put on the page instead.
 //
 //   node browser.mjs <port> <page url> <folder for pictures> <name> [link <address>]
 //
@@ -129,19 +130,44 @@ async function getTwice() {
   await shot("3-after-second-get");
 }
 
-/** A link to the address on the page, clicked as a visitor clicks "Open in Zotero Atlas". */
+/**
+ * "Open <plugin> in Atlas" clicked as a visitor clicks it: the dialog's own link when the site shows
+ * it (it must point at the address), else a link to the address put on the page.
+ */
 async function openLink() {
-  await js(`(() => {
-    const a = document.createElement("a");
-    a.href = ${JSON.stringify(href)};
-    a.id = "atlas-link-check";
-    a.textContent = "Open in Zotero Atlas (check)";
-    a.style.cssText = "position:fixed;top:120px;left:40px;z-index:99999;padding:12px;background:#fff;font-size:20px";
-    document.body.append(a);
+  await click("[data-open-install]");
+  await waitFor(`!!document.querySelector("dialog[data-install]")?.open`, 5000);
+  await sleep(600);
+  out.opened = await state();
+  const own = await js(`(() => {
+    const a = [...document.querySelectorAll("dialog[data-install] [data-atlas-open]")]
+      .find((e) => e.getClientRects().length > 0);
+    if (!a) return null;
+    a.setAttribute("data-check-open", "");
+    return a.getAttribute("href");
   })()`);
-  await shot("link-1-page");
-  await click("#atlas-link-check");
+  if (own !== null) {
+    out.via = "dialog";
+    out.ownHref = own;
+    if (own !== href) throw new Error(`the dialog's link goes to ${own}, not ${href}`);
+    await shot("link-1-dialog");
+    await click("[data-check-open]");
+  } else {
+    out.via = "page";
+    await js(`(() => {
+      document.querySelector("dialog[data-install]")?.close();
+      const a = document.createElement("a");
+      a.href = ${JSON.stringify(href)};
+      a.id = "atlas-link-check";
+      a.textContent = "Open in Zotero Atlas (check)";
+      a.style.cssText = "position:fixed;top:120px;left:40px;z-index:99999;padding:12px;background:#fff;font-size:20px";
+      document.body.append(a);
+    })()`);
+    await shot("link-1-page");
+    await click("#atlas-link-check");
+  }
   await sleep(6000);
+  out.afterOpen = await state();
   await shot("link-2-after-click");
   out.clicked = href;
 }
