@@ -4,7 +4,7 @@
 // run (if_due) whose snapshot is already saved that day, so GitHub's late one then does nothing.
 //
 // Secret GITHUB_TOKEN: a fine-grained token with Actions read and write on
-// iliasbeshimov/zoteroplugins.org only. Logs: `npx wrangler@4 tail zoteroplugins-census-clock`.
+// iliasbeshimov/zoteroplugins.org only. Logs: `pnpm exec wrangler tail zoteroplugins-census-clock`.
 
 const DISPATCH =
   "https://api.github.com/repos/iliasbeshimov/zoteroplugins.org/actions/workflows/census.yml/dispatches";
