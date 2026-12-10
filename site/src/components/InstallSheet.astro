@@ -15,12 +15,13 @@ import GradeTag from "./GradeTag.astro";
  * Atlas is installed, so "already have Atlas?" is a line under the button; a visitor who came from
  * inside Atlas (Base sets data-has-atlas) gets it as the main action instead.
  *
- * Two switches wait for Atlas releases. data-handoff="live" (set from the catalogue's Atlas version):
- * the Atlas file downloaded here is named for the plugin, and Atlas installs that plugin once Atlas
- * is in (a C plugin opens with its warning and waits for a click). data-link="live": the Open-in-Atlas link, once the release that
- * handles it has spread: zotero://select/atlas/plugin/<slug>, which Zotero itself ignores when
- * Atlas isn't there (no "open this link?" prompt), so it is safe to show to anyone. The link only
- * opens the plugin in Atlas, never installs it. Until then both say "search for it in Atlas".
+ * Two switches wait for the Atlas release that handles them (1.7.0), set from the catalogue's Atlas
+ * version. data-handoff="live": the Atlas file downloaded here is named for the plugin, and Atlas
+ * installs that plugin once Atlas is in (a C plugin opens with its warning and waits for a click).
+ * data-link="live": the Open-in-Atlas link, zotero://select/atlas/plugin/<slug>, which Zotero
+ * itself ignores when Atlas isn't there or is older (no "open this link?" prompt), so it is safe to
+ * show to anyone; the view it leads to says to update Atlas if nothing opened. The link only opens
+ * the plugin in Atlas, never installs it. Before that release both say "search for it in Atlas".
  */
 interface Props {
   p: Plugin;
@@ -51,6 +52,7 @@ const openInAtlas = `zotero://select/atlas/plugin/${p.slug}`;
 const atlasGet = `/get/zotero-atlas/${p.slug}`;
 const [maj = 0, min = 0] = (atlas?.version ?? "").split(".").map(Number);
 const handoff = maj > 1 || (maj === 1 && min >= 7) ? "live" : "soon";
+const link = handoff;
 const check = "M3.5 8.5l3 3 6-7";
 ---
 
@@ -119,7 +121,7 @@ const check = "M3.5 8.5l3 3 6-7";
 
   {
     viaAtlas ? (
-      <div class="body" data-steps data-view="choose" data-has="0" data-handoff={handoff} data-link="soon" hidden={pause}>
+      <div class="body" data-steps data-view="choose" data-has="0" data-handoff={handoff} data-link={link} hidden={pause}>
         <div class="view" data-for="choose">
           <section class="card only-new">
             <h3>
