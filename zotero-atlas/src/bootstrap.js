@@ -2498,20 +2498,30 @@ async function handoff() {
   const have = entry && (await installed()).some((a) => a.id === entry.id);
   const plan = handoffPlan(entry, { have, zv: Zotero.version });
   if (!plan) return;
+  let note = "";
   if (plan === "install") {
     const build = fileFor(entry, Zotero.version);
     const r = await installFile({ id: entry.id, name: entry.name, version: entry.version, build });
-    toast(r.ok ? `${entry.name} is installed.` : r.message);
+    note = r.ok ? `${entry.name} is installed.` : r.message;
   }
-  // Its page: right away, or once the first-run screen is answered.
-  if (pref(PREF.updates) === "ask") handoffPage = entry.slug;
-  else openWindow("find", "", entry.slug);
+  // Its page: right away, or once the first-run screen is answered. The notice goes on the Atlas
+  // window when that opens now: a closing notice gives the focus to its window, and the main
+  // window's would bring Zotero back over Atlas eight seconds in.
+  if (pref(PREF.updates) === "ask") {
+    handoffPage = entry.slug;
+    if (note) toast(note);
+  } else {
+    const win = openWindow("find", "", entry.slug);
+    if (note) toast(note, win);
+  }
 }
 
-/** A few seconds of Zotero's own notice, bottom right. */
-function toast(text) {
+/** A few seconds of Zotero's own notice, at the bottom right of `win` (the main window if none). */
+function toast(text, win) {
   try {
-    const pw = new Zotero.ProgressWindow({ closeOnClick: true });
+    const pw = new Zotero.ProgressWindow(
+      win ? { closeOnClick: true, window: win } : { closeOnClick: true },
+    );
     pw.changeHeadline("Zotero Atlas");
     pw.addDescription(text);
     pw.show();

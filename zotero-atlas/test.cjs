@@ -240,7 +240,8 @@ function load(opts = {}) {
           return {};
         }
         t.opened = [url, name, features, args];
-        return { closed: false, focus() {}, close() {} };
+        t.atlasWin = { closed: false, focus() {}, close() {} };
+        return t.atlasWin;
       },
     };
   };
@@ -393,6 +394,9 @@ function load(opts = {}) {
         },
       },
       ProgressWindow: class {
+        constructor(o) {
+          t.noticeOn = [...(t.noticeOn || []), o?.window ?? null];
+        }
         changeHeadline(h) {
           t.headlines = [...(t.headlines || []), h];
         }
@@ -2429,6 +2433,7 @@ const run = async (name, fn) => {
       assert.equal(t.installs[0].url, build({}).url);
       assert.equal(t.installs[0].opts.hash, `sha256:${"a".repeat(64)}`, "the catalogue's hash");
       assert.deepEqual(t.notices, ["X is installed."]);
+      assert.equal(t.noticeOn[0], null, "no Atlas window yet: the notice is the main window's");
       assert.equal(t.prefs["extensions.zotero-atlas.handoff"], FROM, "remembered");
       assert.equal(t.opened, undefined, "the page waits for the first-run screen");
       t.flush();
@@ -2449,6 +2454,12 @@ const run = async (name, fn) => {
       const b = await handoffRun({ spec: FROM, plugins: [entry({ grade: "B" })], updates: "hold" });
       assert.equal(b.installs.length, 1);
       assert.equal(b.opened[3].plugin, "x", "no first-run screen pending: the page right away");
+      assert.deepEqual(b.notices, ["X is installed."]);
+      assert.equal(
+        b.noticeOn[0],
+        b.atlasWin,
+        "the notice is the Atlas window's, so focus stays there",
+      );
       for (const grade of ["C", "–"]) {
         const t = await handoffRun({ spec: FROM, plugins: [entry({ grade })], updates: "hold" });
         assert.equal(t.installs.length, 0, `${grade}: not installed`);
