@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common, decide, watch  # noqa: E402
 from decide import Evidence, Usage  # noqa: E402
 from ranges import npm_satisfies, pypi_satisfies, split_requirement  # noqa: E402
+from registry import Registry  # noqa: E402
 
 NOW = datetime(2026, 12, 10, 20, 0, tzinfo=timezone.utc)
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -200,6 +201,56 @@ class Bundled(unittest.TestCase):
             self.assertEqual([n["kind"] for n in notices], ["sign"])
         doc, actions, notices, _ = run(empty_doc(), self.ev, self.bundled(version=None, released=ago(days=3)))
         self.assertEqual((actions, notices), ([], []))
+
+    def test_a_bundled_library_s_dependencies_are_watched_privately(self):
+        class LibNeedsPkg(FakeNet):
+            def request(self, method, url, headers=None, body=None, etag=None):
+                st, d, e = super().request(method, url, headers, body, etag)
+                if url == "https://registry.npmjs.org/lib":
+                    d["versions"]["2.0.0"]["dependencies"] = {"pkg": "^1.0.0"}
+                return st, d, e
+
+        net = LibNeedsPkg()
+        wl = {"plugins": [plugin(1)], "packages": [],
+              "bundled": [{"eco": "npm", "name": "lib", "version": "2.0.0", "versionFrom": "banner",
+                           "plugins": [{"addonId": "p1@example.org", "slug": "plugin-1", "pluginVersion": "2.3.0",
+                                        "releasedAt": ago(1), "exact": True}]}]}
+        w = watch.Watch(net, Registry(net, {}, NOW), wl, empty_doc(), None).build()
+        u = w.uses[("npm", "pkg")][0]
+        self.assertEqual((u.kind, u.via, u.edges), ("upstream", "lib", [("^1.0.0", "")]))
+        self.assertIn("1.0.1", w.versions[("npm", "pkg")])
+        self.assertEqual(w.sources()["bundled trees"], 1)
+        # even with OSV behind it and the file built after the bad version: a private notice, no drafts
+        doc, actions, notices, _ = run(empty_doc(), self.ev, {("npm", "pkg"): [u]})
+        self.assertEqual(actions, [])
+        self.assertEqual([(n["kind"], n["drafts"], n["upstream"]) for n in notices], [("sign", [], ["lib"])])
+        # a bad version outside the library's range isn't something its next release picks up
+        u2 = Usage("upstream", "npm", "pkg", plugin=plugin(1), edges=[("~1.0.0 <1.0.1", "")], via="lib")
+        self.assertEqual(run(empty_doc(), self.ev, {("npm", "pkg"): [u2]})[2], [])
+
+    def test_a_library_bundled_at_an_unknown_version_gets_every_version_a_mal_entry_names(self):
+        class OldMal(FakeNet):
+            def request(self, method, url, headers=None, body=None, etag=None):
+                if url.endswith("/v1/querybatch") and "version" not in body["queries"][0]:
+                    return 200, {"results": [{"vulns": [{"id": "MAL-2022-9"}]} if q["package"]["name"] == "lib"
+                                             else {} for q in body["queries"]]}, None
+                if url.endswith("/v1/vulns/MAL-2022-9"):
+                    return 200, {"id": "MAL-2022-9", "affected": [{"package": {"name": "lib"}, "versions": ["1.9.9"]}]}, None
+                return super().request(method, url, headers, body, etag)
+
+        net = OldMal()
+        wl = {"plugins": [plugin(1)], "packages": [],
+              "bundled": [{"eco": "npm", "name": "lib", "version": None, "versionFrom": None,
+                           "plugins": [{"addonId": "p1@example.org", "slug": "plugin-1", "pluginVersion": "2.3.0",
+                                        "releasedAt": ago(1), "exact": True}]}]}
+        w = watch.Watch(net, Registry(net, {}, NOW), wl, empty_doc(), None).build()
+        self.assertIn("1.9.9", w.versions[("npm", "lib")])
+
+    def test_an_unknown_bundled_version_drafts_the_bundled_wording(self):
+        _, _, notices, _ = run(empty_doc(), self.ev, self.bundled(version=None, released=ago(1)))
+        d = notices[0]["drafts"][0]
+        self.assertEqual(d["title"], "may include a hacked copy of pkg")
+        self.assertIn("bundles pkg, and we can't tell which version", d["text"])
 
 
 class Valves(unittest.TestCase):
@@ -458,7 +509,8 @@ class LockCheck(unittest.TestCase):
 
 def sample_docs():
     """Documents the watch writes, for pipeline/test/security-watch.test.ts to parse with the
-    schema itself: published (warned, paused, a whole package), lifted, withdrawn, migrated."""
+    schema itself: published (warned, paused, a whole package), lifted, withdrawn, migrated, and a
+    private notice's drafts."""
     q = [("npm", "pkg", "1.0.1")]
     ev = Evidence(reg={("npm", "pkg"): summ(BAD)}, osv={("npm", "pkg", "1.0.1"): [mal()]}, queried=q)
     out = [run(empty_doc(), ev, {("npm", "pkg"): [runs()]})[0],
@@ -477,6 +529,9 @@ def sample_docs():
     real = watch.read_json(os.path.join(ROOT, "data", "advisories.json"))
     decide.migrate_steps(real)
     out.append(real)
+    # a private notice's drafts, as the owner's yes would publish them
+    unsure = run(empty_doc(), ev, {("npm", "pkg"): [Usage("bundled", "npm", "pkg", plugin=plugin(1), released=ago(1))]})
+    out.append(dict(empty_doc(), advisories=unsure[2][0]["drafts"]))
     return out
 
 

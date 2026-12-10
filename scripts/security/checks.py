@@ -100,6 +100,33 @@ class OSV:
                     out[(e, n, v)] = [summary_of(self.entry(i), i) for i in ids]
         return out
 
+    def mal_versions(self, pairs):
+        """{(eco, name): [versions]} that any MAL- entry on the name lists, whichever version is asked
+        about (for libraries bundled at a version nobody could tell)."""
+        out, pairs = {}, sorted(set(pairs))
+        for i in range(0, len(pairs), 1000):
+            chunk = pairs[i:i + 1000]
+            st, d, _ = self.net.request("POST", "https://api.osv.dev/v1/querybatch", None, {
+                "queries": [{"package": {"name": n, "ecosystem": OSV_ECO[e]}} for e, n in chunk]})
+            if st != 200 or not isinstance(d, dict):
+                raise RuntimeError("osv querybatch")
+            for (e, n), res in zip(chunk, d.get("results") or []):
+                ids = [x["id"] for x in (res or {}).get("vulns") or []]
+                token = (res or {}).get("next_page_token")
+                while token:
+                    st, more, _ = self.net.request("POST", "https://api.osv.dev/v1/query", None, {
+                        "package": {"name": n, "ecosystem": OSV_ECO[e]}, "page_token": token})
+                    if st != 200 or not isinstance(more, dict):
+                        raise RuntimeError("osv query")
+                    ids += [x["id"] for x in more.get("vulns") or []]
+                    token = more.get("next_page_token")
+                vs = {v for i_ in ids if str(i_).startswith("MAL-")
+                      for a in (self.entry(i_) or {}).get("affected") or []
+                      if (a.get("package") or {}).get("name") == n for v in a.get("versions") or []}
+                if vs:
+                    out[(e, n)] = sorted(vs)
+        return out
+
     def by_package(self, eco_label, names):
         """{name: [full entries]} for package-level queries (GitHub Actions: OSV can't match their versions)."""
         names = sorted(set(names))

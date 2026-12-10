@@ -198,9 +198,11 @@ def resolves(eco, s, rng, v, now):
 class Usage:
     """One way a plugin gets a package.
     kind: 'runs' (it installs or runs it), 'dep' (through the dependencies of `via`), 'bundled'
-    (inside its release file), 'own' (our own stack: never public; `plugin` says where).
-    certain: False when the ecosystem was a guess. For 'dep', `edges` holds the ranges and markers
-    into the package; for 'bundled', `version` (None: unknown), `exact` and the release's time."""
+    (inside its release file), 'upstream' (a dependency of `via`, a library bundled in the plugin: what
+    its next release could pick up, never its file as it is; private only), 'own' (our own stack: never
+    public; `plugin` says where).
+    certain: False when the ecosystem was a guess. For 'dep' and 'upstream', `edges` holds the ranges
+    and markers into the package; for 'bundled', `version` (None: unknown), `exact` and the release's time."""
 
     def __init__(self, kind, eco, name, plugin=None, certain=True, pinned=None, edges=(), version=None,
                  exact=True, released=None, plugin_version=None, via=None):
@@ -214,6 +216,11 @@ class Usage:
         allv = "*" in bad
         if self.kind == "own":
             return None
+        if self.kind == "upstream":
+            if allv:
+                return "private"
+            hit = any(resolves(self.eco, s, rng, v, now) is not False for rng, _ in self.edges for v in bad)
+            return "private" if hit else None
         if self.kind == "bundled":
             if self.version is None:
                 rel = parse_ts(self.released)
@@ -297,6 +304,13 @@ def draft(doc, now, plugin, eco, name, bad, effect, sources, first_bad, taken, u
         text = (f"{R} has taken {name} down after a malware report. This plugin installs or runs {name}{via}. "
                 f"Don't use the part of it that does until {name} is back and checked clean; if you installed "
                 f"{name} recently, remove it.")
+    elif usage is not None and usage.kind == "bundled":
+        when = _day(first_bad) if first_bad else "a recent day"
+        title = f"may include a hacked copy of {name}"
+        text = (f"On {when} someone used the developer's account to publish {name} {vs} on {R} with malware in "
+                f"it. This plugin's release file bundles {name}, and we can't tell which version. If you "
+                f"installed or updated the plugin since then, remove it from Zotero (Tools → Plugins) until its "
+                f"developer confirms the release is clean.")
     else:
         when = _day(first_bad) if first_bad else "a recent day"
         title = f"can install a hacked version of {name}"
@@ -506,7 +520,7 @@ def run(doc, ev, uses, now, repo_check, repos_of=lambda eco, name: [], plugin_re
             if hit:
                 notices.append({"key": f"own:{eco}:{name}@{','.join(hit)}", "kind": "own", "eco": eco, "name": name,
                                 "versions": hit, "where": u.plugin, "evidence": lines})
-        by_addon, private_plugins, private_drafts = {}, [], []
+        by_addon, private_plugins, private_drafts, upstream = {}, [], [], set()
         for u in us:
             if u.kind == "own":
                 continue
@@ -526,6 +540,9 @@ def run(doc, ev, uses, now, repo_check, repos_of=lambda eco, name: [], plugin_re
                     x.update(effect="paused", usage=u)
             elif e1 or e2:
                 private_plugins.append(u.plugin)
+                if u.kind == "upstream":  # a signal about next releases: nothing to publish
+                    upstream.add(u.via)
+                    continue
                 eff = e2 if e2 in ("paused", "warned") else e1 if e1 in ("paused", "warned") else "warned"
                 if addon:
                     private_drafts.append((u, eff))
@@ -534,7 +551,8 @@ def run(doc, ev, uses, now, repo_check, repos_of=lambda eco, name: [], plugin_re
             dr = [draft(doc, now, u.plugin, eco, name, vs, eff, [], first_bad, [], u) for u, eff in private_drafts]
             notices.append({"key": f"sign:{eco}:{name}:{','.join(vs)}", "kind": "sign", "eco": eco, "name": name,
                             "versions": vs, "plugins": _dedupe(private_plugins, key=lambda p: p.get("slug")),
-                            "evidence": lines, "drafts": _dedupe(dr, key=lambda d: d["addon"])})
+                            "evidence": lines, "drafts": _dedupe(dr, key=lambda d: d["addon"]),
+                            "upstream": sorted(upstream), "public": bool(pub)})
         for addon, x in sorted(by_addon.items()):
             vs = x["versions"]
             if _dismissed(doc, addon, eco, name, vs):

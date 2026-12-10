@@ -150,7 +150,12 @@ class Watch:
 
     def build(self):
         tops = self.tops()
-        self.walk(tops)
+        bundled = [(b.get("eco", "npm"), norm(b.get("eco", "npm"), b["name"]), b.get("version") or "", b)
+                   for b in self.wl.get("bundled") or []]
+        # A bundled library's own dependencies sit frozen in the file at the versions its lockfile
+        # picked (the scanner lists those as bundled entries of their own). Walked at their newest,
+        # they only say what the plugins' next releases could pick up: private notices.
+        self.walk(tops + [(e, n, r, [], True) for e, n, r, _ in bundled])
         for eco, name, rng, plugins, certain in tops:
             self.want(eco, name, self.resolve(eco, name, rng))
             for dep, edges in self.closure(eco, name, rng).items():
@@ -159,14 +164,25 @@ class Watch:
                 for pl in plugins:
                     self.use(decide.Usage("dep", eco, dep, plugin=pl, certain=certain, edges=sorted(edges), via=name))
                 self.want(eco, dep, *[self.resolved.get((eco, dep, r)) for r, _ in edges])
-        for b in self.wl.get("bundled") or []:
-            for bp in b.get("plugins") or []:
-                pl = dict(self.plugins.get(bp["slug"]) or {"slug": bp["slug"], "name": bp["slug"], "repo": None},
-                          addon=bp.get("addonId"), version=bp.get("pluginVersion"))
-                self.use(decide.Usage("bundled", b.get("eco", "npm"), b["name"], plugin=pl, version=b.get("version"),
+        for eco, name, rng, b in bundled:
+            pls = [(bp, dict(self.plugins.get(bp["slug"]) or {"slug": bp["slug"], "name": bp["slug"], "repo": None},
+                             addon=bp.get("addonId"), version=bp.get("pluginVersion")))
+                   for bp in b.get("plugins") or []]
+            for bp, pl in pls:
+                self.use(decide.Usage("bundled", eco, name, plugin=pl, version=b.get("version"),
                                       exact=bp.get("exact", True), released=bp.get("releasedAt"),
                                       plugin_version=bp.get("pluginVersion")))
-                self.want(b.get("eco", "npm"), b["name"], b.get("version"))
+            self.want(eco, name, b.get("version"))
+            for dep, edges in self.closure(eco, name, rng).items():
+                if dep == name:
+                    continue
+                for _, pl in pls:
+                    self.use(decide.Usage("upstream", eco, dep, plugin=pl, edges=sorted(edges), via=b["name"]))
+                self.want(eco, dep, *[self.resolved.get((eco, dep, r)) for r, _ in edges])
+        # a library bundled at a version nobody could tell: every version a MAL- entry names
+        loose = {(e, n) for e, n, _, b in bundled if not b.get("version")}
+        for (e, n), vs in (OSV(self.net).mal_versions(loose) if loose else {}).items():
+            self.want(e, n, *vs)
         for name, version, where in (self.stack or {}).get("packages") or []:
             self.use(decide.Usage("own", "npm", name, plugin={"where": where}, version=version))
             self.want("npm", name, version)
@@ -186,6 +202,19 @@ class Watch:
                       *recent_versions(eco, s, now, RECENT_DAYS, MAX_VERSIONS), *recent_gone)
         return self
 
+    def sources(self):
+        """How many packages each source adds, counting each package under the first that has it."""
+        sets = {k: set() for k in ("named", "trees", "bundled", "bundled trees", "ours")}
+        for k, us in self.uses.items():
+            for u in us:
+                sets[{"runs": "named", "dep": "trees", "bundled": "bundled", "upstream": "bundled trees",
+                      "own": "ours"}[u.kind]].add(k)
+        out, seen = {}, set()
+        for name, s in sets.items():
+            out[name] = len(s - seen)
+            seen |= s
+        return out
+
     def pairs(self):
         return sorted({(e, n, v) for (e, n), vs in self.versions.items() for v in vs},
                       key=lambda t: (t[0], t[1], str(t[2])))
@@ -193,7 +222,8 @@ class Watch:
     def repos_of(self, eco, name):
         name = norm(eco, name)
         own = self.reg.info(eco, name).get("repo") if (eco, name) in self.uses else None
-        rs = [own] + sorted({(u.plugin or {}).get("repo") for u in self.uses.get((eco, name), []) if u.kind != "own"} - {None})
+        rs = [own] + sorted({(u.plugin or {}).get("repo") for u in self.uses.get((eco, name), [])
+                           if u.kind not in ("own", "upstream")} - {None})
         return [r.lower() for r in dict.fromkeys(rs) if r]
 
 
@@ -456,9 +486,16 @@ def send_notices(priv, notices):
                 priv.send(n["key"], "security-notice", f"Security: {k} {head}", f"**{what}**\n\n{st}",
                           comment=f"{what}\n\n{st}", close=True)
         elif k == "sign":
-            body = (f"**{n['name']} ({decide.REGISTRY[n['eco']]}) {', '.join(n['versions'])}: a sign without public evidence "
-                    f"yet.** Nothing is published until OSV, the registry or a public report backs it.\n\nPlugins:\n"
-                    + "\n".join(plugin_line(p) for p in n["plugins"]) + f"\n\nEvidence (internal):\n{ev}\n\n"
+            head = (f"**{n['name']} ({decide.REGISTRY[n['eco']]}) {', '.join(n['versions'])}: "
+                    + ("public sources list them as malicious, but we can't tell whether these plugins carry or "
+                       "install them.** Nothing is published by itself."
+                       if n.get("public") else "a sign without public evidence yet.** Nothing is published until OSV, "
+                       "the registry or a public report backs it."))
+            body = (head + "\n\nPlugins:\n" + "\n".join(plugin_line(p) for p in n["plugins"])
+                    + (f"\n\nSome get it only through {', '.join(n['upstream'])}, a library bundled in them: for those "
+                       "it's never an alert. Their files hold the versions their lockfiles picked; their next releases "
+                       "could pick this one up." if n.get("upstream") else "")
+                    + f"\n\nEvidence (internal):\n{ev}\n\n"
                     + ("Reply **yes** to publish the drafts below now, **no** to drop them.\n\n```json\n"
                        + json.dumps(n["drafts"], indent=2, ensure_ascii=False) + "\n```\n" if n.get("drafts") else ""))
             priv.send(n["key"], "security-alert" if n.get("drafts") else "security-notice",
@@ -564,7 +601,7 @@ def main(argv):
     report = {"packages": len(w.versions), "versions": len(pairs), "nodes": len(w.deps), "capped": w.capped,
               "uses": sum(len(x) for x in w.uses.values()), "census": census,
               "actions": full[1], "notices": [n["key"] for n in full[2] + extra],
-              "seconds": None, "phases": phases, "live": priv.live}
+              "sources": w.sources(), "seconds": None, "phases": phases, "live": priv.live}
     log(f"Watching {len(w.versions)} packages, {len(pairs)} versions; {len(w.deps)} resolved in the trees"
         + (" (capped)" if w.capped else "") + f"; census running: {census}")
     for k, aid, x in full[1]:
@@ -605,6 +642,7 @@ def main(argv):
         with open(args["json"], "w") as f:
             json.dump(report, f, indent=1, default=str)
     say(f"Checked {len(w.versions)} packages ({len(pairs)} versions).")
+    say("Sources: " + ", ".join(f"{k} {v}" for k, v in report["sources"].items()) + ".")
     say("Seconds: " + ", ".join(f"{k} {v}" for k, v in phases.items()) + f", total {report['seconds']}.")
     say("Done.")
     return 0

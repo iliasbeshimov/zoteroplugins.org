@@ -13,6 +13,7 @@ PUBLIC_LOG = os.environ.get("GITHUB_ACTIONS", "").lower() == "true"
 ALLOWED = (
     re.compile(r"^Checked \d+ packages \(\d+ versions\)\.$"),
     re.compile(r"^Shadow run: nothing written\.$"),
+    re.compile(r"^Sources: [a-z ]+ \d+(, [a-z ]+ \d+)*\.$"),
     re.compile(r"^Seconds: [a-z]+ \d+(\.\d)?(, [a-z]+ \d+(\.\d)?)*\.$"),
     re.compile(r"^Done\.$"),
     re.compile(r"^The watch stopped early\.$"),
