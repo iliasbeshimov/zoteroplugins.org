@@ -4,6 +4,7 @@ import { callKey, collect } from "../src/libs/normalize.ts";
 import { parseJs } from "../src/libs/parse.ts";
 import { readTar } from "../src/libs/reference.ts";
 import { UNNAMED_LIBRARY } from "../src/scan/analyze.ts";
+import { SourceFile } from "../src/scan/text.ts";
 import { hostIn, scanFiles } from "./helpers/scan.ts";
 
 /** The key of the first call in a statement. */
@@ -355,5 +356,52 @@ async function startup() { ${go} await initProxy(); }
     const r = await scanFiles({ "content/editor.js": libSource(renamed) });
     expect(r.analysis.network.apis.find((a) => a.api === "xhr")?.inVendoredCodeOnly).toBe(false);
     expect(r.analysis.transparency.vendoredLibraries).toEqual([]);
+  });
+});
+
+describe("bundler module markers", () => {
+  const own = (f: SourceFile) =>
+    (f as unknown as { ownSource: { start: number }[] }).ownSource.map((r) =>
+      f.text.slice(r.start).split("\n")[0]?.trim(),
+    );
+
+  it("reads a bare file-name comment inside a library as the library's, not a module of the plugin", () => {
+    const text = `(() => {
+  // node_modules/katex/dist/katex.mjs
+  var implicitCommands = {
+    "^": true,
+    // Parser.js
+    "_": true,
+    // Parser.js
+    "\\\\nolimits": true
+  };
+  function renderToString() { return buildTree(); }
+
+  // src/index.ts
+  start();
+})();
+`;
+    const f = new SourceFile("content/bundle.js", text);
+    expect(f.regions.map((r) => r.library)).toEqual(["katex"]);
+    expect(f.libraryAt(text.indexOf("renderToString"))).toBe("katex");
+    expect(own(f)).toEqual(["// src/index.ts"]);
+  });
+
+  it("keeps esbuild's bare markers: after a blank line, and first in the bundle's wrapper", () => {
+    const text = `"use strict";
+(() => {
+  // package.json
+  var version = "1.0.0";
+
+  // node_modules/libx/index.js
+  function libx() {}
+
+  // index.ts
+  start(version);
+})();
+`;
+    const f = new SourceFile("content/bundle.js", text);
+    expect(own(f)).toEqual(["// package.json", "// index.ts"]);
+    expect(f.regions.map((r) => r.library)).toEqual(["libx"]);
   });
 });

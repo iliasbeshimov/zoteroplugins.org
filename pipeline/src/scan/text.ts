@@ -69,6 +69,9 @@ const VENDOR_DIR = /(^|\/)(lib|libs|vendor|vendors|third[-_]?party|external)\//i
 // (`// content/report.pug`) isn't attributed to the library bundled before it.
 const SECTION_MARKER =
   /^[ \t]*\/\/ ((?:\.\.\/)*[\w@+./-]+\.(?:m?js|cjs|mts|cts|ts|tsx|jsx|json|vue|svelte|pug|jade|html?|xhtml|css|scss|sass|less|styl|md|txt|svg|ftl|ya?ml|wasm|properties))[ \t]*$|["'](\.\/node_modules\/[^"']+)["']\s*:/gm;
+/** What precedes a bundler's module marker: a blank line, or the opening of the bundle's wrapper. */
+const BUNDLER_MARKER_BEFORE =
+  /\n[ \t]*\n$|(?:^|\n)[ \t]*(?:\(\(\) => \{|\(function ?\(\) ?\{|["']use strict["'];?)[ \t]*\n$/;
 
 export type LibraryEvidence = "banner" | "file-name" | "package-json" | "hash";
 
@@ -693,8 +696,20 @@ function detectRegions(text: string): {
   const markers: { at: number; vendored: string | null; own: boolean }[] = [];
   for (const m of text.matchAll(SECTION_MARKER)) {
     const p = m[1] ?? m[2] ?? "";
+    const at = m.index ?? 0;
+    // A bare file name (`// Parser.js`) is a bundler's marker only where esbuild writes one: after
+    // a blank line, or first in the bundle's wrapper (`(() => {` then `// package.json`). Inside a
+    // library's code it is the library's comment (KaTeX's `implicitCommands` table), and taking it
+    // as one of the plugin's modules would end the library there.
+    if (
+      m[1] &&
+      !p.includes("/") &&
+      at > 0 &&
+      !BUNDLER_MARKER_BEFORE.test(text.slice(Math.max(0, at - 400), at))
+    )
+      continue;
     markers.push({
-      at: m.index ?? 0,
+      at,
       vendored: p.includes("node_modules/")
         ? packageName(p)
         : (p.match(SIBLING_PACKAGE)?.[1] ?? null),
