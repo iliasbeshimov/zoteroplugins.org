@@ -18,6 +18,16 @@ import {
   type HostTable,
   hostOf,
 } from "./hosts.ts";
+import {
+  bannerVersions,
+  inlinedPackageJsonVersions,
+  isVersion,
+  pathVersions,
+  shippedPackageJsonVersions,
+  sourceMapVersions,
+  type VersionSource,
+  versionFields,
+} from "./libversions.ts";
 import { type LibraryEvidence, redactSecrets, SourceFile } from "./text.ts";
 
 /**
@@ -12139,8 +12149,89 @@ function buildDocument(col: Collector, input: AnalyzeInput, version: string): An
       }),
     diff: null,
   };
-  doc.transparency.vendoredLibraries = vendoredLibraries(col);
+  doc.transparency.vendoredLibraries = withVersions(col, input.entries, vendoredLibraries(col));
   return Analysis.parse(doc);
+}
+
+/** Files over this size aren't read for versions (package.json, source maps). */
+const MAX_VERSION_FILE_BYTES = 20 * 1024 * 1024;
+
+/**
+ * Each bundled library's version, from the strongest evidence in the file that names one: its
+ * official release's version string in code that matched the release, a package.json or package
+ * manager path, its licence header, a source map. Unknown stays unknown (the profile then reads
+ * the repository's lockfile at the release's tag).
+ */
+function withVersions(
+  col: Collector,
+  entries: XpiEntry[],
+  libs: AnalysisDoc["transparency"]["vendoredLibraries"],
+): AnalysisDoc["transparency"]["vendoredLibraries"] {
+  const byPath = new Map(col.sources.map((f) => [f.path, f]));
+  const decoder = new TextDecoder("utf-8", { fatal: false });
+  const readable = entries
+    .filter((e) => !e.path.endsWith("/") && e.data.length <= MAX_VERSION_FILE_BYTES)
+    .map((e) => {
+      let text: string | null = null;
+      return { path: e.path, text: () => (text ??= decoder.decode(e.data)) };
+    });
+  const maps = readable.filter((e) => e.path.endsWith(".map"));
+  return libs.map((lib) => {
+    const files = lib.files.map((p) => byPath.get(p)).filter((f): f is SourceFile => !!f);
+    const sources: [VersionSource, () => string[]][] = [
+      ["hash", () => hashVersions(col, lib.name, files)],
+      [
+        "package-json",
+        () => [
+          ...shippedPackageJsonVersions(readable, lib.name),
+          ...files.flatMap((f) => [
+            ...pathVersions(f.text, lib.name),
+            ...inlinedPackageJsonVersions(f.text, lib.name),
+          ]),
+        ],
+      ],
+      [
+        "banner",
+        () =>
+          files
+            .flatMap((f) => libraryTexts(col, f, lib.name))
+            .flatMap((t) => bannerVersions(t, lib.name)),
+      ],
+      ["source-map", () => maps.flatMap((m) => sourceMapVersions(m.text(), lib.name))],
+    ];
+    for (const [from, read] of sources) {
+      const fields = versionFields(read(), from);
+      if (fields.versionFrom) return { ...lib, ...fields };
+    }
+    return lib;
+  });
+}
+
+/**
+ * The library's catalogued release version that appears as a string in code the scanner matched
+ * to that release (`katex.version = "0.16.9"`). Only versions we hold the release of count, only
+ * inside code attributed to the library, and only when there is one: two would be a comparison,
+ * not the library saying what it is.
+ */
+function hashVersions(col: Collector, name: string, files: SourceFile[]): string[] {
+  const known = new Set(col.libraries.versions.get(name) ?? []);
+  if (!known.size) return [];
+  const found = new Set<string>();
+  for (const file of files)
+    for (const m of file.text.matchAll(/(["'`])(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\1/g)) {
+      const v = m[2] ?? "";
+      if (known.has(v) && isVersion(v) && file.libraryAt((m.index ?? 0) + 1, false) === name)
+        found.add(v);
+    }
+  return found.size === 1 ? [...found] : [];
+}
+
+/** The stretches of a file that are the library's: the whole file, or its bundler regions. */
+function libraryTexts(col: Collector, file: SourceFile, name: string): string[] {
+  if (file.vendoredFile && libraryName(col, file.vendoredFile) === name) return [file.text];
+  const regions = file.regions.filter((r) => libraryName(col, r.library) === name);
+  if (regions.length) return regions.map((r) => file.text.slice(r.start, r.end));
+  return [file.text];
 }
 
 /** The most hits of one finding whose functions go into its codeKey. */

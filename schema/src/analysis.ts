@@ -76,7 +76,23 @@ export const SuspiciousUnicode = z.object({
 
 export const VendoredLibrary = z.object({
   name: z.string(),
-  version: z.string().optional(),
+  version: z
+    .string()
+    .optional()
+    .describe("The one version bundled, when the evidence names exactly one; absent when unknown"),
+  versions: z
+    .array(z.string())
+    .min(2)
+    .optional()
+    .describe(
+      "When the evidence names several versions (two copies, or a lockfile that resolves it twice): the bundle holds one or more of these",
+    ),
+  versionFrom: z
+    .enum(["hash", "package-json", "banner", "lockfile", "source-map"])
+    .optional()
+    .describe(
+      "hash: a version string of the library's official release, in code that matched that release; package-json: a package.json shipped in the file, or a bundler path or module marker that names the version; banner: the library's licence header; lockfile: the lockfile in the plugin's repository at the release's tag; source-map: a source map shipped in the file",
+    ),
   files: z.array(z.string()),
   identifiedBy: z
     .enum(["banner", "hash", "file-name", "package-json"])

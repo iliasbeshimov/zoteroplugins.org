@@ -95,6 +95,8 @@ export interface LibraryIndex {
   has(npmName: string): boolean;
   /** What each library sends, for the ones that have a descriptor. */
   network: Map<string, NetworkDescriptor>;
+  /** The official releases each library's reference was built from (`katex` → `0.16.9`, …). */
+  versions: Map<string, string[]>;
 }
 
 export const EMPTY_INDEX: LibraryIndex = {
@@ -103,6 +105,7 @@ export const EMPTY_INDEX: LibraryIndex = {
   aliasOf: (name) => name,
   has: () => false,
   network: new Map(),
+  versions: new Map(),
 };
 
 /** `@scope/name` → `@scope__name`, safe as a file name. */
@@ -110,7 +113,7 @@ export const libraryFileName = (name: string) => name.replaceAll("/", "__");
 
 /** An index from each library's hashed calls and literals (the plugin check ships them in its data file). */
 export function build(
-  sets: Map<string, { calls: Iterable<string>; literals: Iterable<string> }>,
+  sets: Map<string, { calls: Iterable<string>; literals: Iterable<string>; versions?: string[] }>,
   aliases: Record<string, string[]>,
   network = new Map<string, NetworkDescriptor>(),
 ): LibraryIndex {
@@ -128,12 +131,15 @@ export function build(
   const alias = new Map<string, string>();
   for (const [name, list] of Object.entries(aliases))
     for (const a of list) alias.set(a.toLowerCase(), name);
+  const versions = new Map<string, string[]>();
+  for (const [name, set] of sets) if (set.versions?.length) versions.set(name, set.versions);
   return {
     calls,
     literals,
     aliasOf: (name) => (sets.has(name) ? name : (alias.get(name.toLowerCase()) ?? name)),
     has: (name) => sets.has(name),
     network,
+    versions,
   };
 }
 
@@ -146,7 +152,10 @@ export function loadLibraryIndex(dir = join(paths.root, "data", "libraries")): L
   let index = EMPTY_INDEX;
   if (existsSync(catalogueFile)) {
     const catalogue = Catalogue.parse(JSON.parse(readFileSync(catalogueFile, "utf8")));
-    const sets = new Map<string, { calls: Iterable<string>; literals: Iterable<string> }>();
+    const sets = new Map<
+      string,
+      { calls: Iterable<string>; literals: Iterable<string>; versions: string[] }
+    >();
     const aliases: Record<string, string[]> = {};
     const network = new Map<string, NetworkDescriptor>();
     for (const [name, entry] of Object.entries(catalogue.libraries)) {
@@ -155,7 +164,7 @@ export function loadLibraryIndex(dir = join(paths.root, "data", "libraries")): L
       const file = join(dir, `${libraryFileName(name)}.json`);
       if (!existsSync(file)) continue;
       const ref = LibraryReference.parse(JSON.parse(readFileSync(file, "utf8")));
-      sets.set(name, ref);
+      sets.set(name, { ...ref, versions: ref.versions.map((v) => v.version) });
     }
     index = build(sets, aliases, network);
   }
@@ -170,10 +179,18 @@ export function loadLibraryIndex(dir = join(paths.root, "data", "libraries")): L
 export function indexFromSources(
   refs: Record<string, string[]>,
   network: Record<string, NetworkDescriptor> = {},
+  versions: Record<string, string[]> = {},
 ): LibraryIndex {
-  const sets = new Map<string, { calls: Set<string>; literals: Set<string> }>();
+  const sets = new Map<
+    string,
+    { calls: Set<string>; literals: Set<string>; versions?: string[] }
+  >();
   for (const [name, sources] of Object.entries(refs)) {
-    const set = { calls: new Set<string>(), literals: new Set<string>() };
+    const set = {
+      calls: new Set<string>(),
+      literals: new Set<string>(),
+      ...(versions[name] ? { versions: versions[name] } : {}),
+    };
     for (const source of sources) {
       const { calls, literals } = collect(parseJs(source));
       for (const c of calls) set.calls.add(hashKey(c.key));

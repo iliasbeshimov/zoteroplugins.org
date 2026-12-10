@@ -57,6 +57,7 @@ import {
 import { updateGradeLog } from "./gradeLog.ts";
 import { detectDocLanguages, linkedReadmeLanguages, uiLocales } from "./languages.ts";
 import { assignSlugs, listingKind, loadNotPlugins, resolveListing } from "./listing.ts";
+import { type LockfileRead, lockfileReader, withLockfileVersions } from "./lockfile.ts";
 import { applyMoved, dropCards, followLostCards as findLost, markRemoved } from "./moved.ts";
 import { buildProfileReport } from "./report.ts";
 import {
@@ -133,6 +134,8 @@ export interface Context {
   updateCache: DiskCache;
   /** GitHub's answers as the client cached them, read without a request. */
   httpCache: DiskCache;
+  /** Lockfiles in plugins' repositories at a release's tag, for bundled libraries' versions. */
+  lockfiles: LockfileRead;
 }
 
 export interface Candidate {
@@ -271,6 +274,12 @@ export async function makeContext(
     blobIndex: new DiskCache(join(config.cacheDir, "blob-index")),
     updateCache: new DiskCache(join(config.cacheDir, "updates")),
     httpCache,
+    lockfiles: lockfileReader({
+      cacheDir: config.cacheDir,
+      userAgent: config.userAgent,
+      token: config.githubToken,
+      offline: Boolean(opts.offline),
+    }),
     cacheDir: config.cacheDir,
     userAgent: config.userAgent,
     now: new Date().toISOString(),
@@ -1889,7 +1898,13 @@ async function artifactFor(
       developer,
       libraries: loadLibraryIndex(),
     });
-    analysis = result.analysis;
+    analysis = await withLockfileVersions(
+      result.analysis,
+      row.repo.toLowerCase(),
+      release.tag_name,
+      prev?.doc.analysis ?? null,
+      ctx.lockfiles,
+    );
     const m = pickManifest(result.manifests) ?? null;
     manifest = toManifest(m, analysis.input.version);
     files = entries

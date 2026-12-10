@@ -18,7 +18,9 @@ developer can respond to it.
   says so.
 - **Every script in it.** We read all of its JavaScript and the scripts inside its HTML and XUL
   pages, without running anything. We note which parts are bundled libraries (pdf.js, React, an
-  API client) and which are the plugin's own code.
+  API client) and which are the plugin's own code, and which version of each library it bundles
+  when the file or the plugin's lockfile says so, so a library release later found to be malicious
+  can be traced to the plugins that hold it.
 - **Where updates come from.** We fetch the plugin's update address the way Zotero does, and if it
   offers a different file from the release, we analyse that file too, since that's what you'd end
   up running. When the update address gives a fingerprint (hash) for the file, we check the file
@@ -316,6 +318,7 @@ for others too, so we fix the analysis for everyone and the card changes with it
 
 | Date | Analyzer | Rules | What changed |
 |---|---|---|---|
+| 2026-12-10 | 0.13.1 | 0.9.1-preview | Bundled libraries get a version where the evidence names one: the library's own version string in code that matched its official release, a package.json or package-manager path in the file (`node_modules/.pnpm/name@1.2.3/…`), its licence header, a source map, or else the lockfile in the plugin's repository at the release's tag. Nothing is guessed: with no such evidence the version stays empty. No finding or grade changed. |
 | 2026-11-29 | 0.13.1 | 0.9.1-preview | A package command kept in a table under a key (a setup guide's `{ cmd: "npm install -g @openai/codex" }`) is text for the user when every read of that key only shows or copies it (a code block with a Copy button); if any read runs it, or the key is read by destructuring, it still counts as a command line. Calls to helpers named `html` or `text`, and names with a leading underscore (`_copy`), count as showing text. Across the catalogue: AI Assistant for Zotero no longer lists an npm install it only shows (still C: its Claude setup runs `curl … | bash`). |
 | 2026-11-29 | 0.13.1 | 0.9.1-preview | A package command written inside a sentence ("Führen Sie pip install -U pymupdf in einem Terminal aus.", "Install it, for example with npm install -g @openai/codex, then…") is a message to the user, not a command line, so the rest of the sentence is no longer read as package names. A launcher before the command (`sudo`, `python -m`, `conda run -n x`, `powershell -Command`) or a `cd x &&` doesn't make it a sentence. Across the catalogue, three cards list the right packages now (AI Assistant for Zotero, Scholium, Verso Fulltext); no grade changed. |
 | 2026-11-29 | 0.13.1 | 0.9.1-preview | An add-on install next to update wording counts as the plugin updating itself only when nothing around it is about other plugins: a plugin store's Install/Update button for a plugin it looks up in its catalogue (`findPlugin`, `…ForPlugin`, "catalog", or market or store in Chinese) is installing other add-ons. Across the catalogue, one card changed: Zotero中文社区 ("Updates itself outside Zotero's updater" became "Installs other add-ons", from a catalogue it downloads, after asking you; grade unchanged, after its developer's response). |

@@ -1,0 +1,371 @@
+import type { Analysis } from "@atlas/schema";
+import { describe, expect, it } from "vitest";
+import { indexFromSources } from "../src/libs/index.ts";
+import { applyLockfile, rawLockfileUrl, withLockfileVersions } from "../src/profile/lockfile.ts";
+import {
+  bannerVersions,
+  inlinedPackageJsonVersions,
+  lockfileVersions,
+  pathVersions,
+  shippedPackageJsonVersions,
+  sourceMapVersions,
+  versionFields,
+} from "../src/scan/libversions.ts";
+import { scanFiles } from "./helpers/scan.ts";
+
+type Libraries = Analysis["transparency"]["vendoredLibraries"];
+
+describe("bundled library versions: evidence in the file", () => {
+  it("reads package manager store paths", () => {
+    const text = [
+      "// node_modules/.pnpm/zotero-plugin-toolkit@4.1.2/node_modules/zotero-plugin-toolkit/dist/index.js",
+      '"./node_modules/.pnpm/@notionhq+client@4.0.1_react@18.2.0/node_modules/@notionhq/client/build/x.js":',
+      "// node_modules/.pnpm/eventemitter3@5.0.4(supports-color@9.0.0)/node_modules/eventemitter3/index.mjs",
+      "// node_modules/.bun/marked@15.0.12/node_modules/marked/lib/marked.esm.js",
+      "// .yarn/__virtual__/x/0/cache/.store/@scope-lib-npm-2.0.0-rc.1-abcdef12/package/index.js",
+      "// .store/zotero-plugin-toolkit-npm-6.0.0-a1b2c3d4/package/dist/index.js",
+    ].join("\n");
+    expect(pathVersions(text, "zotero-plugin-toolkit")).toEqual(["4.1.2", "6.0.0"]);
+    expect(pathVersions(text, "@notionhq/client")).toEqual(["4.0.1"]);
+    expect(pathVersions(text, "eventemitter3")).toEqual(["5.0.4"]);
+    expect(pathVersions(text, "marked")).toEqual(["15.0.12"]);
+    expect(pathVersions(text, "@scope/lib")).toEqual(["2.0.0-rc.1"]);
+    // A package whose name another one starts with isn't read from it.
+    expect(pathVersions(text, "zotero-plugin")).toEqual([]);
+    expect(pathVersions("// node_modules/marked/lib/marked.esm.js", "marked")).toEqual([]);
+  });
+
+  it("reads a package.json the file ships, when it is that package's", () => {
+    const files = [
+      {
+        path: "content/node_modules/pako/package.json",
+        text: () => '{"name":"pako","version":"2.1.0"}',
+      },
+      {
+        path: "content/node_modules/fake/package.json",
+        text: () => '{"name":"other","version":"1.0.0"}',
+      },
+      { path: "content/node_modules/broken/package.json", text: () => "{" },
+    ];
+    expect(shippedPackageJsonVersions(files, "pako")).toEqual(["2.1.0"]);
+    expect(shippedPackageJsonVersions(files, "fake")).toEqual([]);
+    expect(shippedPackageJsonVersions(files, "broken")).toEqual([]);
+  });
+
+  it("reads a package.json a bundler inlined as a module", () => {
+    const esbuild = `// node_modules/openai/package.json
+var package_default = { name: "openai", version: "4.104.0", description: "x" };
+// node_modules/openai/index.mjs
+var x = 1;`;
+    expect(inlinedPackageJsonVersions(esbuild, "openai")).toEqual(["4.104.0"]);
+    const webpack = `"./node_modules/yaml/package.json": (module) => { module.exports = JSON.parse('{"name":"yaml","version":"2.9.1"}'); },
+"./node_modules/other/index.js": () => {}`;
+    expect(inlinedPackageJsonVersions(webpack, "yaml")).toEqual(["2.9.1"]);
+    // The next module's version isn't this package's.
+    const wrongName = `// node_modules/a/package.json
+var p = { name: "b", version: "1.0.0" };`;
+    expect(inlinedPackageJsonVersions(wrongName, "a")).toEqual([]);
+  });
+
+  it("reads a licence header that names the library and its version", () => {
+    expect(
+      bannerVersions("/*! jQuery v3.7.1 | (c) OpenJS Foundation */\n!function(){}", "jquery"),
+    ).toEqual(["3.7.1"]);
+    expect(
+      bannerVersions(
+        "/*! markdown-it 14.1.0 https://github.com/markdown-it/markdown-it @license MIT */",
+        "markdown-it",
+      ),
+    ).toEqual(["14.1.0"]);
+    expect(
+      bannerVersions("/**\n * @license MIT\n * vditor helpers\n * @version 3.10.4\n */", "vditor"),
+    ).toEqual(["3.10.4"]);
+    expect(
+      bannerVersions("// https://example.org/tiny v1.2.3 Copyright 2020\nvar a;", "tiny"),
+    ).toEqual(["1.2.3"]);
+    // Another library's header, a plugin of this one, a plain comment: nothing.
+    expect(bannerVersions("/*! markdown-it-footnote 3.0.3 @license MIT */", "markdown-it")).toEqual(
+      [],
+    );
+    expect(bannerVersions("/*! DOMPurify 3.0.6 | (c) Cure53 */", "jquery")).toEqual([]);
+    expect(bannerVersions("/* jquery 3.7.1 was here */", "jquery")).toEqual([]);
+  });
+
+  it("reads a source map's sources", () => {
+    const map = JSON.stringify({
+      version: 3,
+      sources: [
+        "webpack://x/./node_modules/.pnpm/katex@0.16.9/node_modules/katex/dist/katex.mjs",
+        "webpack://x/./src/index.ts",
+      ],
+    });
+    expect(sourceMapVersions(map, "katex")).toEqual(["0.16.9"]);
+    expect(sourceMapVersions("not json", "katex")).toEqual([]);
+  });
+
+  it("stores one version, several, or none", () => {
+    expect(versionFields(["1.0.0", "1.0.0"], "banner")).toEqual({
+      version: "1.0.0",
+      versionFrom: "banner",
+    });
+    expect(versionFields(["2.0.0", "1.10.0"], "lockfile")).toEqual({
+      versions: ["1.10.0", "2.0.0"],
+      versionFrom: "lockfile",
+    });
+    expect(versionFields(["latest", "^1.0.0"], "lockfile")).toEqual({});
+  });
+});
+
+describe("bundled library versions: lockfiles", () => {
+  const of = (m: Map<string, Set<string>>, name: string) => [...(m.get(name) ?? [])].sort();
+
+  it("reads pnpm lockfiles, versions 5 to 9", () => {
+    const v9 = `lockfileVersion: '9.0'
+importers:
+  .:
+    dependencies:
+      zotero-plugin-toolkit:
+        specifier: ^4.1.2
+        version: 4.1.2
+packages:
+  '@notionhq/client@4.0.1':
+    resolution: {integrity: sha512-x}
+  zotero-plugin-toolkit@4.1.2:
+    resolution: {integrity: sha512-y}
+snapshots:
+  '@notionhq/client@4.0.1(react@18.2.0)':
+    dependencies: {}
+`;
+    const m9 = lockfileVersions("pnpm-lock.yaml", v9);
+    expect(of(m9, "zotero-plugin-toolkit")).toEqual(["4.1.2"]);
+    expect(of(m9, "@notionhq/client")).toEqual(["4.0.1"]);
+    expect(m9.has(".")).toBe(false);
+    const v6 = `lockfileVersion: '6.0'
+packages:
+  /marked@4.3.0:
+    resolution: {integrity: sha512-z}
+  /@scope/pkg@1.0.0(peer@2.0.0):
+    dev: false
+`;
+    const m6 = lockfileVersions("pnpm-lock.yaml", v6);
+    expect(of(m6, "marked")).toEqual(["4.3.0"]);
+    expect(of(m6, "@scope/pkg")).toEqual(["1.0.0"]);
+    const v5 = `lockfileVersion: 5.4
+packages:
+  /marked/4.2.12:
+    resolution: {integrity: sha512-z}
+  /@scope/pkg/1.0.0_peer@2.0.0:
+    dev: false
+`;
+    const m5 = lockfileVersions("pnpm-lock.yaml", v5);
+    expect(of(m5, "marked")).toEqual(["4.2.12"]);
+    expect(of(m5, "@scope/pkg")).toEqual(["1.0.0"]);
+  });
+
+  it("reads npm lockfiles, old and new", () => {
+    const v3 = JSON.stringify({
+      lockfileVersion: 3,
+      packages: {
+        "": { name: "plugin", version: "1.0.0" },
+        "node_modules/marked": { version: "12.0.2" },
+        "node_modules/a/node_modules/marked": { version: "4.3.0" },
+        "node_modules/@scope/pkg": { version: "1.0.0" },
+        "node_modules/linked": { link: true, resolved: "../x" },
+      },
+    });
+    const m3 = lockfileVersions("package-lock.json", v3);
+    expect(of(m3, "marked")).toEqual(["12.0.2", "4.3.0"]);
+    expect(of(m3, "@scope/pkg")).toEqual(["1.0.0"]);
+    expect(m3.has("linked")).toBe(false);
+    const v1 = JSON.stringify({
+      lockfileVersion: 1,
+      dependencies: {
+        katex: { version: "0.16.9", dependencies: { commander: { version: "8.3.0" } } },
+      },
+    });
+    const m1 = lockfileVersions("package-lock.json", v1);
+    expect(of(m1, "katex")).toEqual(["0.16.9"]);
+    expect(of(m1, "commander")).toEqual(["8.3.0"]);
+  });
+
+  it("reads yarn lockfiles, classic and Berry, and bun's", () => {
+    const classic = `# yarn lockfile v1
+
+"@scope/pkg@^1.0.0", "@scope/pkg@~1.0":
+  version "1.0.3"
+  resolved "https://registry.yarnpkg.com/x"
+
+marked@^4.0.0:
+  version "4.3.0"
+`;
+    const mc = lockfileVersions("yarn.lock", classic);
+    expect(of(mc, "@scope/pkg")).toEqual(["1.0.3"]);
+    expect(of(mc, "marked")).toEqual(["4.3.0"]);
+    const berry = `__metadata:
+  version: 8
+
+"zotero-plugin-toolkit@npm:^6.0.0":
+  version: 6.0.0
+  resolution: "zotero-plugin-toolkit@npm:6.0.0"
+`;
+    expect(of(lockfileVersions("yarn.lock", berry), "zotero-plugin-toolkit")).toEqual(["6.0.0"]);
+    const bun = `{
+  "lockfileVersion": 1,
+  "packages": {
+    "marked": ["marked@15.0.12", "", {}, "sha512-x"],
+    "@scope/pkg": ["@scope/pkg@1.0.0", "", {}, "sha512-y"],
+  }
+}`;
+    const mb = lockfileVersions("bun.lock", bun);
+    expect(of(mb, "marked")).toEqual(["15.0.12"]);
+    expect(of(mb, "@scope/pkg")).toEqual(["1.0.0"]);
+  });
+
+  it("fills only what the file didn't say, for libraries bundled from node_modules", () => {
+    const libs: Libraries = [
+      { name: "a", files: ["x.js"], identifiedBy: "package-json" },
+      {
+        name: "b",
+        files: ["x.js"],
+        identifiedBy: "package-json",
+        version: "1.0.0",
+        versionFrom: "banner",
+      },
+      { name: "c", files: ["lib/c.min.js"], identifiedBy: "file-name" },
+      {
+        name: "d",
+        files: ["x.js"],
+        identifiedBy: "hash",
+        version: "3.0.0",
+        versionFrom: "source-map",
+      },
+      { name: "e", files: ["x.js"], identifiedBy: "package-json" },
+      { name: "f", files: ["x.js"], identifiedBy: "package-json" },
+    ];
+    const lock = new Map([
+      ["a", new Set(["2.0.0"])],
+      ["b", new Set(["9.9.9"])],
+      ["c", new Set(["1.2.3"])],
+      ["d", new Set(["3.1.0"])],
+      ["e", new Set(["1.0.0", "2.0.0"])],
+    ]);
+    const out = applyLockfile(libs, lock);
+    expect(
+      out.map((l) => [l.name, l.version ?? l.versions ?? null, l.versionFrom ?? null]),
+    ).toEqual([
+      ["a", "2.0.0", "lockfile"],
+      ["b", "1.0.0", "banner"],
+      ["c", null, null],
+      ["d", "3.1.0", "lockfile"],
+      ["e", ["1.0.0", "2.0.0"], "lockfile"],
+      ["f", null, null],
+    ]);
+    // Offline, the same file's earlier read is kept.
+    const again = applyLockfile(
+      [{ name: "a", files: ["x.js"], identifiedBy: "package-json" }],
+      null,
+      out,
+    );
+    expect(again[0]).toEqual(
+      expect.objectContaining({ version: "2.0.0", versionFrom: "lockfile" }),
+    );
+  });
+
+  it("asks for the tag's lockfiles only when a library needs one", async () => {
+    const asked: string[] = [];
+    const read = async (repo: string, tag: string) => {
+      asked.push(`${repo}@${tag}`);
+      return new Map([["a", new Set(["2.0.0"])]]);
+    };
+    const analysis = (libs: Libraries) =>
+      ({ transparency: { vendoredLibraries: libs } }) as unknown as Analysis;
+    const known = analysis([
+      {
+        name: "a",
+        files: ["x.js"],
+        identifiedBy: "package-json",
+        version: "1.0.0",
+        versionFrom: "banner",
+      },
+    ]);
+    expect(await withLockfileVersions(known, "o/r", "v1", null, read)).toBe(known);
+    const unknown = analysis([{ name: "a", files: ["x.js"], identifiedBy: "package-json" }]);
+    const noTag = await withLockfileVersions(unknown, "o/r", null, null, read);
+    expect(noTag.transparency.vendoredLibraries[0]?.version).toBeUndefined();
+    const filled = await withLockfileVersions(unknown, "o/r", "v1", null, read);
+    expect(filled.transparency.vendoredLibraries[0]?.version).toBe("2.0.0");
+    expect(asked).toEqual(["o/r@v1"]);
+    expect(rawLockfileUrl("o/r", "release/v1.0", "pnpm-lock.yaml")).toBe(
+      "https://raw.githubusercontent.com/o/r/refs/tags/release/v1.0/pnpm-lock.yaml",
+    );
+  });
+});
+
+// A library with enough distinct calls to be recognised on content alone, saying its version.
+function libSource(api: string, version: string) {
+  const lines = Array.from(
+    { length: 40 },
+    (_, i) => `  ${api}.registerWidget("widget-name-${i}", options.widgets.item${i});`,
+  ).join("\n");
+  return `var ${api} = {};
+var options = {};
+${lines}
+${api}.version = "${version}";
+`;
+}
+
+describe("bundled library versions in the scanner", () => {
+  it("takes the version string of a catalogued release, in code that matched it", async () => {
+    const libraries = indexFromSources(
+      { libx: [libSource("api", "2.4.1"), libSource("api", "2.4.0")] },
+      {},
+      { libx: ["2.4.1", "2.4.0"] },
+    );
+    const r = await scanFiles({ "content/editor.js": libSource("q", "2.4.1") }, { libraries });
+    expect(r.analysis.transparency.vendoredLibraries).toEqual([
+      expect.objectContaining({
+        name: "libx",
+        identifiedBy: "hash",
+        version: "2.4.1",
+        versionFrom: "hash",
+      }),
+    ]);
+    // A version we don't hold the release of says nothing.
+    const other = await scanFiles({ "content/editor.js": libSource("q", "9.9.9") }, { libraries });
+    expect(other.analysis.transparency.vendoredLibraries[0]?.version).toBeUndefined();
+  });
+
+  it("takes the version a bundler's module path names", async () => {
+    const bundle = `(() => {
+  // node_modules/.pnpm/zotero-plugin-toolkit@4.1.2/node_modules/zotero-plugin-toolkit/dist/index.js
+  var BasicTool = class { log() { return 1; } };
+  // src/index.ts
+  var addon = new BasicTool();
+})();
+`;
+    const r = await scanFiles({ "content/scripts/index.js": bundle });
+    expect(r.analysis.transparency.vendoredLibraries).toEqual([
+      expect.objectContaining({
+        name: "zotero-plugin-toolkit",
+        identifiedBy: "package-json",
+        version: "4.1.2",
+        versionFrom: "package-json",
+      }),
+    ]);
+  });
+
+  it("takes a library file's licence header, and leaves an unknown version empty", async () => {
+    const r = await scanFiles({
+      "content/lib/jquery.min.js":
+        "/*! jQuery v3.7.1 | (c) OpenJS Foundation */\n!function(e){e.x=1}(window);",
+      "content/lib/purify.min.js": "/*! DOMPurify | (c) Cure53 */\n!function(e){e.y=2}(window);",
+    });
+    const libs = r.analysis.transparency.vendoredLibraries;
+    expect(libs.find((l) => l.name === "jquery")).toEqual(
+      expect.objectContaining({ version: "3.7.1", versionFrom: "banner" }),
+    );
+    const purify = libs.find((l) => l.name !== "jquery");
+    expect(purify?.version).toBeUndefined();
+    expect(purify?.versionFrom).toBeUndefined();
+  });
+});

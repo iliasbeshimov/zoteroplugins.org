@@ -34,7 +34,7 @@ export interface CheckDataFile {
   /** data/libraries: each official release's hashed calls and literals, and the catalogue. */
   libraries: {
     catalogue: Catalogue;
-    sets: Record<string, { calls: string[]; literals: string[] }>;
+    sets: Record<string, { calls: string[]; literals: string[]; versions?: string[] }>;
   };
   reviews: {
     /** Lower-case repository → slug, for plugins with a review. */
@@ -71,7 +71,11 @@ export async function buildCheckDataFile(root: string, now = new Date()): Promis
     const file = join(libDir, `${libraryFileName(name)}.json`);
     if (!existsSync(file)) continue;
     const ref = LibraryReference.parse(await readJson(file));
-    sets[name] = { calls: ref.calls, literals: ref.literals };
+    sets[name] = {
+      calls: ref.calls,
+      literals: ref.literals,
+      versions: ref.versions.map((v) => v.version),
+    };
   }
 
   const reviewsRoot = join(root, "data", "reviews");

@@ -353,6 +353,26 @@ export function buildProgram(): Command {
       }
     });
   libs
+    .command("versions")
+    .description(
+      "fill in bundled libraries' versions on listed plugins' current release documents (from the cached file, then the lockfile at the release's tag); nothing else changes",
+    )
+    .option("-p, --plugin <slug>", "one plugin")
+    .option("--limit <n>", "only the first n listed plugins")
+    .option("--offline", "cached release files and lockfiles only")
+    .option("--dry-run", "count what would change, write nothing")
+    .action(
+      async (opts: { plugin?: string; limit?: string; offline?: boolean; dryRun?: boolean }) => {
+        const { backfillLibraryVersions } = await import("./profile/bundledVersions.ts");
+        await backfillLibraryVersions({
+          ...(opts.plugin ? { plugin: opts.plugin } : {}),
+          ...(opts.limit ? { limit: Number(opts.limit) } : {}),
+          offline: Boolean(opts.offline),
+          dryRun: Boolean(opts.dryRun),
+        });
+      },
+    );
+  libs
     .command("list")
     .description("the libraries in the catalogue")
     .action(async () => {
