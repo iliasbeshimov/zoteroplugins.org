@@ -247,8 +247,12 @@ function load(opts = {}) {
             this.focused++;
           },
           close() {},
+          loads: [],
           addEventListener(type, fn) {
-            if (type === "load") this.onload = fn;
+            if (type === "load") this.loads.push(fn);
+          },
+          onload() {
+            for (const fn of this.loads.splice(0)) fn();
           },
           setTimeout: (fn) => fn(),
         };
@@ -407,6 +411,7 @@ function load(opts = {}) {
       ProgressWindow: class {
         constructor(o) {
           t.noticeOn = [...(t.noticeOn || []), o?.window ?? null];
+          t.noticeFocus = [...(t.noticeFocus || []), o?.window?.focused ?? null];
         }
         changeHeadline(h) {
           t.headlines = [...(t.headlines || []), h];
@@ -2451,8 +2456,11 @@ const run = async (name, fn) => {
       assert.equal(t.firstRun, 1);
       assert.match(t.opened[0], /atlas\.xhtml$/);
       assert.equal(t.opened[3].plugin, "x", "then its page");
+      assert.deepEqual(t.notices, [], "and the notice waits for that window to load");
+      t.atlasWin.onload();
       assert.deepEqual(t.notices, ["X is installed."]);
       assert.equal(t.noticeOn[0], t.atlasWin, "on the Atlas window, so focus stays there");
+      assert.equal(t.noticeFocus[0], 1, "over the Atlas window, already in front");
       // A restart, or the plugin removed later: never again for the same file.
       const before = t.installs.length;
       await t.s.handoff();
@@ -2466,14 +2474,16 @@ const run = async (name, fn) => {
       const b = await handoffRun({ spec: FROM, plugins: [entry({ grade: "B" })], updates: "hold" });
       assert.equal(b.installs.length, 1);
       assert.equal(b.opened[3].plugin, "x", "no first-run screen pending: the page right away");
+      assert.deepEqual(b.notices, [], "the notice waits for the Atlas window to load");
+      b.atlasWin.onload();
+      assert.equal(b.atlasWin.focused, 1, "a new Atlas window takes the focus once loaded");
       assert.deepEqual(b.notices, ["X is installed."]);
       assert.equal(
         b.noticeOn[0],
         b.atlasWin,
         "the notice is the Atlas window's, so focus stays there",
       );
-      b.atlasWin.onload();
-      assert.equal(b.atlasWin.focused, 1, "a new Atlas window takes the focus once loaded");
+      assert.equal(b.noticeFocus[0], 1, "and opens once that window is in front");
       for (const grade of ["C", "–"]) {
         const t = await handoffRun({ spec: FROM, plugins: [entry({ grade })], updates: "hold" });
         assert.equal(t.installs.length, 0, `${grade}: not installed`);

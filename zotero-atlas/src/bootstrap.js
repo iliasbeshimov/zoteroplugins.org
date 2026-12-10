@@ -2511,10 +2511,26 @@ async function handoff() {
   if (pref(PREF.updates) === "ask") {
     handoffPage = entry.slug;
     handoffNote = note;
-  } else {
-    const win = openWindow("find", "", entry.slug);
-    if (note) toast(note, win);
+  } else noticeOn(openWindow("find", "", entry.slug), note);
+}
+
+/**
+ * Zotero's notice on `win`, once that window has loaded and come to the front. Shown sooner, a
+ * new Atlas window comes up over it on a Mac, and Zotero places it by where the window was before
+ * it opened.
+ */
+function noticeOn(win, text) {
+  if (!text) return;
+  if (!win || win.closed) {
+    toast(text);
+    return;
   }
+  const show = () =>
+    win.setTimeout(() => {
+      if (!win.closed) toast(text, win);
+    }, 300);
+  if (win.document?.readyState === "complete") show();
+  else win.addEventListener("load", show, { once: true });
 }
 
 /** A few seconds of Zotero's own notice, at the bottom right of `win` (the main window if none). */
@@ -2734,8 +2750,7 @@ function ask(window) {
     const note = handoffNote;
     handoffPage = "";
     handoffNote = "";
-    const win = openWindow("find", "", slug);
-    if (note) toast(note, win);
+    noticeOn(openWindow("find", "", slug), note);
   } else if (START_PACKS.includes(answer.start) && answer.done) openWindow("find", answer.start);
 }
 
