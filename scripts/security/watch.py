@@ -156,11 +156,10 @@ class Watch:
                    for b in self.wl.get("bundled") or []]
         # What plugins install first, with its own budget: bundled libraries can't crowd it out.
         self.capped = self.walk(tops, MAX_NODES)
-        # A bundled library's own dependencies sit frozen in the file at the versions its lockfile
-        # picked (the scanner lists those as bundled entries of their own, so those aren't walked).
-        # Walked at their newest, they only say what the plugins' next releases could pick up.
-        walked = [x for x in bundled if x[3].get("versionFrom") != "lockfile"]
-        self.capped_bundled = self.walk([(e, n, r, [], True) for e, n, r, _ in walked], MAX_BUNDLED_NODES)
+        # A bundled library's own dependencies sit frozen in the file at whatever versions the build
+        # had; the scanner lists the libraries it finds in the file, not their trees. Walked at their
+        # newest, those dependencies only say what the plugins' next releases could pick up.
+        self.capped_bundled = self.walk([(e, n, r, [], True) for e, n, r, _ in bundled], MAX_BUNDLED_NODES)
         for eco, name, rng, plugins, certain in tops:
             self.want(eco, name, self.resolve(eco, name, rng))
             for dep, edges in self.closure(eco, name, rng).items():
@@ -179,8 +178,6 @@ class Watch:
                                       plugin_version=bp.get("pluginVersion"), source=b.get("versionFrom"),
                                       found_by=bp.get("identifiedBy") or b.get("identifiedBy")))
             self.want(eco, name, b.get("version"))
-            if b.get("versionFrom") == "lockfile":
-                continue
             for dep, edges in self.closure(eco, name, rng).items():
                 if dep == name:
                     continue

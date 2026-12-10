@@ -239,7 +239,7 @@ class Bundled(unittest.TestCase):
         u2 = Usage("upstream", "npm", "pkg", plugin=plugin(1), edges=[("~1.0.0 <1.0.1", "")], via="lib")
         self.assertEqual(run(empty_doc(), self.ev, {("npm", "pkg"): [u2]})[2], [])
 
-    def test_bundled_trees_have_their_own_budget_and_lockfile_entries_are_not_walked(self):
+    def test_bundled_trees_have_their_own_budget(self):
         class PkgNeedsLib(FakeNet):
             def request(self, method, url, headers=None, body=None, etag=None):
                 st, d, e = super().request(method, url, headers, body, etag)
@@ -258,7 +258,8 @@ class Bundled(unittest.TestCase):
               "packages": [{"name": "pkg", "ecosystem": "npm", "pinned": None, "plugins": [plugin(1)]}],
               "bundled": [bundled("pkg", "1.0.0", "lockfile")]}
         w = watch.Watch(net, Registry(net, {}, NOW), wl, empty_doc(), None).build()
-        self.assertEqual([u.kind for u in w.uses[("npm", "lib")]], ["dep"])  # no 'upstream' from a lockfile entry
+        # a version read from the lockfile is still one library the scanner found: its tree is walked
+        self.assertEqual(sorted(u.kind for u in w.uses[("npm", "lib")]), ["dep", "upstream"])
         wl["bundled"] = [bundled("pkg", "1.0.0", "banner")] * 3
         with unittest.mock.patch.object(watch, "MAX_BUNDLED_NODES", 0):
             w = watch.Watch(net, Registry(net, {}, NOW), wl, empty_doc(), None).build()
