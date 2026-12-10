@@ -90,10 +90,24 @@ async function addon(id) {
     : null;
 }
 
+/**
+ * The Zotero window in front: the active one, or, when another app holds the foreground (a
+ * runner's console can), the topmost of Zotero's windows (marked so).
+ */
 function front() {
   const w = Services.focus.activeWindow;
-  return w ? w.document?.documentURI || "?" : null;
+  if (w) return w.document?.documentURI || "?";
+  try {
+    for (const top of Services.wm.getZOrderDOMWindowEnumerator(null, true)) {
+      if (!top.closed)
+        return `${top.document?.documentURI || "?"} (topmost; Zotero not in the foreground)`;
+    }
+  } catch (_e) {
+    // no z-order on this system
+  }
+  return null;
 }
+const isFront = (win, f) => Boolean(win && f && f.split(" ")[0] === win.document?.documentURI);
 
 /** Hand a step to the script: it photographs the screen, then says so. */
 async function step(name, data = {}) {
@@ -217,7 +231,7 @@ async function run() {
   out.view = shown || atlasView();
   out.atlasWindow = Boolean(atlasWindow());
   out.front = front();
-  out.atlasInFront = out.front === atlasWindow()?.document?.documentURI;
+  out.atlasInFront = isFront(atlasWindow(), out.front);
   try {
     out.handoffPref = Services.prefs.getStringPref("extensions.zotero-atlas.handoff");
   } catch (_e) {
@@ -303,6 +317,11 @@ async function runLink() {
   const keyFile = PathUtils.join(IO, "itemkey.txt");
   let key = await IOUtils.readUTF8(keyFile).catch(() => "");
   if (!key || !(await Zotero.Items.getByLibraryAndKeyAsync(Zotero.Libraries.userLibraryID, key))) {
+    // After the item list has loaded: an item saved while it loads leaves Zotero 7's list on
+    // "Loading items…" for good ("item is undefined"), and every select after that fails.
+    const view = await waitFor(() => Zotero.getMainWindow()?.ZoteroPane?.itemsView, 60000);
+    if (view?.waitForLoad) await Promise.race([view.waitForLoad(), delay(60000)]);
+    await delay(2000);
     const item = new Zotero.Item("book");
     item.setField("title", "Atlas link check");
     await item.saveTx();
