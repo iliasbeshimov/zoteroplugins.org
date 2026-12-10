@@ -26,6 +26,7 @@ import { loadGrowth, loadUsage } from "@atlas/schema/usage";
 import { compareVersions } from "../census/compat.ts";
 import { paths, repoRoot } from "../paths.ts";
 import { RULES_VERSION } from "./score.ts";
+import { writeWatchlist } from "./watchlist.ts";
 
 /**
  * data/generated/catalog.json: what the Zotero Atlas plugin reads (schema/src/catalog.ts). One
@@ -430,11 +431,13 @@ export async function writeCatalog(
   generatedAt: string,
   log: (msg: string) => void = console.log,
 ): Promise<Catalog> {
-  const catalog = buildCatalog(profiles, await loadCatalogSources(profiles), generatedAt);
+  const sources = await loadCatalogSources(profiles);
+  const catalog = buildCatalog(profiles, sources, generatedAt);
   const text = serializeCatalog(catalog);
   await writeFile(CATALOG_FILE, text);
   log(
     `Wrote ${catalog.plugins.length} plugins to catalog.json (${Math.round(text.length / 1024)} KB)`,
   );
+  await writeWatchlist(catalog, sources.releasesOf ?? (() => []), generatedAt, log);
   return catalog;
 }
