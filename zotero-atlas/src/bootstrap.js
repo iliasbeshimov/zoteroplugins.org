@@ -154,6 +154,7 @@ let refreshTimer = null;
 let asked = false;
 let atlasWindow = null;
 let handoffPage = ""; // a plugin's slug to open once the first-run screen is answered
+let handoffNote = ""; // and the notice to show with it
 let catalog = null; // { data, fetchedAt }
 let advisories = null; // { data, fetchedAt }
 let last = null; // the latest review(), for the windows and the Plugins window
@@ -2504,12 +2505,12 @@ async function handoff() {
     const r = await installFile({ id: entry.id, name: entry.name, version: entry.version, build });
     note = r.ok ? `${entry.name} is installed.` : r.message;
   }
-  // Its page: right away, or once the first-run screen is answered. The notice goes on the Atlas
-  // window when that opens now: a closing notice gives the focus to its window, and the main
-  // window's would bring Zotero back over Atlas eight seconds in.
+  // Its page, right away or once the first-run screen is answered, with the notice on the Atlas
+  // window: a closing notice gives the focus to its own window, and one on the main window brings
+  // Zotero back over Atlas when it closes (eight seconds in, later while the pointer is on it).
   if (pref(PREF.updates) === "ask") {
     handoffPage = entry.slug;
-    if (note) toast(note);
+    handoffNote = note;
   } else {
     const win = openWindow("find", "", entry.slug);
     if (note) toast(note, win);
@@ -2730,8 +2731,11 @@ function ask(window) {
   if (START_PACKS.includes(answer.start)) setPref(PREF.start, answer.start);
   if (handoffPage) {
     const slug = handoffPage;
+    const note = handoffNote;
     handoffPage = "";
-    openWindow("find", "", slug);
+    handoffNote = "";
+    const win = openWindow("find", "", slug);
+    if (note) toast(note, win);
   } else if (START_PACKS.includes(answer.start) && answer.done) openWindow("find", answer.start);
 }
 

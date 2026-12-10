@@ -2443,8 +2443,7 @@ const run = async (name, fn) => {
       assert.equal(t.installs.length, 1, "installed by itself");
       assert.equal(t.installs[0].url, build({}).url);
       assert.equal(t.installs[0].opts.hash, `sha256:${"a".repeat(64)}`, "the catalogue's hash");
-      assert.deepEqual(t.notices, ["X is installed."]);
-      assert.equal(t.noticeOn[0], null, "no Atlas window yet: the notice is the main window's");
+      assert.deepEqual(t.notices, [], "the notice waits for the page");
       assert.equal(t.prefs["extensions.zotero-atlas.handoff"], FROM, "remembered");
       assert.equal(t.opened, undefined, "the page waits for the first-run screen");
       t.flush();
@@ -2452,6 +2451,8 @@ const run = async (name, fn) => {
       assert.equal(t.firstRun, 1);
       assert.match(t.opened[0], /atlas\.xhtml$/);
       assert.equal(t.opened[3].plugin, "x", "then its page");
+      assert.deepEqual(t.notices, ["X is installed."]);
+      assert.equal(t.noticeOn[0], t.atlasWin, "on the Atlas window, so focus stays there");
       // A restart, or the plugin removed later: never again for the same file.
       const before = t.installs.length;
       await t.s.handoff();
