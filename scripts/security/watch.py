@@ -176,7 +176,8 @@ class Watch:
             for bp, pl in pls:
                 self.use(decide.Usage("bundled", eco, name, plugin=pl, version=b.get("version"),
                                       exact=bp.get("exact", True), released=bp.get("releasedAt"),
-                                      plugin_version=bp.get("pluginVersion"), source=b.get("versionFrom")))
+                                      plugin_version=bp.get("pluginVersion"), source=b.get("versionFrom"),
+                                      found_by=bp.get("identifiedBy") or b.get("identifiedBy")))
             self.want(eco, name, b.get("version"))
             if b.get("versionFrom") == "lockfile":
                 continue
@@ -498,21 +499,29 @@ def send_notices(priv, notices):
                        "install them.** Nothing is published by itself."
                        if n.get("public") else "a sign without public evidence yet.** Nothing is published until OSV, "
                        "the registry or a public report backs it."))
-            up = n.get("upstream") or {}
+            up, pl_, pend = n.get("upstream") or {}, n["plugins"], n.get("pending") or []
             body = (head
-                    + ("\n\nPlugins:\n" + "\n".join(plugin_line(p) for p in n["plugins"]) if n["plugins"] else "")
-                    + (f"\n\nVersion check pending for {', '.join(n['pending'])}: the scanner couldn't tell which "
-                       f"{n['name']} version the file carries. When it can, the watch checks that exact version."
-                       if n.get("pending") else "")
+                    + ("\n\nPlugins:\n" + "\n".join(plugin_line(p) for p in pl_[:40])
+                       + (f"\n- and {len(pl_) - 40} more" if len(pl_) > 40 else "") if pl_ else "")
+                    + (f"\n\nVersion check pending for {', '.join(pend[:40])}{f' and {len(pend) - 40} more' if len(pend) > 40 else ''}: "
+                       f"the scanner couldn't tell which {n['name']} version the file carries. When it can, the watch "
+                       "checks that exact version." if pend else "")
+                    + (f"\n\nIn {n['weak']} more plugin{'s' if n['weak'] != 1 else ''}, only a hash match names {n['name']}, "
+                       "with no version: often a false match, so no drafts for those." if n.get("weak") else "")
                     + ("\n\nAlso a dependency of libraries bundled in plugins: "
                        + "; ".join(f"{lib} (in {c} plugin{'s' if c != 1 else ''})" for lib, c in up.items())
                        + ". Never an alert: the files out now hold the versions their lockfiles picked; the plugins' "
                        "next releases could pick this one up." if up else "")
-                    + f"\n\nEvidence (internal):\n{ev}\n\n"
-                    + ("Reply **yes** to publish the drafts below now, **no** to drop them.\n\n```json\n"
-                       + json.dumps(n["drafts"], indent=2, ensure_ascii=False) + "\n```\n" if n.get("drafts") else ""))
-            priv.send(n["key"], "security-alert" if n.get("drafts") else "security-notice",
-                      f"Security: {n['name']} {', '.join(n['versions'])} flagged (private)", body)
+                    + f"\n\nEvidence (internal):\n{ev}\n\n")
+            drafts = json.dumps(n.get("drafts") or [], indent=2, ensure_ascii=False)
+            if n.get("drafts") and len(body) + len(drafts) < 60000:  # GitHub's limit is 65,536
+                body += "Reply **yes** to publish the drafts below now, **no** to drop them.\n\n```json\n" + drafts + "\n```\n"
+                label = "security-alert"
+            else:
+                body += (f"{len(n['drafts'])} drafts are too long for one issue: write any alert by hand."
+                         if n.get("drafts") else "")
+                label = "security-notice"
+            priv.send(n["key"], label, f"Security: {n['name']} {', '.join(n['versions'])} flagged (private)", body)
         elif k == "breaker":
             body = (f"**{len(n['drafts'])} alerts at once: more than the watch publishes by itself, so nothing went out.**\n\n"
                     + "\n".join(f"- {x}" for x in n["widen"]) + "\n\nReply **yes** to publish the drafts below, **no** to drop "

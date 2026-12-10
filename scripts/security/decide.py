@@ -205,11 +205,12 @@ class Usage:
     and markers into the package; for 'bundled', `version` (None: unknown), `exact` and the release's time."""
 
     def __init__(self, kind, eco, name, plugin=None, certain=True, pinned=None, edges=(), version=None,
-                 exact=True, released=None, plugin_version=None, via=None, source=None):
+                 exact=True, released=None, plugin_version=None, via=None, source=None, found_by=None):
         self.kind, self.eco, self.name, self.plugin, self.certain = kind, eco, norm(eco, name), plugin, certain
         self.pinned, self.edges, self.version, self.exact = pinned, list(edges), version, exact
         self.released, self.plugin_version, self.via = released, plugin_version, via
         self.source = source  # 'bundled': where the scanner read the version (a lockfile: built with it)
+        self.found_by = found_by  # 'bundled': how the scanner found the library ('hash' alone is often wrong)
 
     def effect(self, bad, s, now, first_bad=None):
         """'paused' | 'warned' | 'private' | None for this plugin, given the bad versions ('*' = the
@@ -532,7 +533,7 @@ def run(doc, ev, uses, now, repo_check, repos_of=lambda eco, name: [], plugin_re
             if hit:
                 notices.append({"key": f"own:{eco}:{name}@{','.join(hit)}", "kind": "own", "eco": eco, "name": name,
                                 "versions": hit, "where": u.plugin, "evidence": lines})
-        by_addon, private_plugins, private_drafts, upstream, pending = {}, [], [], {}, set()
+        by_addon, private_plugins, private_drafts, upstream, pending, weak = {}, [], [], {}, set(), set()
         for u in us:
             if u.kind == "own":
                 continue
@@ -554,20 +555,23 @@ def run(doc, ev, uses, now, repo_check, repos_of=lambda eco, name: [], plugin_re
                 if u.kind == "upstream":  # a signal about next releases: nothing to publish, a count
                     upstream.setdefault(u.via, set()).add((u.plugin or {}).get("slug"))
                     continue
+                if u.kind == "bundled" and u.version is None and u.found_by == "hash":
+                    weak.add((u.plugin or {}).get("slug"))  # a hash match alone: a count, no drafts
+                    continue
                 private_plugins.append(u.plugin)
                 if u.kind == "bundled" and (u.version is None or (not u.exact and u.source != "lockfile")):
                     pending.add((u.plugin or {}).get("slug"))
                 eff = e2 if e2 in ("paused", "warned") else e1 if e1 in ("paused", "warned") else "warned"
                 if addon:
                     private_drafts.append((u, eff))
-        if private_plugins or upstream:
+        if private_plugins or upstream or weak:
             vs = priv or pub or ["*"]
             dr = [draft(doc, now, u.plugin, eco, name, vs, eff, [], first_bad, [], u) for u, eff in private_drafts]
             notices.append({"key": f"sign:{eco}:{name}:{','.join(vs)}", "kind": "sign", "eco": eco, "name": name,
                             "versions": vs, "plugins": _dedupe(private_plugins, key=lambda p: p.get("slug")),
                             "evidence": lines, "drafts": _dedupe(dr, key=lambda d: d["addon"]),
                             "upstream": {lib: len(sl) for lib, sl in sorted(upstream.items())},
-                            "pending": sorted(pending - {None}), "public": bool(pub)})
+                            "pending": sorted(pending - {None}), "weak": len(weak), "public": bool(pub)})
         for addon, x in sorted(by_addon.items()):
             vs = x["versions"]
             if _dismissed(doc, addon, eco, name, vs):

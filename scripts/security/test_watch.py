@@ -194,6 +194,10 @@ class Bundled(unittest.TestCase):
         self.assertEqual((a["install"], a["affects"]["min"]), ("paused", "2.3.0"))
         self.assertEqual(a["freeze"], [{"repo": "someone/plugin-1", "after": common.iso(NOW - timedelta(hours=1, seconds=1))}])
 
+    def test_a_hash_match_alone_with_no_version_is_counted_not_drafted(self):
+        _, actions, notices, _ = run(empty_doc(), self.ev, self.bundled(version=None, released=ago(1), found_by="hash"))
+        self.assertEqual([(n["plugins"], n["drafts"], n["weak"]) for n in notices], [([], [], 1)])
+
     def test_a_bad_version_in_the_lockfile_is_private_with_its_own_wording(self):
         doc, actions, notices, _ = run(empty_doc(), self.ev, self.bundled(version="1.0.1", released=ago(1),
                                                                           source="lockfile"))
