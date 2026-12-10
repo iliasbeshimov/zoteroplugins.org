@@ -2,15 +2,18 @@
 """One issue per workflow that fails on main, closed when it passes again.
 
 Runs hourly from .github/workflows/red-main.yml. For each workflow in REPOS it
-reads the latest finished run on the default branch (for a workflow that only
-runs on release tags, the latest tag run):
+judges the newest finished run on the default branch whose jobs actually ran
+(for a workflow that only runs on release tags, tag runs):
 
 - failed in a step: open, or bring up to date, a `red-main` issue in this
   repository, naming the failing jobs, steps and error annotations;
-- failed only because jobs never got a runner (GitHub capacity): re-run the
-  failed jobs once, here only (other repositories' runs can't be re-run with
-  this token), and open an issue if a re-run starves too;
 - passed: close that workflow's open issue.
+
+A run whose failed jobs never got a runner (GitHub capacity, mostly macOS)
+tested nothing, so it is no verdict either way. Here it is re-run, at once and
+then every RERUN_EVERY_HOURS (other repositories' runs can't be re-run with this
+token). Only if the newest run has stayed untested for STARVED_HOURS does it
+get an issue, saying that commit is untested.
 
 An issue still open ESCALATE_HOURS after it opened mentions the owner once.
 Branch runs are ignored: whoever pushed a branch watches its runs.
@@ -37,13 +40,15 @@ REPOS = [
     "iliasbeshimov/zotero-atlas",
 ]
 SKIP = {
-    # Census reports its own failures (the nightly-failure issue).
-    ("iliasbeshimov/zoteroplugins.org", ".github/workflows/census.yml"),
+    # Its own failure notifies the owner (and nothing else would report it).
     ("iliasbeshimov/zoteroplugins.org", ".github/workflows/red-main.yml"),
 }
 LABEL = "red-main"
 OWNER = "iliasbeshimov"
 ESCALATE_HOURS = 24
+STARVED_HOURS = 24
+RERUN_EVERY_HOURS = 3
+LOOK_BACK = 6
 DECISIVE = {"success", "failure", "timed_out", "startup_failure"}
 TAG = re.compile(r"^v\d")
 ESCALATED = "<!-- red-main escalated -->"
@@ -67,7 +72,8 @@ def gh(method, path, body=None):
     return json.loads(data) if data else None
 
 
-def latest_run(repo, wf, branch):
+def finished_runs(repo, wf, branch):
+    """Finished runs on the default branch, newest first (tag runs for a tag-only workflow)."""
     base = f"/repos/{repo}/actions/workflows/{wf['id']}/runs?status=completed&per_page=30"
     runs = gh("GET", f"{base}&branch={urllib.parse.quote(branch)}")["workflow_runs"]
     runs = [r for r in runs if r["event"] != "pull_request"]
@@ -77,7 +83,25 @@ def latest_run(repo, wf, branch):
             for r in gh("GET", base)["workflow_runs"]
             if r["event"] == "push" and TAG.match(r["head_branch"] or "")
         ]
-    return next((r for r in runs if r["conclusion"] in DECISIVE), None)
+    return [r for r in runs if r["conclusion"] in DECISIVE]
+
+
+def verdict(repo, runs):
+    """(run, state, jobs, starved): the newest run whose jobs ran, 'pass' or 'fail'
+    (None if none did in LOOK_BACK runs), and the newest run if it is starved."""
+    starved = None
+    for run in runs[:LOOK_BACK]:
+        if run["conclusion"] == "success":
+            return run, "pass", [], starved
+        jobs = jobs_of(repo, run["id"])
+        if classify(run, jobs) == "fail":
+            return run, "fail", jobs, starved
+        starved = starved or run
+    return None, None, [], starved
+
+
+def hours_since(stamp, now):
+    return (now - datetime.fromisoformat(stamp.replace("Z", "+00:00"))).total_seconds() / 3600
 
 
 def jobs_of(repo, run_id, attempt=None):
@@ -126,20 +150,25 @@ def failure_lines(repo, jobs):
     return lines
 
 
-def issue_body(repo, wf, run, lines, escalated):
+def issue_body(repo, wf, run, lines, escalated, untested=False):
     commit = (run.get("head_commit") or {}).get("message", "").splitlines()[0:1]
     commit = f": {commit[0][:100]}" if commit else ""
     where = "a release tag" if TAG.match(run["head_branch"] or "") else "main"
+    what = (
+        f"has not run on {where} for {STARVED_HOURS} hours: its jobs never got a GitHub runner"
+        if untested
+        else f"fails on {where}"
+    )
     body = [
         marker(repo, wf),
-        f"**{wf['name']}** in [{repo}](https://github.com/{repo}) fails on {where}.",
+        f"**{wf['name']}** in [{repo}](https://github.com/{repo}) {what}.",
         "",
-        f"Latest failing run: {run['html_url']} ({run['event']}, "
+        f"{'Untested' if untested else 'Latest failing'} run: {run['html_url']} ({run['event']}, "
         f"{run['head_sha'][:7]}{commit}), {run['updated_at']}.",
         "",
         *lines,
         "",
-        "This issue closes itself when the workflow passes again.",
+        "This issue closes itself when the workflow runs and passes again.",
     ]
     if escalated:
         body.append(ESCALATED)
@@ -171,15 +200,30 @@ def main(dry):
         for wf in workflows:
             if wf["state"] != "active" or (repo, wf["path"]) in SKIP:
                 continue
-            run = latest_run(repo, wf, branch)
-            if not run:
+            runs = finished_runs(repo, wf, branch)
+            if not runs:
                 continue
             issue = next((i for i in open_issues if marker(repo, wf) in (i["body"] or "")), None)
-            state = "pass" if run["conclusion"] == "success" else None
-            jobs = [] if state else jobs_of(repo, run["id"])
-            state = state or classify(run, jobs)
+            run, state, jobs, starved = verdict(repo, runs)
             name = f"{repo} · {wf['name']}"
-            print(f"{state:8} {name}  {run['html_url']}")
+            untested = False
+            if starved:
+                age = hours_since(starved["created_at"], now)
+                print(f"starved  {name}  {starved['html_url']} (no runner, {age:.0f} h)")
+                due = starved["run_attempt"] == 1 or (
+                    hours_since(starved["updated_at"], now) >= RERUN_EVERY_HOURS
+                )
+                if age < STARVED_HOURS and repo == HOME and due:
+                    act(
+                        f"re-run {name} {starved['html_url']} (jobs never got a runner)",
+                        "POST",
+                        f"/repos/{repo}/actions/runs/{starved['id']}/rerun-failed-jobs",
+                    )
+                if age >= STARVED_HOURS and state != "fail":
+                    run, state, jobs, untested = starved, "fail", jobs_of(repo, starved["id"]), True
+            if not run:
+                continue
+            print(f"{'untested' if untested else state:8} {name}  {run['html_url']}")
 
             if state == "pass":
                 if issue:
@@ -197,34 +241,33 @@ def main(dry):
                     )
                 continue
 
-            if state == "starved" and repo == HOME and run["run_attempt"] < 2:
-                act(
-                    f"re-run {name} {run['html_url']} (jobs never got a runner)",
-                    "POST",
-                    f"/repos/{repo}/actions/runs/{run['id']}/rerun-failed-jobs",
-                )
-                continue
-
             lines = failure_lines(repo, jobs) or [f"- The run ended as {run['conclusion']}."]
-            if state == "starved":
-                lines.append("- Jobs never got a runner, again after a re-run.")
+            if untested:
+                lines.append(
+                    f"- Re-run {starved['run_attempt'] - 1} times; this commit is untested there."
+                )
+            elif starved:
+                lines.append(
+                    f"- A newer run never got a runner, so it is not known yet whether it "
+                    f"passes: {starved['html_url']}"
+                )
             if not issue:
+                kind = "Untested" if untested else "Failing"
                 act(
-                    f"open issue: {name} fails ({run['html_url']})",
+                    f"open issue: {name} {kind.lower()} ({run['html_url']})",
                     "POST",
                     f"/repos/{HOME}/issues",
                     {
-                        "title": f"Failing on main: {wf['name']} ({repo.split('/')[1]})",
-                        "body": issue_body(repo, wf, run, lines, False),
+                        "title": f"{kind} on main: {wf['name']} ({repo.split('/')[1]})",
+                        "body": issue_body(repo, wf, run, lines, False, untested),
                         "labels": [LABEL],
                     },
                 )
                 continue
 
             escalated = ESCALATED in (issue["body"] or "")
-            opened = datetime.fromisoformat(issue["created_at"].replace("Z", "+00:00"))
-            due = not escalated and (now - opened).total_seconds() > ESCALATE_HOURS * 3600
-            body = issue_body(repo, wf, run, lines, escalated or due)
+            due = not escalated and hours_since(issue["created_at"], now) > ESCALATE_HOURS
+            body = issue_body(repo, wf, run, lines, escalated or due, untested)
             if body != issue["body"]:
                 act(
                     f"update #{issue['number']} ({name}: {run['html_url']})",
@@ -238,7 +281,13 @@ def main(dry):
                     "POST",
                     f"/repos/{HOME}/issues/{issue['number']}/comments",
                     {
-                        "body": f"@{OWNER} {wf['name']} has failed on main for over "
+                        "body": (
+                            f"@{OWNER} {wf['name']} has not been able to run on main for over "
+                            f"{STARVED_HOURS + ESCALATE_HOURS} hours: GitHub never gave its "
+                            "jobs a runner. Running that check another way is up to you."
+                        )
+                        if untested
+                        else f"@{OWNER} {wf['name']} has failed on main for over "
                         f"{ESCALATE_HOURS} hours and nothing has fixed it yet."
                     },
                 )
