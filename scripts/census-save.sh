@@ -15,6 +15,9 @@
 #     data/slugs.json keeps both sides' entries; anything else is main's;
 #   - the files built from every profile (index, catalogue, grade state and grade log) start from
 #     main's and are rebuilt by `profile`, which only redoes changed plugins, then `icons`.
+# An alert published during the run may freeze a repository whose release the run had already
+# picked: before pushing, those repos are measured again under main's data/advisories.json
+# (scripts/census-refrozen.sh), so the snapshot never lists a release from after the freeze.
 # Still not pushed after five tries: the snapshot goes to a census-unsaved/<date>-<id> branch, so
 # it doesn't vanish with the runner.
 #
@@ -129,6 +132,38 @@ land() {
   git commit -q -m "$msg" || return 1
 }
 
+# Repos an alert froze after the run picked their releases: picked again under main's freezes and
+# folded into the snapshot commit. Returns non-zero on any failure.
+refreeze() {
+  local repos
+  git show "$base:data/advisories.json" >"$tmp/adv-run.json" 2>/dev/null ||
+    echo '{"advisories":[]}' >"$tmp/adv-run.json"
+  repos=$(scripts/census-refrozen.sh "$tmp/adv-run.json" data/advisories.json data/census/census.json) ||
+    return 1
+  [ -z "$repos" ] && return 0
+  echo "Frozen by an alert during the run, picking their releases again: $repos"
+  pnpm atlas census --mode refresh --only "$repos" || return 1
+  if [ "$(git show "$run:data/census/census.json" | jq -r '.generatedAt[:10]')" != "$(date -u +%F)" ]; then
+    rm -rf data/census/history && git checkout -q "$run" -- data/census/history || return 1
+  fi
+  pnpm atlas census-explorer || return 1
+  pnpm atlas profile || return 1
+  pnpm atlas icons || return 1
+  git add -A "${paths[@]}" || return 1
+  git diff --cached --quiet || git commit -q --amend --no-edit || return 1
+}
+
+# Pushes HEAD after refreeze; a failed refreeze still pushes (the alert is up on the site and in
+# Zotero Atlas either way) and warns, and the next run picks again.
+push() {
+  if ! refreeze; then
+    echo "::warning::Couldn't pick the releases of repos frozen during the run again."
+    git reset -q --hard HEAD
+    git clean -fdq -- "${paths[@]}"
+  fi
+  git push -q "$remote" "HEAD:refs/heads/$branch"
+}
+
 saved() {
   [ -n "${GITHUB_OUTPUT:-}" ] && echo "changed=true" >>"$GITHUB_OUTPUT"
   echo "Saved to $branch: $(git log -1 --format='%h %s')"
@@ -138,11 +173,11 @@ saved() {
 for try in $(seq "$tries"); do
   if git fetch -q "$remote" "$branch"; then
     if git rebase -q FETCH_HEAD; then
-      if git push -q "$remote" "HEAD:refs/heads/$branch"; then saved; fi
+      if push; then saved; fi
     else
       git rebase --abort || true
       if land "$(git rev-parse FETCH_HEAD)"; then
-        if git push -q "$remote" "HEAD:refs/heads/$branch"; then saved; fi
+        if push; then saved; fi
       else
         echo "::warning::Couldn't rebuild the snapshot on top of $branch."
         break
