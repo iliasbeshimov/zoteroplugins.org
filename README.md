@@ -16,17 +16,56 @@ needs from you and where it sends your data, with the evidence one click away.</
 </p>
 
 <p align="center">
-  <a href="https://zoteroplugins.org/browse"><img src="https://img.shields.io/badge/plugins%20tracked-2%2C000%2B-5b3fc4" alt="More than 2,000 plugins tracked"></a>
+  <!-- census:badge --><a href="https://zoteroplugins.org/state-of-zotero-plugins"><img src="https://img.shields.io/badge/plugins%20tracked-2%2C282-5b3fc4" alt="2,282 plugins tracked"></a><!-- /census:badge -->
   <a href="LICENSE"><img src="https://img.shields.io/badge/code-MIT-777" alt="Code: MIT"></a>
   <a href="data/LICENSE"><img src="https://img.shields.io/badge/data-CC%20BY%204.0-2f6fdb" alt="Data: CC BY 4.0"></a>
 </p>
 
 <p align="center"><img src="docs/readme/browse.png" width="880" alt="The catalogue's Browse page: a search box, filters for Zotero version, local models and API keys, the count of plugins at each grade, and plugin cards, each with its grade and the reason for it"></p>
 
+## By the numbers
+
+<!-- Between the census: markers, `pnpm atlas profile` rewrites the text every night: edit
+     pipeline/src/profile/readme.ts, not the text. -->
+<!-- census:numbers -->
+Counted by the census on 10 December 2026. This section is rewritten every night.
+
+- **2,282** Zotero plugins tracked on GitHub
+- **1,840** listed in the catalogue
+- **558** installed in a live Zotero and watched: 531 did just what they said
+
+| Grade | Means | Plugins | Share |
+| :---: | --- | ---: | ---: |
+| [**A+**](https://zoteroplugins.org/browse?grade=A%2B) | Recommended, tested in Zotero | 170 | 9% |
+| [**A**](https://zoteroplugins.org/browse?grade=A) | Recommended | 813 | 44% |
+| [**B**](https://zoteroplugins.org/browse?grade=B) | Use with care | 736 | 40% |
+| [**C**](https://zoteroplugins.org/browse?grade=C) | Not recommended | 97 | 5% |
+| [**–**](https://zoteroplugins.org/browse?grade=%E2%80%93) | Not graded yet | 24 | 1% |
+
+### Popular plugins we don't recommend
+
+Some of the most downloaded Zotero plugins are graded C. Each card shows the evidence, and its developer can respond on it.
+
+| Plugin | GitHub downloads | Graded C because |
+| --- | ---: | --- |
+| [Ethereal Reference](https://zoteroplugins.org/p/zotero-reference) | 8.1M | it runs encrypted code we can't read |
+| [Ethereal Style](https://zoteroplugins.org/p/zotero-style) | 2.0M | its code is obfuscated: deliberately scrambled, so we couldn't check all of it, and 1 more finding |
+| [llm-for-zotero](https://zoteroplugins.org/p/llm-for-zotero) | 1.1M | its AI agent can run commands and code on your computer; by default its JavaScript runs without asking you |
+| [Awesome GPT](https://zoteroplugins.org/p/zotero-gpt) | 628k | it runs encrypted code we can't read, and 2 more findings |
+| [Zotero IF](https://zoteroplugins.org/p/zotero-if) | 606k | its code is obfuscated: deliberately scrambled, so we couldn't check all of it |
+| [AI Paper Chat](https://zoteroplugins.org/p/paper-chat-for-zotero) | 388k | updates itself outside Zotero's updater |
+| [Garden](https://zoteroplugins.org/p/garden-for-zotero) | 301k | it installs other add-ons |
+| [Doc2X AI文档翻译解析插件](https://zoteroplugins.org/p/doc2xzoteroplugin9) | 204k | its code is obfuscated: deliberately scrambled, so we couldn't check all of it |
+| [Nutstore](https://zoteroplugins.org/p/zotero-plugin-nutstore) | 160k | its code is obfuscated in a bundled package (\@nutstore/sso-js), not in the plugin's own code |
+
+[All 97 plugins graded C](https://zoteroplugins.org/browse?grade=C)
+<!-- /census:numbers -->
+
 ## What it checks
 
-The catalogue tracks more than 2,000 Zotero plugins on GitHub. For every listed one it downloads
-the release file you would install, reads all of its code without running it, and writes a card:
+A census finds Zotero plugins on GitHub (a full search every week) and checks them again every
+night. For every listed one the catalogue downloads the release file you would install, reads all of
+its code without running it, and writes a card:
 
 - **Where your data goes.** Every destination in the plugin's own code and who runs it: the
   developer, a known service, or a server we couldn't identify. Text or keys sent over plain

@@ -59,6 +59,7 @@ import { detectDocLanguages, linkedReadmeLanguages, uiLocales } from "./language
 import { assignSlugs, listingKind, loadNotPlugins, resolveListing } from "./listing.ts";
 import { type LockfileRead, lockfileReader, withLockfileVersions } from "./lockfile.ts";
 import { applyMoved, dropCards, followLostCards as findLost, markRemoved } from "./moved.ts";
+import { writeReadmeStats } from "./readme.ts";
 import { buildProfileReport } from "./report.ts";
 import {
   type FindingReview,
@@ -332,7 +333,10 @@ export async function runProfile(
     join(paths.generated, "index.json"),
     `${JSON.stringify(profiles.map(indexEntry), null, 1)}\n`,
   );
-  await writeCatalog(profiles, ctx.now, log);
+  const catalog = await writeCatalog(profiles, ctx.now, log);
+  // A whole run only: a one-plugin run leaves README.md's numbers to the next nightly one.
+  if (!opts.plugin && !opts.limit)
+    await writeReadmeStats(profiles, catalog, census.generatedAt, log);
   await mkdir(join(paths.root, "docs", "reports"), { recursive: true });
   await writeFile(
     join(paths.root, "docs", "reports", "profiles-latest.md"),

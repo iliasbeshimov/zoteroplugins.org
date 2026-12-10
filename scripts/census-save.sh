@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Saves a census run's snapshot to main (the census workflow's "Commit snapshot" step).
 #
-# Commits data/census, data/generated, data/slugs.json, data/submissions and the icons, then
-# rebases on main and pushes, up to five times: a push to main between the two (a release, a hand
-# fix) is rejected as behind, and GitHub sometimes refuses a push outright (500 on 2026-11-04).
+# Commits data/census, data/generated, data/slugs.json, data/submissions, the icons and
+# README.md's numbers, then rebases on main and pushes, up to five times: a push to main between
+# the two (a release, a hand fix) is rejected as behind, and GitHub sometimes refuses a push
+# outright (500 on 2026-11-04).
 #
 # When main changed the same files during the run (a release listed by hand with `census --only`
 # and `profile -p`, a catalogue regenerated after a picks edit: 2026-12-09), the rebase stops on a
@@ -13,8 +14,9 @@
 #     whose census rows main changed are measured again (`census --only`), so a release listed
 #     by hand stays listed (past the census's own day, its history files stay the run's);
 #     data/slugs.json keeps both sides' entries; anything else is main's;
-#   - the files built from every profile (index, catalogue, grade state and grade log) start from
-#     main's and are rebuilt by `profile`, which only redoes changed plugins, then `icons`.
+#   - the files built from every profile (index, catalogue, grade state, grade log and README.md,
+#     whose prose is main's and whose numbers `profile` rewrites) start from main's and are
+#     rebuilt by `profile`, which only redoes changed plugins, then `icons`.
 # An alert published during the run may freeze a repository whose release the run had already
 # picked: before pushing, those repos are measured again under main's data/advisories.json
 # (scripts/census-refrozen.sh), so the snapshot never lists a release from after the freeze.
@@ -32,10 +34,10 @@ branch=${BRANCH:-main}
 tries=${SAVE_TRIES:-5}
 wait=${SAVE_WAIT:-15}
 msg=${1:?usage: census-save.sh "<commit message>"}
-paths=(data/census data/generated data/slugs.json data/submissions site/public/icons)
+paths=(data/census data/generated data/slugs.json data/submissions site/public/icons README.md)
 # Built from all the profiles at the end of a profile run: always main's, then rebuilt.
 derived=(data/generated/index.json data/generated/catalog.json data/generated/grade-state.json
-  data/generated/grade-log.json)
+  data/generated/grade-log.json README.md)
 # More repos than this changed on main: keep the run's rows rather than measure them all again.
 max_remeasure=50
 
