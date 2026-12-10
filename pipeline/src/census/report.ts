@@ -6,7 +6,7 @@ interface Meta {
   generatedAt: string;
   zoteroVersions: ZoteroVersions;
   funnel: Record<string, number>;
-  queries: { source: string; query: string; repos: number }[];
+  queries: { source: string; query: string; repos: number; incomplete?: string }[];
 }
 
 const fmt = (n: number | null | undefined) =>
@@ -78,6 +78,14 @@ export function buildReport(rows: CensusRow[], meta: Meta): string {
     return [s, fmt(nominated), fmt(confirmed), fmt(only)];
   });
   out.push(table(["Source", "Nominated", "Confirmed plugins", "Found only here"], bySource));
+  const short = meta.queries.filter((q) => q.incomplete);
+  if (short.length) {
+    out.push(
+      `**Searches missing results in this run** (their counts above are low; known plugins stay in the census): ${short
+        .map((q) => `${q.source} \`${q.query}\`: ${q.incomplete}`)
+        .join(". ")}.`,
+    );
+  }
   const newFinds = plugins.filter((p) => p.newFind);
   out.push(
     `**${newFinds.length} confirmed plugins (${pct(newFinds.length, plugins.length)}) appear in none of the curated lists** (Add-on Market, its tracked list, zotero-chinese, the research sheet, Zotero's archived wiki page).`,

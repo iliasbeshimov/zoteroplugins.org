@@ -4,6 +4,13 @@ import { dirname, join } from "node:path";
 
 export const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+export interface RetryHooks {
+  /** Abort an attempt that takes longer than this, reading its body included, and retry it. */
+  timeoutMs?: number;
+  /** Told about each answer or error that is retried, and how long until the next try. */
+  onRetry?: (why: string, waitMs: number) => void;
+}
+
 /**
  * fetch with retries on network errors, 5xx and rate limiting (429, or 403 with a retry-after or
  * exhausted-quota header). Waits as long as GitHub asks.
@@ -12,14 +19,18 @@ export async function fetchWithRetry(
   url: string,
   init: RequestInit = {},
   retries = 4,
+  hooks: RetryHooks = {},
 ): Promise<Response> {
   for (let attempt = 0; ; attempt++) {
     let res: Response;
     try {
-      res = await fetch(url, init);
+      const signal = hooks.timeoutMs ? AbortSignal.timeout(hooks.timeoutMs) : init.signal;
+      res = await fetch(url, { ...init, signal });
     } catch (error) {
       if (attempt >= retries) throw error;
-      await sleep(1000 * 2 ** attempt);
+      const wait = 1000 * 2 ** attempt;
+      hooks.onRetry?.(errorText(error), wait);
+      await sleep(wait);
       continue;
     }
     const limited =
@@ -27,12 +38,44 @@ export async function fetchWithRetry(
       (res.status === 403 &&
         (res.headers.has("retry-after") || res.headers.get("x-ratelimit-remaining") === "0"));
     if ((limited || res.status >= 500) && attempt < retries) {
-      await res.body?.cancel();
-      await sleep(retryDelayMs(res, attempt));
+      const wait = retryDelayMs(res, attempt);
+      if (hooks.onRetry) hooks.onRetry(await describeAnswer(res), wait);
+      else await res.body?.cancel();
+      await sleep(wait);
       continue;
     }
     return res;
   }
+}
+
+/** A failed request's error in one line, with the cause fetch hides behind "fetch failed". */
+export function errorText(error: unknown): string {
+  if (!(error instanceof Error)) return String(error);
+  const cause = error.cause as { code?: string; message?: string } | undefined;
+  const why = cause?.code ?? cause?.message;
+  return `${error.name}: ${error.message}${why ? ` (${why})` : ""}`;
+}
+
+/** A failed answer in one line: its status, GitHub's rate-limit headers and its message. */
+export async function describeAnswer(res: Response): Promise<string> {
+  const header = (name: string) => res.headers.get(name);
+  const parts = [`HTTP ${res.status}`];
+  const retryAfter = header("retry-after");
+  if (retryAfter !== null) parts.push(`retry-after ${retryAfter} s`);
+  const remaining = header("x-ratelimit-remaining");
+  if (remaining !== null) {
+    const resource = header("x-ratelimit-resource");
+    parts.push(
+      `${remaining} of ${header("x-ratelimit-limit") ?? "?"} left${resource ? ` (${resource})` : ""}`,
+    );
+  }
+  const body = await res.text().catch(() => "");
+  let message = body;
+  try {
+    message = (JSON.parse(body) as { message?: string }).message ?? body;
+  } catch {}
+  message = message.replace(/\s+/g, " ").trim().slice(0, 200);
+  return `${parts.join(", ")}${message ? `: ${message}` : ""}`;
 }
 
 function retryDelayMs(res: Response, attempt: number): number {

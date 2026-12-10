@@ -54,7 +54,24 @@ export interface Discovery {
   candidates: Map<string, Set<SourceId>>;
   addonMarket: Map<string, AddonMarketEntry>;
   sheet: Map<string, SheetRow>;
-  queries: { source: SourceId; query: string; repos: number }[];
+  queries: DiscoveryQuery[];
+}
+
+export interface DiscoveryQuery {
+  source: SourceId;
+  query: string;
+  repos: number;
+  /**
+   * Set when some of the query's GitHub searches failed or came back partial, so `repos` is short
+   * by an unknown amount: how many, and why. Refresh runs carry it with the counts.
+   */
+  incomplete?: string;
+}
+
+/** A search query's repositories, and its requests whose answers came back short. */
+export interface SearchResult {
+  repos: Set<string>;
+  failed: string[];
 }
 
 const ADDON_MARKET_URL =
@@ -133,49 +150,80 @@ async function getText(url: string, userAgent: string): Promise<string> {
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
 /** Repository search beyond the 1,000-result cap by bisecting the creation-date range. */
-async function searchRepositories(gh: GitHub, q: string): Promise<Set<string>> {
+export async function searchRepositories(
+  gh: GitHub,
+  q: string,
+  log: (msg: string) => void = () => {},
+): Promise<SearchResult> {
   const out = new Set<string>();
+  const failed: string[] = [];
   const walk = async (from: Date, to: Date): Promise<void> => {
-    const scoped = `${q} created:${isoDay(from)}..${isoDay(to)}`;
-    const first = await gh.search<{ full_name: string }>("repositories", scoped, 1);
+    const range = `created:${isoDay(from)}..${isoDay(to)}`;
+    const scoped = `${q} ${range}`;
+    const first = await gh.search<{ full_name: string }>("repositories", scoped, 1, log);
     if (first.total > 1000 && to.getTime() - from.getTime() > 86_400_000) {
       const mid = new Date((from.getTime() + to.getTime()) / 2);
       await walk(from, mid);
       await walk(new Date(mid.getTime() + 86_400_000), to);
       return;
     }
+    if (first.failed) failed.push(`${range} page 1: ${first.failed}`);
     for (const item of first.items) out.add(item.full_name.toLowerCase());
     const pages = Math.min(10, Math.ceil(first.total / 100));
     for (let page = 2; page <= pages; page++) {
-      const r = await gh.search<{ full_name: string }>("repositories", scoped, page);
+      const r = await gh.search<{ full_name: string }>("repositories", scoped, page, log);
+      if (r.failed) failed.push(`${range} page ${page}: ${r.failed}`);
       for (const item of r.items) out.add(item.full_name.toLowerCase());
     }
   };
   await walk(new Date("2008-01-01"), new Date());
-  return out;
+  return { repos: out, failed };
 }
 
 /** Code search beyond the 1,000-result cap by bisecting file size (index covers < 384 KB). */
-async function searchCode(gh: GitHub, q: string): Promise<Set<string>> {
+export async function searchCode(
+  gh: GitHub,
+  q: string,
+  log: (msg: string) => void = () => {},
+): Promise<SearchResult> {
   const out = new Set<string>();
+  const failed: string[] = [];
   const walk = async (lo: number, hi: number): Promise<void> => {
-    const scoped = `${q} size:${lo}..${hi}`;
-    const first = await gh.search<{ repository: { full_name: string } }>("code", scoped, 1);
+    const range = `size:${lo}..${hi}`;
+    const scoped = `${q} ${range}`;
+    const first = await gh.search<{ repository: { full_name: string } }>("code", scoped, 1, log);
+    // A range split in two is searched again by its halves: its own answer, whole or not, is moot.
     if (first.total > 1000 && hi - lo > 1) {
       const mid = Math.floor((lo + hi) / 2);
       await walk(lo, mid);
       await walk(mid + 1, hi);
       return;
     }
+    if (first.failed) failed.push(`${range} page 1: ${first.failed}`);
     for (const item of first.items) out.add(item.repository.full_name.toLowerCase());
     const pages = Math.min(10, Math.ceil(first.total / 100));
     for (let page = 2; page <= pages; page++) {
-      const r = await gh.search<{ repository: { full_name: string } }>("code", scoped, page);
+      const r = await gh.search<{ repository: { full_name: string } }>("code", scoped, page, log);
+      if (r.failed) failed.push(`${range} page ${page}: ${r.failed}`);
       for (const item of r.items) out.add(item.repository.full_name.toLowerCase());
     }
   };
   await walk(0, 384_000);
-  return out;
+  return { repos: out, failed };
+}
+
+/**
+ * One line on a query's failed requests for the census record: how many, and each distinct
+ * reason with its count (statuses and messages, not the ranges).
+ */
+export function incompleteNote(failed: string[]): string {
+  const reasons = new Map<string, number>();
+  for (const f of failed) {
+    const why = f.replace(/^\S+ page \d+: /, "");
+    reasons.set(why, (reasons.get(why) ?? 0) + 1);
+  }
+  const list = [...reasons].map(([why, n]) => (n > 1 ? `${why} (×${n})` : why)).join("; ");
+  return `${failed.length} search request${failed.length === 1 ? "" : "s"} failed: ${list}`;
 }
 
 /** The two curated lists whose per-plugin fields the census keeps (names, targets, sheet tags). */
@@ -266,7 +314,7 @@ export async function discover(
 ): Promise<Discovery> {
   const candidates = new Map<string, Set<SourceId>>();
   const queries: Discovery["queries"] = [];
-  const add = (source: SourceId, query: string, repos: Iterable<string>) => {
+  const add = (source: SourceId, query: string, repos: Iterable<string>, failed: string[] = []) => {
     let n = 0;
     for (const key of repos) {
       if (!isRepoKey(key)) continue;
@@ -274,9 +322,19 @@ export async function discover(
       candidates.get(key)?.add(source);
       n++;
     }
-    queries.push({ source, query, repos: n });
+    const entry: DiscoveryQuery = { source, query, repos: n };
+    if (failed.length) entry.incomplete = incompleteNote(failed);
+    queries.push(entry);
     log(`  ${source.padEnd(20)} ${String(n).padStart(5)}  ${query}`);
+    if (entry.incomplete) {
+      // An annotation on the run's page; known plugins stay candidates, new ones wait a week.
+      log(
+        `::warning::Census discovery: ${source} "${query}" is missing results. ${entry.incomplete}`,
+      );
+    }
   };
+  const searched = (source: SourceId, query: string, result: SearchResult) =>
+    add(source, query, result.repos, result.failed);
 
   // Curated lists
   const { addonMarket, sheet } = await loadSeeds(userAgent);
@@ -296,14 +354,18 @@ export async function discover(
 
   // GitHub search
   for (const topic of TOPICS) {
-    add("topic", `topic:${topic}`, await searchRepositories(gh, `topic:${topic} fork:true`));
+    searched(
+      "topic",
+      `topic:${topic}`,
+      await searchRepositories(gh, `topic:${topic} fork:true`, log),
+    );
   }
-  add(
+  searched(
     "name-or-description",
     "zotero in:name,description fork:true",
-    await searchRepositories(gh, "zotero in:name,description fork:true"),
+    await searchRepositories(gh, "zotero in:name,description fork:true", log),
   );
-  for (const q of CODE_QUERIES) add("code-search", q, await searchCode(gh, q));
+  for (const q of CODE_QUERIES) searched("code-search", q, await searchCode(gh, q, log));
 
   for (const template of TEMPLATES) {
     const forks = await gh.restPaginate<{ full_name: string }>(`/repos/${template}/forks`, 20);
