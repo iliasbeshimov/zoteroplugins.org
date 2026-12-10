@@ -240,7 +240,18 @@ function load(opts = {}) {
           return {};
         }
         t.opened = [url, name, features, args];
-        t.atlasWin = { closed: false, focus() {}, close() {} };
+        t.atlasWin = {
+          closed: false,
+          focused: 0,
+          focus() {
+            this.focused++;
+          },
+          close() {},
+          addEventListener(type, fn) {
+            if (type === "load") this.onload = fn;
+          },
+          setTimeout: (fn) => fn(),
+        };
         return t.atlasWin;
       },
     };
@@ -2460,6 +2471,8 @@ const run = async (name, fn) => {
         b.atlasWin,
         "the notice is the Atlas window's, so focus stays there",
       );
+      b.atlasWin.onload();
+      assert.equal(b.atlasWin.focused, 1, "a new Atlas window takes the focus once loaded");
       for (const grade of ["C", "–"]) {
         const t = await handoffRun({ spec: FROM, plugins: [entry({ grade })], updates: "hold" });
         assert.equal(t.installs.length, 0, `${grade}: not installed`);

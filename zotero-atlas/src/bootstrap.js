@@ -3125,6 +3125,17 @@ function openWindow(tab, pack, plugin) {
     `chrome,centerscreen,resizable,dialog=no,width=${width},height=${height}`,
     args,
   );
+  // Opened just as another window takes the focus back (the main window, as the first-run screen
+  // closes), it can come up behind that one: it takes the focus once it has loaded.
+  const win = atlasWindow;
+  win.addEventListener?.(
+    "load",
+    () =>
+      win.setTimeout(() => {
+        if (!win.closed) win.focus();
+      }, 0),
+    { once: true },
+  );
   return atlasWindow;
 }
 
