@@ -42,9 +42,9 @@ average, spread) and the reviews with text. The plugin lists are not published i
 the owner reads them, from the database:
 
 ```sh
-wrangler d1 execute zotero-atlas --remote --command "SELECT COUNT(*) FROM installs WHERE last_seen > datetime('now', '-30 days')"
-wrangler d1 execute zotero-atlas --remote --command "SELECT addon_id, COUNT(*) AS n FROM plugins WHERE removed_at IS NULL GROUP BY 1 ORDER BY n DESC"
-wrangler d1 execute zotero-atlas --remote --command "SELECT zotero, os, COUNT(*) AS n FROM installs GROUP BY 1, 2 ORDER BY n DESC"
+pnpm exec wrangler d1 execute zotero-atlas --remote --command "SELECT COUNT(*) FROM installs WHERE last_seen > datetime('now', '-30 days')"
+pnpm exec wrangler d1 execute zotero-atlas --remote --command "SELECT addon_id, COUNT(*) AS n FROM plugins WHERE removed_at IS NULL GROUP BY 1 ORDER BY n DESC"
+pnpm exec wrangler d1 execute zotero-atlas --remote --command "SELECT zotero, os, COUNT(*) AS n FROM installs GROUP BY 1, 2 ORDER BY n DESC"
 ```
 
 **Library guides** (`guides.js`; zoteroplugins.org/librarians/check and the box on /librarians).
@@ -58,9 +58,9 @@ seen on two runs in a row. `GET zoteroplugins.org/api/v1/box.json?pack=…` serv
 (zoteroplugins.org/data/box.json) and counts views per website by host name only. Owner's view:
 
 ```sh
-wrangler d1 execute zotero-atlas --remote --command "SELECT host, url, checks, plugins, attention, first_checked FROM guide_reports WHERE checks > 0 ORDER BY first_checked DESC"
-wrangler d1 execute zotero-atlas --remote --command "SELECT url, created_at, last_ok, alerts FROM guide_watches"
-wrangler d1 execute zotero-atlas --remote --command "SELECT host, SUM(n) AS views FROM box_views GROUP BY host ORDER BY views DESC"
+pnpm exec wrangler d1 execute zotero-atlas --remote --command "SELECT host, url, checks, plugins, attention, first_checked FROM guide_reports WHERE checks > 0 ORDER BY first_checked DESC"
+pnpm exec wrangler d1 execute zotero-atlas --remote --command "SELECT url, created_at, last_ok, alerts FROM guide_watches"
+pnpm exec wrangler d1 execute zotero-atlas --remote --command "SELECT host, SUM(n) AS views FROM box_views GROUP BY host ORDER BY views DESC"
 ```
 
 Deploy:
@@ -68,19 +68,19 @@ Deploy:
 ```sh
 cd server
 # a new database
-wrangler d1 create zotero-atlas            # paste the database_id into wrangler.toml
-wrangler d1 execute zotero-atlas --remote --file schema.sql
+pnpm exec wrangler d1 create zotero-atlas            # paste the database_id into wrangler.toml
+pnpm exec wrangler d1 execute zotero-atlas --remote --file schema.sql
 # the live database, once per file in migrations/, in order
-wrangler d1 execute zotero-atlas --remote --file migrations/0002-ratings.sql
-wrangler d1 execute zotero-atlas --remote --file migrations/0005-source-finder.sql
-wrangler d1 execute zotero-atlas --remote --file migrations/0003-guides.sql
+pnpm exec wrangler d1 execute zotero-atlas --remote --file migrations/0002-ratings.sql
+pnpm exec wrangler d1 execute zotero-atlas --remote --file migrations/0005-source-finder.sql
+pnpm exec wrangler d1 execute zotero-atlas --remote --file migrations/0003-guides.sql
 # website reviews (without these the form answers that reviews aren't open yet)
-wrangler secret put TURNSTILE_SECRET       # the zoteroplugins.org Turnstile widget's secret
-wrangler secret put EMAIL_KEY              # 64 hex characters, made once and kept
-wrangler secret put MAIL_API_KEY           # the mail service's key
+pnpm exec wrangler secret put TURNSTILE_SECRET       # the zoteroplugins.org Turnstile widget's secret
+pnpm exec wrangler secret put EMAIL_KEY              # 64 hex characters, made once and kept
+pnpm exec wrangler secret put MAIL_API_KEY           # the mail service's key
 # and in wrangler.toml [vars]: MAIL_PROVIDER ("resend" or "postmark") and MAIL_FROM
-wrangler deploy
+pnpm exec wrangler deploy
 ```
 
-Test locally: `wrangler d1 execute zotero-atlas --local --file schema.sql`, then `wrangler dev
+Test locally: `pnpm exec wrangler d1 execute zotero-atlas --local --file schema.sql`, then `pnpm exec wrangler dev
 --local --test-scheduled` and `curl "http://localhost:8787/__scheduled"` for the nightly job.

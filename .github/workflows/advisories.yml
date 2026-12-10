@@ -3,8 +3,8 @@ name: Advisories
 # A change to data/advisories.json (an alert published, a step towards lifting it done, an alert
 # lifted) goes on the site within minutes: check the file against the schema, rebuild, deploy.
 # Zotero Atlas reads the file straight from main, so it needs no deploy. Most changes come from
-# the security watch job in the private outreach repository, which pushes with a personal token
-# (pushes made with the built-in token wouldn't start this workflow).
+# the hourly security watch (security-watch.yml), which commits with the built-in token and then
+# starts this workflow itself (a push made with that token doesn't start workflows).
 on:
   push:
     branches: [main]
@@ -38,6 +38,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      - run: python3 scripts/security/lockcheck.py
       - run: pnpm install --frozen-lockfile
 
       - name: Check the file

@@ -143,7 +143,7 @@ describe("data/advisories.json", () => {
     const doc = Advisories.parse(
       JSON.parse(await readFile(new URL("../../data/advisories.json", import.meta.url), "utf8")),
     );
-    const ids = doc.advisories.map((a) => a.id);
+    const ids = [...doc.advisories, ...doc.past].map((a) => a.id).concat(doc.retired);
     expect(new Set(ids).size).toBe(ids.length);
   });
 

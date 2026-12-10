@@ -168,7 +168,7 @@
                     "type": "string",
                     "minLength": 1
                   },
-                  "description": "The malicious versions"
+                  "description": "The malicious versions; [\"*\"] when the registry took the whole package down"
                 }
               },
               "required": [
@@ -283,6 +283,86 @@
                             "after"
                           ],
                           "description": "Done when a version newer than `after` is out and no malware check flags it"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "bad-versions-out"
+                            },
+                            "ecosystem": {
+                              "type": "string",
+                              "enum": [
+                                "npm",
+                                "pypi"
+                              ]
+                            },
+                            "package": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "versions": {
+                              "minItems": 1,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "ecosystem",
+                            "package",
+                            "versions"
+                          ],
+                          "description": "Done when the registry serves none of the alert's bad versions of the package (removed, yanked, or the package taken down) or OSV names a fixed version for each; [\"*\"]: when the registry has taken the package down"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "newest-clean"
+                            },
+                            "ecosystem": {
+                              "type": "string",
+                              "enum": [
+                                "npm",
+                                "pypi"
+                              ]
+                            },
+                            "package": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "ecosystem",
+                            "package"
+                          ],
+                          "description": "Done while the newest version the registry serves isn't a bad one and a malware check found it clean"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "quiet-period"
+                            },
+                            "hours": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "hours"
+                          ],
+                          "description": "Done when that many hours have passed since the last sign of trouble (a bad version's upload, an OSV entry on one, a report opened after the alert), and since the alert"
                         },
                         {
                           "type": "object",
@@ -572,7 +652,7 @@
                     "type": "string",
                     "minLength": 1
                   },
-                  "description": "The malicious versions"
+                  "description": "The malicious versions; [\"*\"] when the registry took the whole package down"
                 }
               },
               "required": [
@@ -687,6 +767,86 @@
                             "after"
                           ],
                           "description": "Done when a version newer than `after` is out and no malware check flags it"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "bad-versions-out"
+                            },
+                            "ecosystem": {
+                              "type": "string",
+                              "enum": [
+                                "npm",
+                                "pypi"
+                              ]
+                            },
+                            "package": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "versions": {
+                              "minItems": 1,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "ecosystem",
+                            "package",
+                            "versions"
+                          ],
+                          "description": "Done when the registry serves none of the alert's bad versions of the package (removed, yanked, or the package taken down) or OSV names a fixed version for each; [\"*\"]: when the registry has taken the package down"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "newest-clean"
+                            },
+                            "ecosystem": {
+                              "type": "string",
+                              "enum": [
+                                "npm",
+                                "pypi"
+                              ]
+                            },
+                            "package": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "ecosystem",
+                            "package"
+                          ],
+                          "description": "Done while the newest version the registry serves isn't a bad one and a malware check found it clean"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "quiet-period"
+                            },
+                            "hours": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "hours"
+                          ],
+                          "description": "Done when that many hours have passed since the last sign of trouble (a bad version's upload, an OSV entry on one, a report opened after the alert), and since the alert"
                         },
                         {
                           "type": "object",
@@ -815,6 +975,60 @@
           "url",
           "publishedAt",
           "liftedAt"
+        ]
+      }
+    },
+    "retired": {
+      "default": [],
+      "description": "IDs of alerts withdrawn or taken down, kept so they're never used again (Zotero Atlas remembers a closed bar by its alert's ID)",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^ZPA-\\d{4}-\\d{3}$"
+      }
+    },
+    "dismissed": {
+      "default": [],
+      "description": "Alerts the owner took down: the watch doesn't publish them again for these versions",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "addon": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ecosystem": {
+            "type": "string",
+            "enum": [
+              "npm",
+              "pypi"
+            ]
+          },
+          "package": {
+            "type": "string",
+            "minLength": 1
+          },
+          "versions": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "addon",
+          "ecosystem",
+          "package",
+          "versions",
+          "at"
         ]
       }
     }

@@ -1,0 +1,66 @@
+name: Security watch
+
+# Every hour: the packages listed plugins install, run or bundle, their whole dependency trees and
+# our own stack, checked against OSV, npm, PyPI and a malware analysis (scripts/security). By its
+# rules it publishes, ticks, lifts and withdraws alerts in data/advisories.json, then starts
+# advisories.yml to deploy them; anything without public evidence goes to private issues in the
+# outreach repository. The log says only how many packages it checked, and nothing it learns from
+# the malware analysis is written to the cache, a commit or the log.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One writer of data/advisories.json at a time.
+concurrency:
+  group: security-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    # Ticks and lifts wait up to 40 minutes for a running census.
+    timeout-minutes: 58
+    # Its secrets (the malware analysis's key, the GitHub App's key) are this environment's, which
+    # only runs from main can reach.
+    environment: security-watch
+    permissions:
+      contents: write # data/advisories.json, through the contents API
+      actions: write # start advisories.yml after a change, see whether the census runs, prune old caches
+    env:
+      HAS_APP: ${{ secrets.SECURITY_APP_ID != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/security
+
+      # Registry facts only (versions, upload times, takedowns seen): what makes a removal visible.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/security
+          key: security-registry-${{ github.run_id }}
+          restore-keys: security-registry-
+
+      # A token that can only open and comment on issues in the private outreach repository.
+      # Without the App the run is a shadow run: it decides everything and writes nothing.
+      - id: app
+        if: env.HAS_APP == 'true'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.SECURITY_APP_ID }}
+          private-key: ${{ secrets.SECURITY_APP_KEY }}
+          owner: iliasbeshimov
+          repositories: zoteroplugins-outreach
+          permission-issues: write
+
+      - name: Watch
+        run: python3 scripts/security/watch.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SAFEDEP_API_KEY: ${{ secrets.SAFEDEP_API_KEY }}
+          SAFEDEP_TENANT_ID: ${{ secrets.SAFEDEP_TENANT_ID }}
+          OUTREACH_TOKEN: ${{ steps.app.outputs.token }}

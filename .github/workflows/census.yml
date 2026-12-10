@@ -92,6 +92,9 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
 
+      - name: No known malicious package in the lockfile
+        run: python3 scripts/security/lockcheck.py
+
       - run: pnpm install --frozen-lockfile
 
       # ETags, GraphQL responses and parsed manifests: keeps reruns cheap and within rate limits.

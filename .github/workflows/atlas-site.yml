@@ -58,6 +58,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - if: env.SKIP != '1'
+        run: python3 scripts/security/lockcheck.py
+      - if: env.SKIP != '1'
         run: pnpm install --frozen-lockfile
 
       - name: Deploy to Cloudflare Pages

@@ -10,14 +10,20 @@ import { IsoDateTime, RepoKey, Slug } from "./common.ts";
  * ordinary findings.
  *
  * Lifecycle: open (in `advisories`), then lifted: moved to `past` with `liftedAt`, which Atlas
- * ignores (it reads `advisories` only) and the site shows as a past alert for 90 days.
+ * ignores (it reads `advisories` only) and the site shows as a past alert for 90 days. The hourly
+ * security watch (scripts/security) publishes, ticks, lifts and withdraws alerts on malicious
+ * packages by its rules; a withdrawn alert, or one the owner takes down, leaves only its ID in
+ * `retired`.
  */
 
 /** A package on npm or PyPI, and the versions of it known to be malicious. */
 export const AdvisoryPackage = z.object({
   ecosystem: z.enum(["npm", "pypi"]),
   name: z.string().min(1),
-  versions: z.array(z.string().min(1)).min(1).describe("The malicious versions"),
+  versions: z
+    .array(z.string().min(1))
+    .min(1)
+    .describe('The malicious versions; ["*"] when the registry took the whole package down'),
 });
 
 /**
@@ -41,6 +47,34 @@ export const AdvisoryCheck = z.discriminatedUnion("type", [
       after: z.string().min(1),
     })
     .describe("Done when a version newer than `after` is out and no malware check flags it"),
+  z
+    .object({
+      type: z.literal("bad-versions-out"),
+      ecosystem: z.enum(["npm", "pypi"]),
+      package: z.string().min(1),
+      versions: z.array(z.string().min(1)).min(1),
+    })
+    .describe(
+      "Done when the registry serves none of the alert's bad versions of the package (removed, " +
+        'yanked, or the package taken down) or OSV names a fixed version for each; ["*"]: when ' +
+        "the registry has taken the package down",
+    ),
+  z
+    .object({
+      type: z.literal("newest-clean"),
+      ecosystem: z.enum(["npm", "pypi"]),
+      package: z.string().min(1),
+    })
+    .describe(
+      "Done while the newest version the registry serves isn't a bad one and a malware check " +
+        "found it clean",
+    ),
+  z
+    .object({ type: z.literal("quiet-period"), hours: z.number().int().positive() })
+    .describe(
+      "Done when that many hours have passed since the last sign of trouble (a bad version's " +
+        "upload, an OSV entry on one, a report opened after the alert), and since the alert",
+    ),
   z
     .object({
       type: z.literal("repo-file-lacks"),
@@ -131,6 +165,25 @@ export const Advisories = z.object({
     .array(Advisory.extend({ liftedAt: IsoDateTime }))
     .default([])
     .describe("Lifted: Atlas ignores them; the site shows a past-alert line for 90 days"),
+  retired: z
+    .array(z.string().regex(/^ZPA-\d{4}-\d{3}$/))
+    .default([])
+    .describe(
+      "IDs of alerts withdrawn or taken down, kept so they're never used again (Zotero Atlas " +
+        "remembers a closed bar by its alert's ID)",
+    ),
+  dismissed: z
+    .array(
+      z.object({
+        addon: z.string().min(1),
+        ecosystem: z.enum(["npm", "pypi"]),
+        package: z.string().min(1),
+        versions: z.array(z.string().min(1)).min(1),
+        at: IsoDateTime,
+      }),
+    )
+    .default([])
+    .describe("Alerts the owner took down: the watch doesn't publish them again for these versions"),
 });
 
 export type Advisory = z.infer<typeof Advisory>;
