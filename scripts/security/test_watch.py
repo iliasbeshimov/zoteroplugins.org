@@ -333,6 +333,21 @@ class Valves(unittest.TestCase):
         self.assertEqual([n["kind"] for n in notices], ["own"])
 
 
+class GH:
+    """The outreach repository's issues API: `issues` carry the security labels; calls are recorded."""
+
+    def __init__(self, issues):
+        self.issues, self.calls = issues, []
+
+    def github(self, method, path, body=None, token=None):
+        self.calls.append((method, path, body))
+        if method == "GET":
+            return 200, self.issues if "labels=security-notice" in path else []
+        if method == "POST" and path.endswith("/issues"):
+            return 201, {"number": 99, "state": "open", "body": body["body"]}
+        return 201, {}
+
+
 def open_alert(published_hours=80, versions=("1.0.1",), name="pkg", eco="npm"):
     a = decide.draft(empty_doc(), NOW - timedelta(hours=published_hours), plugin(1), eco, name, list(versions), "warned",
                      [], NOW - timedelta(hours=published_hours + 1), [])
@@ -424,6 +439,61 @@ class Lifecycle(unittest.TestCase):
         ev = Evidence(reg={("npm", "pkg"): s}, queried=[("npm", "pkg", "1.0.1"), ("npm", "pkg", "1.0.2")])
         doc, actions, notices, _ = run(open_alert(), ev, {("npm", "pkg"): [runs()]})
         self.assertEqual([n["kind"] for n in notices], ["stuck"])
+
+    def _aged(self, versions, done):
+        d = open_alert(published_hours=20 * 24, versions=versions)
+        for st in d["advisories"][0]["steps"]:
+            st["doneAt"] = done.get(st["id"])
+        return d
+
+    def test_a_clean_reupload_under_a_bad_number_is_flagged_after_14_days(self):
+        # 1.0.1 and 1.0.2 were bad and pulled; 16 days ago a clean file came back as 1.0.2
+        s = summ({"1.0.0": ago(days=40), "1.0.2": ago(days=16)},
+                 removed={"1.0.1": {"removedAt": ago(days=19), "at": ago(days=21)}})
+        ev = Evidence(reg={("npm", "pkg"): s}, sd={("npm", "pkg", "1.0.2"): verdict("clean")},
+                      queried=[("npm", "pkg", "1.0.1"), ("npm", "pkg", "1.0.2")])
+        doc, actions, notices, _ = run(self._aged(("1.0.1", "1.0.2"), {"quiet": ago(days=15)}), ev,
+                                       {("npm", "pkg"): [runs()]})
+        self.assertEqual(len(doc["advisories"]), 1)
+        w = [n for n in notices if n["kind"] == "waiting"]
+        self.assertEqual([n["key"] for n in w], ["waiting:ZPA-2026-001"])
+        self.assertEqual(w[0]["steps"], ["pulled-1", "newest-clean-1"])
+        self.assertIn("clean re-upload", w[0]["hints"][0])
+        # rendered as one private issue
+        gh = GH([])
+        watch.send_notices(watch.Private(gh, "t"), w)
+        posts = [b for m, p, b in gh.calls if m == "POST" and p.endswith("/issues")]
+        self.assertEqual(len(posts), 1)
+        self.assertIn("Why it may not lift by itself", posts[0]["body"])
+        self.assertIn("<!-- security-key: waiting:ZPA-2026-001 -->", posts[0]["body"])
+
+    def test_a_bad_version_above_the_real_releases_is_flagged_after_14_days(self):
+        # 2.0.0, published by whoever had the account, sits above the real 1.0.x line
+        s = summ({"1.0.0": ago(days=40), "1.0.3": ago(days=16)},
+                 removed={"1.0.1": {"removedAt": ago(days=19), "at": ago(days=21)},
+                          "2.0.0": {"removedAt": ago(days=18), "at": ago(days=20)}})
+        ev = Evidence(reg={("npm", "pkg"): s}, sd={("npm", "pkg", "1.0.3"): verdict("clean")},
+                      queried=[("npm", "pkg", v) for v in ("1.0.1", "1.0.3", "2.0.0")])
+        d = self._aged(("1.0.1", "2.0.0"), {"pulled-1": ago(days=18), "quiet": ago(days=15)})
+        doc, actions, notices, _ = run(d, ev, {("npm", "pkg"): [runs()]})
+        a = doc["advisories"][0]
+        self.assertIsNone({st["id"]: st["doneAt"] for st in a["steps"]}["newest-clean-1"])
+        w = [n for n in notices if n["kind"] == "waiting"]
+        self.assertEqual(w[0]["steps"], ["newest-clean-1"])
+        self.assertIn("numbered above the newest real release (1.0.3)", w[0]["hints"][0])
+        # 13 days after the last step done: nothing yet
+        d = self._aged(("1.0.1", "2.0.0"), {"pulled-1": ago(days=18), "quiet": ago(days=13)})
+        self.assertEqual([n for n in run(d, ev, {("npm", "pkg"): [runs()]})[2] if n["kind"] == "waiting"], [])
+
+    def test_a_waiting_reminder_comes_weekly_at_most(self):
+        key = "waiting:ZPA-2026-001"
+        for updated, state, comments in ((ago(days=3), "open", 0), (ago(days=8), "open", 1), (ago(days=8), "closed", 0)):
+            gh = GH([{"number": 7, "state": state, "updated_at": updated, "body": f"<!-- security-key: {key} -->"}])
+            p = watch.Private(gh, "t")
+            for _ in range(3):  # hourly runs the same day
+                p.send(key, "security-notice", "t", "b", comment="c", every=timedelta(days=7), now=NOW)
+            self.assertEqual(sum(1 for m, path, _ in gh.calls if m == "POST" and path.endswith("/comments")), comments)
+            self.assertFalse(any(m == "POST" and path.endswith("/issues") for m, path, _ in gh.calls))
 
     def test_census_running_publishes_but_leaves_steps(self):
         d = open_alert()

@@ -23,9 +23,12 @@ install would have picked it, and either it still would or that was in the last 
 ("warned"). An old bad version that a newer clean one has replaced publishes nothing.
 
 Lift (to `past`) when every step is done: the bad versions are gone from the registry or OSV names
-a fixed version; the newest version is checked clean; 72 hours without a new bad sign; plus any
-extra steps (a repository cleaned, a release taken down). A step that can't be told this run
-(a registry or a check that didn't answer) keeps its state. Withdraw (removed, no past line, its
+a fixed version; a version newer than every bad one is checked clean; 72 hours without a new bad
+sign; plus any extra steps (a repository cleaned, a release taken down). A step that can't be told
+this run (a registry or a check that didn't answer) keeps its state. No step done for 14 days while
+it waits on the newest version or the quiet period: a private issue, then a reminder at most
+weekly (a clean re-upload under a bad number, or a bad version numbered above the real releases,
+never lifts by the rules alone). Withdraw (removed, no past line, its
 ID retired) when every bad version has been taken back by a source (OSV withdrew the entry, the
 malware check now says clean, the registry serves a version it had taken down) and no bad sign is
 left. More than 20 plugins in one run: publish nothing, page the owner.
@@ -41,6 +44,7 @@ from registry import TAKEN_DOWN, newest, served, upload_time
 REGISTRY = {"pypi": "PyPI", "npm": "npm"}
 QUIET_HOURS = 72
 STUCK_HOURS = 48
+WAITING_DAYS = 14  # no step done for this long, waiting on the newest version or the quiet period
 RECENT_DAYS = 30
 BREAKER = 20
 MALWARE_WORDS = re.compile(r"malware|malicious|compromis|backdoor|hijack|hacked", re.I)
@@ -482,6 +486,37 @@ def _stuck(a, ev, now, status):
     return None
 
 
+def _waiting(a, ev, now, status):
+    """An alert with no step done for over WAITING_DAYS that still waits on the newest version or the
+    quiet period: (since, the steps it waits on, hints), else None. Two ways the rules alone never
+    lift one: a clean re-upload under a bad version's number (it is the newest and it's on the
+    alert), and a bad version numbered above the real releases (nothing newer comes for a long time)."""
+    kinds = {st["id"]: (st.get("check") or {}).get("type") for st in a.get("steps") or []}
+    waiting = [sid for sid, d, _ in status if d is not True]
+    if not any(kinds.get(sid) in ("newest-clean", "registry-newer-clean", "quiet-period") for sid in waiting):
+        return None
+    times = [parse_ts(a.get("publishedAt"))] + [parse_ts(st.get("doneAt")) for st in a.get("steps") or []]
+    since = max((t for t in times if t), default=None)
+    if not since or now - since <= timedelta(days=WAITING_DAYS):
+        return None
+    hints = []
+    for p in a.get("packages") or []:
+        eco, name = p["ecosystem"], p["name"]
+        bad = [v for v in p["versions"] if v != "*"]
+        nv = newest(eco, ev.summary(eco, name) or {})
+        if not bad or not nv:
+            continue
+        top = max(bad, key=lambda v: vkey(eco, v))
+        if nv in bad:
+            hints.append(f"{name} {nv}, the newest on {REGISTRY[eco]}, has a bad version's number: if it's a clean "
+                         f"re-upload, the rules can't tell it from the bad one. Check it, then lift by hand or take "
+                         f"{nv} off the alert.")
+        elif vkey(eco, nv) < vkey(eco, top):
+            hints.append(f"{name} {top}, a bad version, is numbered above the newest real release ({nv}), so a "
+                         f"release past it may not come for a long time. If {nv} is checked clean, lift by hand.")
+    return since, waiting, hints
+
+
 # ---------- the run ----------
 
 def _matches(a, addon, eco, name):
@@ -658,6 +693,10 @@ def run(doc, ev, uses, now, repo_check, repos_of=lambda eco, name: [], plugin_re
                 if stuck:
                     notices.append({"key": f"stuck:{a['id']}:{stuck[0]}", "kind": "stuck", "advisory": _clean(a),
                                     "why": stuck[1], "status": status})
+                waits = _waiting(a, ev, now, status)
+                if waits:
+                    notices.append({"key": f"waiting:{a['id']}", "kind": "waiting", "advisory": _clean(a),
+                                    "since": iso(waits[0]), "steps": waits[1], "hints": waits[2], "status": status})
     if actions:
         doc["updatedAt"] = iso(now)
     msg = ("Advisories: " + "; ".join(_say(k, i, x) for k, i, x in actions)) if actions else None

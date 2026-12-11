@@ -438,11 +438,17 @@ class Private:
                             token=self.token)
             self.labels.add(label)
 
-    def send(self, key, label, title, body, comment=None, close=False):
+    def send(self, key, label, title, body, comment=None, close=False, every=None, now=None):
+        """Opens the key's issue once; after that adds `comment` if given. With `every`, the comment
+        waits until the issue has been quiet that long, and a closed issue gets none."""
         if not self.live:
             log(f"[shadow] {label} {key}: {title}\n{body if key not in (self.known or {}) else comment or ''}\n")
             return
         it = self._index().get(key)
+        if it is not None and comment and every:
+            last = parse_ts(it.get("updated_at"))
+            if it.get("state") == "closed" or (last and (now or utcnow()) - last < every):
+                comment = None
         if it is None:
             self._label(label)
             st, d = self.net.github("POST", f"repos/{OUTREACH}/issues", {
@@ -457,6 +463,7 @@ class Private:
         elif comment:
             self.net.github("POST", f"repos/{OUTREACH}/issues/{it['number']}/comments",
                             {"body": f"{AGENT}\n{comment}"}, token=self.token)
+            it["updated_at"] = iso(now or utcnow())
         if close and it.get("state") != "closed":
             self.net.github("PATCH", f"repos/{OUTREACH}/issues/{it['number']}", {"state": "closed"}, token=self.token)
 
@@ -529,6 +536,15 @@ def send_notices(priv, notices):
             st = "\n".join(f"- {'✓' if d else '…'} {sid}: {why}" for sid, d, why in n.get("status") or [])
             priv.send(n["key"], "security-notice", f"Security: {a['id']} can't lift by itself",
                       f"**{n['why']}.** Every other step is done. Lift it by hand if the new version is fine.\n\n{st}")
+        elif k == "waiting":
+            a = n["advisory"]
+            st = "\n".join(f"- {'✓' if d else '…'} {sid}: {why}" for sid, d, why in n.get("status") or [])
+            hints = n.get("hints") or []
+            why = ("\n\nWhy it may not lift by itself:" + "".join(f"\n- {h}" for h in hints)) if hints else ""
+            text = (f"**{a['id']} ({a['name']}) has had no step done since {n['since'][:10]}.** It waits on: "
+                    f"{', '.join(n['steps'])}.{why}\n\n{st}")
+            priv.send(n["key"], "security-notice", f"Security: {a['id']} has waited over {decide.WAITING_DAYS} days",
+                      text, comment=text, every=timedelta(days=7))
         elif k == "own":
             where = n.get("where")
             body = (f"**Our own stack: {n['name']} {', '.join(n['versions'])} is flagged.** No public alert.\n\nWhere:\n"
