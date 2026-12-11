@@ -11,9 +11,15 @@ import { PACKS, packPath } from "./packs.ts";
  * ones, which people still look up ("ZotFile on Zotero 7"). Forks, cards with nothing to install
  * and cards for deleted repos stay reachable from the site but out of search indexes. The sitemap
  * lists exactly the indexable pages.
+ *
+ * A card waits for its summary before it's indexed: until then the page says "Description coming
+ * soon", and search engines judge the whole site by pages like that. In the six weeks to
+ * 2026-12-11 none of the 364 cards without one had a single search impression, while cards with
+ * one did at every usage level, so the summary is the line, not installs or stars.
  */
 export const indexable = (p: Plugin): boolean =>
-  !p.hidden || p.hiddenReason === "legacy" || p.hiddenReason === "retired";
+  (!p.hidden || p.hiddenReason === "legacy" || p.hiddenReason === "retired") &&
+  p.description !== null;
 
 /** The guide pages (lib/guides.ts), which answer the questions people search for. */
 const GUIDE_PATHS = [
