@@ -28,11 +28,11 @@ needs from you and where it sends your data, with the evidence one click away.</
 <!-- Between the census: markers, `pnpm atlas profile` rewrites the text every night: edit
      pipeline/src/profile/readme.ts, not the text. -->
 <!-- census:numbers -->
-Counted by the census on 10 December 2026. This section is rewritten every night.
+Counted by the census on 11 December 2026. This section is rewritten every night.
 
 - **2,282** Zotero plugins tracked on GitHub
 - **1,840** listed in the catalogue
-- **558** installed in a live Zotero and watched: 531 did just what they said
+- **557** installed in a live Zotero and watched: 530 did just what they said
 
 | Grade | Means | Plugins | Share |
 | :---: | --- | ---: | ---: |
@@ -53,8 +53,8 @@ Some of the most downloaded Zotero plugins are graded C. Each card shows the evi
 | [llm-for-zotero](https://zoteroplugins.org/p/llm-for-zotero) | 1.1M | its AI agent can run commands and code on your computer; by default its JavaScript runs without asking you |
 | [Awesome GPT](https://zoteroplugins.org/p/zotero-gpt) | 628k | it runs encrypted code we can't read, and 2 more findings |
 | [Zotero IF](https://zoteroplugins.org/p/zotero-if) | 606k | its code is obfuscated: deliberately scrambled, so we couldn't check all of it |
-| [AI Paper Chat](https://zoteroplugins.org/p/paper-chat-for-zotero) | 388k | updates itself outside Zotero's updater |
-| [Garden](https://zoteroplugins.org/p/garden-for-zotero) | 301k | it installs other add-ons |
+| [AI Paper Chat](https://zoteroplugins.org/p/paper-chat-for-zotero) | 390k | updates itself outside Zotero's updater |
+| [Garden](https://zoteroplugins.org/p/garden-for-zotero) | 302k | it installs other add-ons |
 | [Doc2X AI文档翻译解析插件](https://zoteroplugins.org/p/doc2xzoteroplugin9) | 204k | its code is obfuscated: deliberately scrambled, so we couldn't check all of it |
 | [Nutstore](https://zoteroplugins.org/p/zotero-plugin-nutstore) | 160k | its code is obfuscated in a bundled package (\@nutstore/sso-js), not in the plugin's own code |
 
