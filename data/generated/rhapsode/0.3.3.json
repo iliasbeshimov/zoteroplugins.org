@@ -57,8 +57,8 @@
  ],
  "analysis": {
   "schemaVersion": 1,
-  "analyzerVersion": "0.13.1",
-  "analyzedAt": "2026-11-03T21:27:11.131Z",
+  "analyzerVersion": "0.13.2",
+  "analyzedAt": "2026-12-11T00:14:38.918Z",
   "input": {
    "slug": "rhapsode",
    "version": "0.3.3",
@@ -325,6 +325,27 @@
   },
   "capabilities": [
    {
+    "id": "changes-addons",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "codeKey": "967b4a006e67",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 293,
+      "column": 12,
+      "snippet": "await old.uninstall();",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "removes other add-ons"
+     ]
+    }
+   },
+   {
     "id": "filesystem",
     "occurrences": 1,
     "inVendoredCodeOnly": false,
@@ -415,18 +436,18 @@
  "trustCard": {
   "schemaVersion": 1,
   "rulesVersion": "0.9.1-preview",
-  "computedAt": "2026-12-05T12:20:49.477Z",
+  "computedAt": "2026-12-11T00:14:38.918Z",
   "appliesTo": {
    "slug": "rhapsode",
    "version": "0.3.3",
    "sha256": "d9031004efc7eeb25d6b96a844f322ec81293d272ff04bdd726c0feeccb6885c"
   },
   "inputs": {
-   "analyzerVersion": "0.13.1",
+   "analyzerVersion": "0.13.2",
    "provenanceCheckerVersion": "lite-0.4",
    "hostsTableVersion": "2026.11.25",
    "currentZotero": "10.0.10",
-   "inputHash": "335e72a092452c31e0b7213a22d802a5673a60db4ae97c0fdcf736bf05488bff"
+   "inputHash": "712b01680bbcb78d0a5fde49b0104ddfce2b8e7f52984d5e77f25d820474bfd8"
   },
   "facets": {
    "sourceTransparency": {
@@ -467,6 +488,12 @@
    "capabilities": {
     "badges": [
      {
+      "id": "changes-addons",
+      "label": "Changes other plugins",
+      "concern": "medium",
+      "detail": "Removes other plugins"
+     },
+     {
       "id": "process-launch",
       "label": "Launches programs on your computer",
       "concern": "medium"
@@ -479,6 +506,7 @@
     ],
     "concern": "medium",
     "drivers": [
+     "CAP-CHANGES-ADDONS",
      "CAP-MINOR",
      "CAP-PROCESS"
     ]
@@ -525,6 +553,7 @@
     "capabilities"
    ],
    "reasons": [
+    "Changes other plugins",
     "Launches programs on your computer"
    ]
   },
