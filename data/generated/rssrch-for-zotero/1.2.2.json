@@ -1147,7 +1147,8 @@
     },
     {
      "host": "discord.com",
-     "category": "unknown",
+     "category": "integration",
+     "provider": "Discord",
      "flags": [],
      "usage": "request",
      "inVendoredCode": false,
@@ -1537,7 +1538,8 @@
     },
     {
      "host": "upload.wikimedia.org",
-     "category": "unknown",
+     "category": "scholarly-api",
+     "provider": "Wikimedia Commons (files)",
      "flags": [],
      "usage": "request",
      "inVendoredCode": false,
@@ -1618,7 +1620,7 @@
     }
    ],
    "configurableEndpoints": [],
-   "hostsTableVersion": "2026.11.25"
+   "hostsTableVersion": "2026.12.11"
   },
   "capabilities": [
    {
@@ -1923,7 +1925,7 @@
  "trustCard": {
   "schemaVersion": 1,
   "rulesVersion": "0.9.1-preview",
-  "computedAt": "2026-12-11T00:14:38.918Z",
+  "computedAt": "2026-12-11T15:27:28.209Z",
   "appliesTo": {
    "slug": "rssrch-for-zotero",
    "version": "1.2.2",
@@ -1932,9 +1934,9 @@
   "inputs": {
    "analyzerVersion": "0.13.2",
    "provenanceCheckerVersion": "lite-0.4",
-   "hostsTableVersion": "2026.11.25",
+   "hostsTableVersion": "2026.12.11",
    "currentZotero": "10.0.10",
-   "inputHash": "7a5cf35902588ac52822003a640cdf909b7f2b6d139b787cb160555889abf653"
+   "inputHash": "3011eca2100626e66445aac0021097c8cb56208d4eb4b61a8fde1f61d94293ed"
   },
   "facets": {
    "sourceTransparency": {
@@ -1956,8 +1958,14 @@
     ]
    },
    "dataSharing": {
-    "value": "unknown-endpoints",
+    "value": "named-third-parties",
     "hosts": [
+     {
+      "category": "integration",
+      "hosts": [
+       "discord.com"
+      ]
+     },
      {
       "category": "scholarly-api",
       "hosts": [
@@ -1968,6 +1976,7 @@
        "eutils.ncbi.nlm.nih.gov",
        "pmc.ncbi.nlm.nih.gov",
        "pubmed.ncbi.nlm.nih.gov",
+       "upload.wikimedia.org",
        "www.ebi.ac.uk"
       ],
       "unconfirmed": [
@@ -1977,24 +1986,17 @@
       ]
      },
      {
-      "category": "unknown",
-      "hosts": [
-       "discord.com",
-       "upload.wikimedia.org"
-      ]
-     },
-     {
       "category": "zotero",
       "hosts": [
        "Zotero lookup services"
       ]
      }
     ],
-    "concern": "medium",
-    "label": "Contacts servers we couldn't identify: discord.com and upload.wikimedia.org",
+    "concern": "low",
+    "label": "Only contacts services we could identify",
     "legalRisk": false,
     "drivers": [
-     "DS-UNKNOWN"
+     "DS-NAMED"
     ]
    },
    "capabilities": {
@@ -2061,14 +2063,9 @@
    }
   },
   "overall": {
-   "label": "review-details",
-   "ruleId": "OV-REVIEW",
-   "drivers": [
-    "dataSharing"
-   ],
-   "reasons": [
-    "Contacts servers we couldn't identify: discord.com and upload.wikimedia.org"
-   ]
+   "label": "low-concern",
+   "ruleId": "OV-LOW",
+   "drivers": []
   }
  }
 }
