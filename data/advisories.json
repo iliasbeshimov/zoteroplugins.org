@@ -46,12 +46,15 @@
       "steps": [
         {
           "id": "pypi-pulled",
-          "text": "PyPI has pulled zotero-mcp-server 0.18.1",
+          "text": "PyPI doesn't serve zotero-mcp-server 0.18.1 or 0.18.2, or a fixed version is named",
           "check": {
-            "type": "registry-version-gone",
+            "type": "bad-versions-out",
             "ecosystem": "pypi",
             "package": "zotero-mcp-server",
-            "version": "0.18.1"
+            "versions": [
+              "0.18.1",
+              "0.18.2"
+            ]
           },
           "doneAt": "2026-12-10T20:38:34Z"
         },
@@ -89,19 +92,21 @@
         },
         {
           "id": "new-release",
-          "text": "A newer zotero-mcp-server is out, and no malware check flags it",
+          "text": "A zotero-mcp-server newer than every bad version is out on PyPI and checked clean",
           "check": {
-            "type": "registry-newer-clean",
+            "type": "newest-clean",
             "ecosystem": "pypi",
-            "package": "zotero-mcp-server",
-            "after": "0.18.2"
+            "package": "zotero-mcp-server"
           },
           "doneAt": null
         },
         {
-          "id": "reviewed",
-          "text": "We've checked the new release",
-          "check": null,
+          "id": "quiet",
+          "text": "72 hours pass with no new sign of trouble",
+          "check": {
+            "type": "quiet-period",
+            "hours": 72
+          },
           "doneAt": null
         }
       ],
