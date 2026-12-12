@@ -5,8 +5,9 @@
  * updates; sharing starts on without one, and the first report is answered by the sandbox proxy,
  * so it never reaches zoteroatlas.com), lets Zotero check for updates (one is graded lower in the
  * test catalogue, so Atlas holds it), and takes pictures of what Atlas adds: the button and its
- * dot, the bar, the Tools menu, Tools → Plugins, and the Atlas window, About last, where it
- * unticks "Share my plugin list". Pictures go to /results/shots, what it saw to
+ * dot, the bar, the Tools menu, Tools → Plugins, and the Atlas window: About, where it unticks
+ * "Share my plugin list", and last Backups, after letting the held update through so it gets a
+ * restore point of its own. Pictures go to /results/shots, what it saw to
  * /results/atlas.json. Then it tells the harness it's done.
  */
 const XHTML = "http://www.w3.org/1999/xhtml";
@@ -40,6 +41,10 @@ function startup() {
       },
     }),
   );
+  // Backups in the home folder, as beside ~/Zotero on a computer, before the first one (a minute
+  // after startup); the sandbox's data folder is in /tmp.
+  const home = Services.dirsvc.get("Home", Components.interfaces.nsIFile).path;
+  Services.prefs.setStringPref("extensions.zotero-atlas.backupDir", `${home}/Zotero Atlas Backups`);
   run()
     .catch((e) => out.errors.push(String(e?.stack || e)))
     .finally(done);
@@ -78,10 +83,13 @@ async function snap(win, name) {
   try {
     const w = win.innerWidth;
     const h = win.innerHeight;
+    // At ATLAS_SCALE=2, every screen pixel: a sharp 2x picture.
+    const dpr = win.devicePixelRatio || 1;
     const canvas = win.document.createElementNS(XHTML, "canvas");
-    canvas.width = w;
-    canvas.height = h;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
     const ctx = canvas.getContext("2d");
+    ctx.scale(dpr, dpr);
     ctx.drawWindow(
       win,
       0,
@@ -356,6 +364,53 @@ async function run() {
     await delay(3000);
     out.turnedOff.on = await zmAlerts();
   } else out.turnedOff = { skipped: zm ? "nothing held" : "not installed" };
+
+  // 9. A real update gets a restore point of its own, and the Backups tab lists it.
+  step("backups");
+  out.backups = await backupsTab(A);
+}
+
+/**
+ * Waits until the first full backup is over two minutes old (a restore point that recent covers
+ * the next update too), lets ZotMoov's held update through ("Update anyway") and waits for it,
+ * then pictures the Backups tab, which should list "before updating ZotMoov 1.2.32 → 1.2.34".
+ */
+async function backupsTab(A) {
+  const { AddonManager } = ChromeUtils.importESModule(
+    "resource://gre/modules/AddonManager.sys.mjs",
+  );
+  const zm = "zotmoov@wileyy.com";
+  const r = {};
+  let points = [];
+  for (const end = Date.now() + 240000; Date.now() < end; await delay(2000)) {
+    points = await A.backups.points();
+    if (points[0] && Date.now() - points[0].made > 125000) break;
+  }
+  r.before = points.length;
+  r.updated = await A.decide.update(zm);
+  for (const end = Date.now() + 90000; Date.now() < end; await delay(1000)) {
+    r.zotmoov = (await AddonManager.getAddonByID(zm))?.version;
+    if (r.zotmoov === "1.2.34") break;
+  }
+  r.after = (await A.backups.points()).length;
+  A.openWindow("backups");
+  const w = await waitFor(() => windowAt("zotero-atlas/content/atlas.xhtml"), 10000);
+  if (!w) return r;
+  await delay(4000);
+  const d = w.document;
+  d.getElementById("tab-backups").click();
+  await delay(2500);
+  r.title = d.querySelector("#bk-status .bk-title")?.textContent ?? null;
+  r.folder = d.querySelector("#bk-status .mnote")?.textContent ?? null;
+  r.points = [...d.querySelectorAll("#bk-list .bk-when")].map((e) => e.textContent.trim());
+  r.status = d.getElementById("status")?.textContent ?? "";
+  await snap(w, "14-backups");
+  // Narrower, for zoteroplugins.org's home page, where the picture is about 520 pixels wide.
+  w.resizeTo(740, w.outerHeight);
+  await delay(1000);
+  await snap(w, "14b-backups-narrow");
+  w.close();
+  return r;
 }
 
 /**
