@@ -10,6 +10,9 @@ import Tip from "./Tip.astro";
  * plain line; pills appear only when something applies: a heads-up (dormant, docs not in English) or
  * something that sets it apart (needs a key or sign-in, can use a local model, a fork). When no Zotero
  * version is picked in the list's filter, versions that leave out the current Zotero are marked.
+ *
+ * /browse lists every plugin, so each byte here counts 1,800 times: tooltips are shared (Tip.astro)
+ * and the styles are global under .pcard, which spares every element Astro's scoping attribute.
  */
 interface Props {
   p: Plugin;
@@ -40,7 +43,7 @@ const testTip = p.liveTest
   : "We checked its code but haven't run it in a live Zotero yet.";
 ---
 
-<article class="card">
+<article class="pcard">
   <div class="main">
     <div class="title">
       <PluginIcon slug={p.slug} name={p.name} jobs={p.jobs} size={28} />
@@ -52,7 +55,7 @@ const testTip = p.liveTest
       pills.length > 0 && (
         <div class="pills">
           {pills.map((f) => (
-            <Tip text={f.tip} class={`pill plain t-${f.tone}`}>
+            <Tip shared text={f.tip} class={`pill plain t-${f.tone}`}>
               {f.mark && <span aria-hidden="true" class="wen">{f.mark}</span>}
               {f.t}
             </Tip>
@@ -61,41 +64,41 @@ const testTip = p.liveTest
       )
     }
     <div class="meta">
-      <Tip text={compatTip} class={`compat tip-start${notCurrent ? " not-cur" : ""}`}>
+      <Tip shared text={compatTip} class={`compat tip-start${notCurrent ? " not-cur" : ""}`}>
         {p.worksWith.length ? `Zotero ${p.worksRange}` : "No Zotero version"}{notCurrent && <span class="warn"> · not {p.currentMajor}</span>}
       </Tip>
       <span aria-hidden="true">·</span>
       {
         p.inUseText && (
           <>
-            <Tip text={USE_TIP}>{p.inUseText} in use</Tip>
+            <Tip shared text={USE_TIP}>{p.inUseText} in use</Tip>
             <span aria-hidden="true">·</span>
           </>
         )
       }
-      <Tip text="All-time downloads of its release files from GitHub, counting every update. Installs from elsewhere aren't counted.">{p.downloads} downloads</Tip>
+      <Tip shared text="All-time downloads of its release files from GitHub, counting every update. Installs from elsewhere aren't counted.">{p.downloads} downloads</Tip>
       {
         p.maintStatus === "active" && (
           <>
             <span aria-hidden="true">·</span>
-            <Tip text={p.maintTip}>Updated {p.lastActivity}</Tip>
+            <Tip shared text={p.maintTip}>Updated {p.lastActivity}</Tip>
           </>
         )
       }
     </div>
   </div>
   <div class={`verdict tone-${tone}`}>
-    <Tip text={`Zotero Plugins grade ${p.grade}: ${gradeSub}.`} class="vhead plain tip-start">
+    <Tip shared text={`Zotero Plugins grade ${p.grade}: ${gradeSub}.`} class="vhead plain tip-start">
       <GradeTag grade={p.grade} size="sm" />
       <strong>{p.gradeWord}</strong>
     </Tip>
     <span class="why"><span class="muted">because </span>{p.because}</span>
-    <span class="ver">{p.version ? `v${p.version} · ` : ""}<Tip text={testTip} class="tip-start">{testedText(p, true)}</Tip></span>
+    <span class="ver">{p.version ? `v${p.version} · ` : ""}<Tip shared text={testTip} class="tip-start">{testedText(p, true)}</Tip></span>
   </div>
 </article>
 
-<style>
-  .card {
+<style is:global>
+  .pcard {
     display: flex;
     flex-wrap: wrap;
     gap: 14px 28px;
@@ -107,23 +110,23 @@ const testTip = p.liveTest
     color: var(--ink);
     min-width: 0;
   }
-  .main {
+  .pcard .main {
     flex: 1 1 360px;
     min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
-  .title {
+  .pcard .title {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 2px 10px;
   }
-  .title :global(.picon) {
+  .pcard .title .picon {
     align-self: center;
   }
-  .title a {
+  .pcard .title a {
     font-size: 19px;
     font-weight: 700;
     letter-spacing: -0.015em;
@@ -132,15 +135,15 @@ const testTip = p.liveTest
     line-height: 1.25;
     overflow-wrap: anywhere;
   }
-  .title a:hover {
+  .pcard .title a:hover {
     text-decoration: underline;
   }
-  .repo {
+  .pcard .repo {
     font: 500 12px/1.3 var(--font-mono);
     color: var(--ink-3);
     overflow-wrap: anywhere;
   }
-  .one {
+  .pcard .one {
     margin: 0;
     font-size: 14.5px;
     line-height: 1.5;
@@ -148,13 +151,13 @@ const testTip = p.liveTest
     text-wrap: pretty;
     overflow-wrap: anywhere;
   }
-  .pills {
+  .pcard .pills {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
     padding-top: 2px;
   }
-  .pills :global(.pill) {
+  .pcard .pills .pill {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -165,40 +168,40 @@ const testTip = p.liveTest
     line-height: 1.3;
     border: 1px solid;
   }
-  .pills :global(.t-plain) {
+  .pcard .pills .t-plain {
     background: var(--surface);
     color: var(--ink);
     border-color: var(--line-strong);
   }
-  .pills :global(.t-few) {
+  .pcard .pills .t-few {
     background: var(--few-bg);
     color: var(--few-fg);
     border-color: var(--few-line);
   }
-  .pills :global(.t-rev) {
+  .pcard .pills .t-rev {
     background: var(--rev-bg);
     color: var(--rev-fg);
     border-color: var(--rev-line);
   }
-  .pills :global(.t-ser) {
+  .pcard .pills .t-ser {
     background: var(--ser-bg);
     color: var(--ser-fg);
     border-color: var(--ser-line);
   }
-  .pills :global(.t-nd) {
+  .pcard .pills .t-nd {
     background: var(--nd-bg);
     color: var(--nd-fg);
     border-color: var(--nd-line);
   }
-  .pills :global(.t-accent) {
+  .pcard .pills .t-accent {
     background: var(--accent-soft);
     color: var(--ink);
     border-color: var(--accent);
   }
-  .wen {
+  .pcard .wen {
     font-weight: 700;
   }
-  .meta {
+  .pcard .meta {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -207,14 +210,14 @@ const testTip = p.liveTest
     color: var(--ink-2);
   }
   /* The "not 10" warning only matters when no Zotero version is picked in the filter. */
-  :global([data-zv]) .meta :global(.warn) {
+  [data-zv] .pcard .meta .warn {
     display: none;
   }
-  .meta :global(.warn) {
+  .pcard .meta .warn {
     color: var(--rev-fg);
     font-weight: 650;
   }
-  .verdict {
+  .pcard .verdict {
     flex: 0 1 280px;
     min-width: 230px;
     display: flex;
@@ -225,59 +228,59 @@ const testTip = p.liveTest
     border-radius: 12px;
     border: 1px solid;
   }
-  .verdict :global(.vhead) {
+  .pcard .verdict .vhead {
     display: flex;
     gap: 10px;
     align-items: center;
   }
-  .verdict strong {
+  .pcard .verdict strong {
     font-size: 16px;
     font-weight: 700;
     letter-spacing: -0.01em;
   }
-  .verdict.tone-few {
+  .pcard .verdict.tone-few {
     background: var(--few-bg);
     border-color: var(--few-line);
   }
-  .tone-few strong {
+  .pcard .tone-few strong {
     color: var(--few-fg);
   }
-  .verdict.tone-rev {
+  .pcard .verdict.tone-rev {
     background: var(--rev-bg);
     border-color: var(--rev-line);
   }
-  .tone-rev strong {
+  .pcard .tone-rev strong {
     color: var(--rev-fg);
   }
-  .verdict.tone-ser {
+  .pcard .verdict.tone-ser {
     background: var(--ser-bg);
     border-color: var(--ser-line);
   }
-  .tone-ser strong {
+  .pcard .tone-ser strong {
     color: var(--ser-fg);
   }
-  .verdict.tone-nd {
+  .pcard .verdict.tone-nd {
     background: var(--nd-bg);
     border-color: var(--nd-line);
   }
-  .tone-nd strong {
+  .pcard .tone-nd strong {
     color: var(--nd-fg);
   }
-  .why {
+  .pcard .why {
     font-size: 13px;
     line-height: 1.4;
     color: var(--ink);
     overflow-wrap: anywhere;
   }
-  .muted {
+  .pcard .muted {
     color: var(--ink-2);
   }
-  .ver {
+  .pcard .ver {
     font: 500 11.5px/1.3 var(--font-mono);
     color: var(--ink-2);
   }
   @media (max-width: 520px) {
-    .verdict {
+    .pcard .verdict {
       flex-basis: 100%;
       min-width: 0;
     }

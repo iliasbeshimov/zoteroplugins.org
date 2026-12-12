@@ -30,6 +30,11 @@ export const GET: APIRoute = () => {
       "/browse",
       `search and filter all ${n} plugins by job, Zotero version, API keys and grade`,
     ),
+    link(
+      "Every plugin by name, A to Z",
+      "/a-z",
+      "a light page linking every plugin's page, the quickest way to reach them all",
+    ),
     link("How we grade", "/how-we-grade", "what the checks look for and how a grade is set"),
     link("How to install a Zotero plugin", "/install", "step by step, with pictures"),
     link("Grade log", "/log", "every grade change, up or down"),

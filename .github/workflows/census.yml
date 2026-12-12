@@ -182,7 +182,10 @@ jobs:
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::warning::CLOUDFLARE_API_TOKEN is not set; not deploying."; exit 0; fi
           pnpm site:build
-          cd site && pnpm exec wrangler pages deploy dist --project-name zoteroplugins --branch main --commit-hash "$(git rev-parse HEAD)" --commit-dirty=false
+          cd site
+          node ../scripts/indexnow.mjs plan || true
+          pnpm exec wrangler pages deploy dist --project-name zoteroplugins --branch main --commit-hash "$(git rev-parse HEAD)" --commit-dirty=false
+          node ../scripts/indexnow.mjs send || true
 
       # A hand review covers one release's code. When a new release changes that code, its card goes
       # back to the scanner's verdict until someone reviews it again, and nothing else said so: keep

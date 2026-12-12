@@ -22,11 +22,13 @@ interface Props {
   active?: "packs";
   /** A share image of the page's own (see Base). */
   ogImage?: { path: string; alt: string };
+  /** Keep it out of search results (a list with nothing in it yet). */
+  noindex?: boolean;
 }
-const { title, description, h1, crumb, parent, graph, active, ogImage } = Astro.props;
+const { title, description, h1, crumb, parent, graph, active, ogImage, noindex } = Astro.props;
 ---
 
-<Base title={title} description={description} ogImage={ogImage}>
+<Base title={title} description={description} ogImage={ogImage} noindex={noindex}>
   <SiteHeader search active={active} />
   <main class="guide">
     <nav aria-label="Breadcrumb" class="crumb">

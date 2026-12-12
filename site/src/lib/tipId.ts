@@ -10,3 +10,19 @@ export function tipId(request: Request): string {
   counts.set(request, n);
   return `tip-${n}`;
 }
+
+const shared = new WeakMap<Request, Map<string, string>>();
+
+/**
+ * One id per explanation text on a page, for tooltips that repeat (Tip.astro `shared`). `first` is
+ * true for the label that should carry the text; the rest point to it.
+ */
+export function sharedTipId(request: Request, text: string): { id: string; first: boolean } {
+  const ids = shared.get(request) ?? new Map<string, string>();
+  shared.set(request, ids);
+  const seen = ids.get(text);
+  if (seen) return { id: seen, first: false };
+  const id = tipId(request);
+  ids.set(text, id);
+  return { id, first: true };
+}

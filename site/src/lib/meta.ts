@@ -76,26 +76,32 @@ export function pluginTitle(p: Plugin): string {
       : /zotero/i.test(p.name)
         ? "plugin"
         : "Zotero plugin";
+  // "Zotero 6" and "retired" alone still say what kind it is, when the full words don't fit.
+  const brief = p.legacy ? "Zotero 6" : p.retired ? "retired" : kind;
   const by = p.forkOf ? `, fork by ${owner(p)}` : sharedName(p) ? ` by ${owner(p)}` : "";
-  const core = (name: string, grade: string) => `${name} (${kind}${by}): ${grade}`;
+  const core = (name: string, grade: string, k = kind) => `${name} (${k}${by}): ${grade}`;
   // A long name first loses its asides in brackets ("Legal Translators (Westlaw, Lexis+, …)"),
   // then the grade its word; a name with a subtitle after a colon tries without the subtitle but
-  // with its brackets, which tell variants apart ("Propachi (Uppercase subtitles version)"). Last,
-  // the name is cut, so the title stays within 70 characters.
+  // with its brackets, which tell variants apart ("Propachi (Uppercase subtitles version)"). Then
+  // the kind is said briefly, and last the name is cut, so the title stays within 70 characters.
   const bare = p.name.replace(/\s*\([^)]*\)?/g, "").trim() || p.name;
   const noSub = p.name
     .replace(/:\s[^()]*/, " ")
     .replace(/\s+/g, " ")
     .trim();
   const short = p.grade === "–" ? "not graded yet" : `grade ${p.grade}`;
-  const fits = [
-    core(p.name, gradePhrase(p)),
-    core(bare, gradePhrase(p)),
-    core(bare, short),
-    core(noSub, gradePhrase(p)),
-    core(noSub, short),
-  ].find((t) => t.length <= 70);
-  return pageTitle(fits ?? core(clip(bare, Math.max(24, 70 - core("", short).length)), short));
+  const fits = [kind, brief]
+    .flatMap((k) => [
+      core(p.name, gradePhrase(p), k),
+      core(bare, gradePhrase(p), k),
+      core(bare, short, k),
+      core(noSub, gradePhrase(p), k),
+      core(noSub, short, k),
+    ])
+    .find((t) => t.length <= 70);
+  return pageTitle(
+    fits ?? core(clip(bare, Math.max(16, 70 - core("", short, brief).length)), short, brief),
+  );
 }
 
 /** The "because" line without its asides in brackets, for places with little room. */

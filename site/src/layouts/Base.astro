@@ -102,8 +102,23 @@ const atlasBand = !notFound && path !== "/" && !/^\/p\/zotero-atlas(\/|$)/.test(
     <ConsentBanner />
     <script>
       // Keep an open tooltip inside the window: shift it sideways if it would spill over an edge.
+      // A tooltip shared with earlier labels (Tip.astro `shared`) has no text of its own: copy it in
+      // from the label that carries it, hidden from screen readers, which already read it through
+      // aria-describedby.
+      const own = (tip: Element) => {
+        const id = tip.getAttribute("aria-describedby");
+        const src = id ? document.getElementById(id) : null;
+        if (!src || src.parentElement === tip) return;
+        const tt = document.createElement("span");
+        tt.className = "tt";
+        tt.setAttribute("aria-hidden", "true");
+        tt.textContent = src.textContent;
+        tip.append(tt);
+      };
       const fit = (e: Event) => {
-        const tt = (e.target as Element | null)?.closest?.(".tip")?.querySelector<HTMLElement>(":scope > .tt");
+        const tip = (e.target as Element | null)?.closest?.(".tip");
+        if (tip && !tip.querySelector(":scope > .tt")) own(tip);
+        const tt = tip?.querySelector<HTMLElement>(":scope > .tt");
         if (!tt) return;
         // Hover and focus styles apply a frame later on touch screens, so measure after two frames.
         // The shift is worked out from the unshifted position, so running twice gives the same result.

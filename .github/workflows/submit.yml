@@ -89,7 +89,10 @@ jobs:
         if: steps.process.outputs.in-review == 'true' && env.CLOUDFLARE_API_TOKEN != ''
         run: |
           pnpm site:build
-          cd site && pnpm exec wrangler pages deploy dist --project-name zoteroplugins --branch main --commit-hash "$(git rev-parse HEAD)" --commit-dirty=false
+          cd site
+          node ../scripts/indexnow.mjs plan || true
+          pnpm exec wrangler pages deploy dist --project-name zoteroplugins --branch main --commit-hash "$(git rev-parse HEAD)" --commit-dirty=false
+          node ../scripts/indexnow.mjs send || true
 
       - name: Check and grade plugins in review
         run: pnpm atlas submit check
@@ -102,4 +105,7 @@ jobs:
         if: steps.checked.outputs.changed == 'true' && env.CLOUDFLARE_API_TOKEN != ''
         run: |
           pnpm site:build
-          cd site && pnpm exec wrangler pages deploy dist --project-name zoteroplugins --branch main --commit-hash "$(git rev-parse HEAD)" --commit-dirty=false
+          cd site
+          node ../scripts/indexnow.mjs plan || true
+          pnpm exec wrangler pages deploy dist --project-name zoteroplugins --branch main --commit-hash "$(git rev-parse HEAD)" --commit-dirty=false
+          node ../scripts/indexnow.mjs send || true

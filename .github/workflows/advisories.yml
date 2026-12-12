@@ -48,4 +48,7 @@ jobs:
         if: env.CLOUDFLARE_API_TOKEN != ''
         run: |
           pnpm site:build
-          cd site && pnpm exec wrangler pages deploy dist --project-name zoteroplugins --branch main --commit-hash "$(git rev-parse HEAD)" --commit-dirty=false
+          cd site
+          node ../scripts/indexnow.mjs plan || true
+          pnpm exec wrangler pages deploy dist --project-name zoteroplugins --branch main --commit-hash "$(git rev-parse HEAD)" --commit-dirty=false
+          node ../scripts/indexnow.mjs send || true

@@ -2,16 +2,23 @@
 /**
  * A label with an explanation that shows on hover, keyboard focus or tap. The explanation is
  * linked with aria-describedby, so screen readers read it after the label.
+ *
+ * `shared`: for explanations that repeat on long lists (every card's "in use", "downloads"…). The
+ * first label with a given text carries it; later ones point to the same element and Base.astro's
+ * script copies the text in when they're hovered or focused. A page of 1,800 cards then carries
+ * each explanation once instead of 1,800 times.
  */
-import { tipId } from "../lib/tipId.ts";
+import { sharedTipId, tipId } from "../lib/tipId.ts";
 
 interface Props {
   text: string;
   class?: string;
   style?: string;
+  shared?: boolean;
 }
-const { text, class: cls, style } = Astro.props;
-const id = tipId(Astro.request);
+const { text, class: cls, style, shared } = Astro.props;
+const reuse = shared ? sharedTipId(Astro.request, text) : null;
+const id = reuse?.id ?? tipId(Astro.request);
 ---
 
-<span class:list={["tip", cls]} style={style} tabindex="0" aria-describedby={id}><slot /><span role="tooltip" id={id} class="tt">{text}</span></span>
+{reuse && !reuse.first ? <span class:list={["tip", cls]} style={style} tabindex="0" aria-describedby={id}><slot /></span> : <span class:list={["tip", cls]} style={style} tabindex="0" aria-describedby={id}><slot /><span role="tooltip" id={id} class="tt">{text}</span></span>}
