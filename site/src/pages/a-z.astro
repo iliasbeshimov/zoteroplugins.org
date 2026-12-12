@@ -1,0 +1,122 @@
+---
+import SiteFooter from "../components/SiteFooter.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import Base from "../layouts/Base.astro";
+import { allPlugins } from "../lib/atlas.ts";
+import { num } from "../lib/guides.ts";
+import { indexable } from "../lib/seo.ts";
+
+/**
+ * Every plugin page search engines should index, by name, in one light page. Browse lists them all
+ * too, but with every card in full it's several megabytes, and Googlebot reads only the first 2 MB
+ * of a page, so most of its links went unseen. This page stays a few hundred kilobytes.
+ * Styles are global under .az so the list's thousands of items carry no scoping attributes.
+ */
+const plugins = allPlugins()
+  .filter(indexable)
+  .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }) || a.slug.localeCompare(b.slug, "en"));
+const letterOf = (name: string) => {
+  const c = name.normalize("NFD").charAt(0).toUpperCase();
+  return c >= "A" && c <= "Z" ? c : "#";
+};
+const groups = new Map<string, typeof plugins>();
+for (const p of plugins) {
+  const l = letterOf(p.name);
+  groups.set(l, [...(groups.get(l) ?? []), p]);
+}
+// Names that start with a digit or another script come last, after A to Z.
+const letters = [...groups.keys()].sort((a, b) => (a === "#" ? 1 : b === "#" ? -1 : a.localeCompare(b)));
+const anchor = (l: string) => (l === "#" ? "other" : l);
+const heading = (l: string) => (l === "#" ? "Numbers and other scripts" : l);
+const description = `All ${num(plugins.length)} Zotero plugins we list, by name. Each links to its page: its grade, what it does, and whether it works with your Zotero.`;
+---
+
+<Base title="All Zotero plugins, A to Z · Zotero Plugins Atlas" description={description}>
+  <SiteHeader active="browse" />
+  <main class="wrap az">
+    <h1>All Zotero plugins, A to Z</h1>
+    <p class="lead">
+      Every plugin with a page here, {num(plugins.length)} of them, by name. To filter by what a plugin does, its grade or your Zotero version, use <a href="/browse">Browse</a>.
+    </p>
+    <nav aria-label="Letters" class="letters">
+      {letters.map((l) => <a href={`#${anchor(l)}`}>{l === "#" ? "Other" : l}</a>)}
+    </nav>
+    {
+      letters.map((l) => (
+        <section id={anchor(l)}>
+          <h2>{heading(l)}</h2>
+          <ul>
+            {(groups.get(l) ?? []).map((p) => (
+              <li>
+                <a href={`/p/${p.slug}`}>{p.name}</a> <span>{p.author}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+  </main>
+  <SiteFooter />
+</Base>
+
+<style is:global>
+  .az {
+    max-width: 1184px;
+    margin: 0 auto;
+    padding: 48px var(--gutter) 64px;
+  }
+  .az h1 {
+    margin: 0;
+    font-size: 52px;
+    line-height: 1.02;
+    letter-spacing: -0.04em;
+    font-weight: 780;
+  }
+  .az .lead {
+    margin: 14px 0 0;
+    font-size: 17px;
+    line-height: 1.55;
+    color: var(--ink-2);
+    max-width: 62ch;
+  }
+  .az .letters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin: 20px 0 8px;
+    font: 600 14px var(--font-mono);
+  }
+  .az section {
+    margin-top: 24px;
+  }
+  .az h2 {
+    font: 600 14px var(--font-mono);
+    color: var(--ink-3);
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 4px;
+  }
+  .az ul {
+    list-style: none;
+    padding: 0;
+    margin: 8px 0 0;
+    columns: 3 260px;
+    column-gap: 32px;
+  }
+  .az li {
+    break-inside: avoid;
+    padding: 2px 0;
+    font-size: 14px;
+  }
+  .az li span {
+    color: var(--ink-3);
+    font-size: 12px;
+  }
+  @media (max-width: 860px) {
+    .az {
+      padding-top: 28px;
+    }
+    .az h1 {
+      font-size: 38px;
+    }
+  }
+</style>

@@ -106,13 +106,18 @@ export async function readRedirects(generatedDir: string): Promise<Redirects> {
 
 /**
  * Adds the moves to the redirects file and removes the old cards. A slug that already redirected
- * to a card that has now moved too redirects straight to the newest one.
+ * to a card that has now moved too redirects straight to the newest one. A move's target has a
+ * card, so an older redirect away from that slug goes: a repo that moved away and came back
+ * (hdu-oranges/zotero-paper-chat, 2026-11) would otherwise leave its card redirecting to itself.
+ * No slug ever redirects to itself.
  */
 export async function applyMoved(generatedDir: string, moves: Moved[]): Promise<Redirects> {
   const r = await readRedirects(generatedDir);
   if (!moves.length) return r;
   const bySlug = new Map(r.moved.map((m) => [m.slug, m]));
   for (const m of moves) bySlug.set(m.slug, m);
+  const fresh = new Set(moves.map((m) => m.slug));
+  for (const m of moves) if (!fresh.has(m.target)) bySlug.delete(m.target);
   const final = (slug: string, seen = new Set<string>()): string => {
     const next = bySlug.get(slug);
     if (!next || seen.has(slug)) return slug;
@@ -121,6 +126,7 @@ export async function applyMoved(generatedDir: string, moves: Moved[]): Promise<
   };
   const moved = [...bySlug.values()]
     .map((m) => ({ ...m, target: final(m.target, new Set([m.slug])) }))
+    .filter((m) => m.target !== m.slug)
     .sort((a, b) => a.slug.localeCompare(b.slug, "en"));
   const out: Redirects = { schemaVersion: 1, moved };
   await writeFile(join(generatedDir, REDIRECTS_FILE), `${JSON.stringify(out, null, 1)}\n`);

@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { paths } from "../src/paths.ts";
 import {
   applyMoved,
   dropCards,
@@ -98,6 +99,26 @@ describe("cards for repos that moved on GitHub", () => {
     expect(JSON.parse(await readFile(join(dir, "redirects.json"), "utf8")).schemaVersion).toBe(1);
   });
 
+  it("drops the old redirect when a repo moves back, so its live card never redirects to itself", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "atlas-moved-back-"));
+    for (const s of ["a", "b"]) {
+      await mkdir(join(dir, s));
+      await writeFile(join(dir, s, "profile.json"), "{}");
+    }
+    // a's repo moved to b's name; later b's repo moved back to a's name, whose card is live again.
+    await writeFile(
+      join(dir, "redirects.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        moved: [{ from: "x/a", to: "y/a", slug: "a", target: "b", date: "2026-11-07" }],
+      }),
+    );
+    await applyMoved(dir, [{ from: "y/a", to: "x/a", slug: "b", target: "a", date: "2026-11-13" }]);
+    expect(existsSync(join(dir, "a"))).toBe(true);
+    expect(existsSync(join(dir, "b"))).toBe(false);
+    expect((await readRedirects(dir)).moved.map((m) => [m.slug, m.target])).toEqual([["b", "a"]]);
+  });
+
   it("removes the cards of repos found not to be Zotero plugins, whatever their case", async () => {
     const dir = await mkdtemp(join(tmpdir(), "atlas-notplugin-"));
     for (const s of ["kerko", "zotero-pdf-translate"]) {
@@ -115,5 +136,15 @@ describe("cards for repos that moved on GitHub", () => {
     expect(gone).toEqual(["kerko"]);
     expect(existsSync(join(dir, "kerko"))).toBe(false);
     expect(existsSync(join(dir, "zotero-pdf-translate"))).toBe(true);
+  });
+});
+
+describe("the redirects the site serves", () => {
+  it("never take a live card's addresses or send a card to itself", async () => {
+    const { moved } = await readRedirects(paths.generated);
+    const bad = moved.filter(
+      (m) => m.slug === m.target || existsSync(join(paths.generated, m.slug, "profile.json")),
+    );
+    expect(bad).toEqual([]);
   });
 });

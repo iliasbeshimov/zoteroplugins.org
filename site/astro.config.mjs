@@ -9,7 +9,12 @@ const movedCards = {
   hooks: {
     "astro:build:done": ({ dir }) => {
       const src = new URL("../data/generated/redirects.json", import.meta.url);
-      const moved = existsSync(src) ? (JSON.parse(readFileSync(src, "utf8")).moved ?? []) : [];
+      const all = existsSync(src) ? (JSON.parse(readFileSync(src, "utf8")).moved ?? []) : [];
+      // A redirect never takes a live card's addresses (Cloudflare serves _redirects before the
+      // page) and never points at itself, whatever the file says.
+      const live = (slug) =>
+        existsSync(new URL(`../data/generated/${slug}/profile.json`, import.meta.url));
+      const moved = all.filter(({ slug, target }) => slug !== target && !live(slug));
       const lines = moved.flatMap(({ slug, target }) => [
         `/p/${slug} /p/${target} 301`,
         // The addresses pages declared as canonical until 2026-11-05; Google still asks for them.

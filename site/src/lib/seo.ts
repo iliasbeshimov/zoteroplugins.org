@@ -45,6 +45,7 @@ const GUIDE_PATHS = [
 const PAGES = [
   "/",
   "/browse",
+  "/a-z",
   ...JOBS.map((j) => `/c/${j.slug}`),
   "/how-we-grade",
   ...GUIDE_PATHS,
@@ -59,6 +60,7 @@ const PAGES = [
 const DATA_PAGES = new Set([
   "/",
   "/browse",
+  "/a-z",
   "/log",
   ...JOBS.map((j) => `/c/${j.slug}`),
   ...GUIDE_PATHS,
