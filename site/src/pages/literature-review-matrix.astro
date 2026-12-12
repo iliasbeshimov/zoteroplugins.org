@@ -1,0 +1,803 @@
+---
+import Guide from "../layouts/Guide.astro";
+import { bySlug } from "../lib/atlas.ts";
+import { breadcrumb, PUBLISHER } from "../lib/guides.ts";
+import { SITE } from "../lib/links.ts";
+import { EXAMPLE_CREDITS } from "../lib/matrix/example.ts";
+import { PRESETS } from "../lib/matrix/table.ts";
+
+/**
+ * The literature review matrix: a free tool in the browser that fills a matrix's citation columns
+ * from a pasted reference list (Crossref, DataCite and OpenAlex, one request at a time), lets the
+ * reader write the analysis, and exports Excel, CSV, a copied table or a RIS file for Zotero. Nothing
+ * pasted or typed goes to us or to analytics: the whole tool is a quiet region (see lib/clicks.ts),
+ * builds no link from what is entered and has no form. The logic is in lib/matrix/.
+ */
+const path = "/literature-review-matrix";
+const title = "Literature review matrix template, filled from your references";
+const h1 = "Literature review matrix template, filled in from your references";
+const description =
+  "A free literature review matrix in Excel, with the citation columns filled in from your reference list and most abstracts beside you. No AI, no account.";
+
+const extra = bySlug()["zotero-extra-columns--fredyyoussif"];
+const extraGrade = extra?.grade ?? "A";
+
+const TEMPLATES = [
+  { key: "general", file: "general", name: "General", cols: PRESETS.general.cols },
+  { key: "nursing", file: "nursing-evidence-table", name: "Nursing evidence table", cols: PRESETS.nursing.cols },
+  { key: "themes", file: "themes", name: "Themes (synthesis or concept matrix)", cols: PRESETS.themes.cols },
+] as const;
+
+const faq = [
+  {
+    q: "Does AI fill anything?",
+    a: "No. Each paper is found by its DOI or by the text of its reference, in Crossref, DataCite and OpenAlex, which are open catalogues of papers. The columns for your own words stay empty until you write in them. Nothing here writes your analysis for you, so if your course doesn't allow AI, this is safe to use.",
+  },
+  {
+    q: "Where do my references go?",
+    a: "What you paste and what you type never goes to us or to analytics. To find each paper, your browser sends the reference text, or the DOI, straight to Crossref, DataCite and OpenAlex, which see your network address. The table is saved only on this computer, if your browser lets it. See the privacy section of the about page for the rest.",
+  },
+  {
+    q: "Why is an abstract missing?",
+    a: "The open catalogues only hold what publishers deposit. In a check of the reference lists of six recent review articles, about 3 in 4 of the references that had a DOI came with an abstract here. Elsevier journals are the gap: about 1 in 4 had one. Where there is none, you can paste it in.",
+  },
+  {
+    q: "Why do abstracts fail on a campus network?",
+    a: "OpenAlex gives everyone behind one network address a single free allowance each day. In a workshop or on a campus network it can run out, and the page then says abstracts can't be fetched on this network today. The matrix itself still fills in, and you can try again tomorrow.",
+  },
+  {
+    q: "Can I use it with EndNote, Mendeley or Zotero?",
+    a: "Yes. The .ris file opens in all three. Zotero keeps the record columns for every paper you save, and the section below shows how to keep your own columns beside them.",
+  },
+  {
+    q: "How many papers can I add?",
+    a: "Up to 100 references in one paste, and 200 rows in the table. A reference takes about a second to look up, so 40 references take about 40 seconds. You can paste more later and they're added to the table.",
+  },
+  {
+    q: "Does it work on a phone?",
+    a: "Yes. On a narrow screen each paper is a card with its own text boxes instead of a wide table. Changing the columns is on a computer.",
+  },
+  {
+    q: "Is it free?",
+    a: "Yes. There is no account and no limit beyond the ones above.",
+  },
+  {
+    q: "Will my table still be here tomorrow?",
+    a: "Usually, on the same computer: it's saved in your browser and the page asks before restoring it. Safari can delete it after seven days without a visit. To keep a matrix for good, download the CSV and use Open a matrix you saved. On a shared computer, press Clear it now when you finish.",
+  },
+  {
+    q: "May I share the template?",
+    a: "Yes. The blank templates are licensed CC BY 4.0: share and adapt them, and keep the credit line that's inside the Excel and Word files.",
+  },
+];
+
+const graph = [
+  {
+    "@type": "WebPage",
+    "@id": `${SITE}${path}`,
+    url: `${SITE}${path}`,
+    name: h1,
+    description,
+    isPartOf: { "@type": "WebSite", name: "Zotero Plugins Atlas", url: `${SITE}/` },
+    publisher: PUBLISHER,
+    audience: { "@type": "Audience", audienceType: "Students and researchers writing a literature review" },
+  },
+  {
+    "@type": "WebApplication",
+    name: "Literature review matrix",
+    url: `${SITE}${path}`,
+    applicationCategory: "EducationalApplication",
+    operatingSystem: "Any (runs in the browser)",
+    browserRequirements: "Requires JavaScript",
+    isAccessibleForFree: true,
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    description,
+  },
+  {
+    "@type": "FAQPage",
+    mainEntity: faq.map((f) => ({
+      "@type": "Question",
+      name: f.q,
+      acceptedAnswer: { "@type": "Answer", text: f.a },
+    })),
+  },
+  breadcrumb("Literature review matrix", path),
+];
+---
+
+<Guide title={title} description={description} h1={h1} crumb="Literature review matrix" graph={graph}>
+  <Fragment slot="lead">
+    <p>
+      A literature review matrix template with the citation columns already filled in from your reference list, and the abstract beside you for most papers. You write the analysis. No AI, no account.
+    </p>
+    <div class="cta">
+      <a class="btn btn-primary" href="#templates">Download a blank template</a>
+      <a class="btn" href="#tool" id="to-box">Fill one from your references</a>
+    </div>
+    <p class="small privacy" data-privacy>
+      <strong>Never sent to us or to analytics: what you paste and what you type.</strong> To find each paper, the reference text goes to Crossref, DataCite and OpenAlex, which see your network address.
+    </p>
+  </Fragment>
+
+  <noscript>
+    <p class="notice">This tool runs in your browser and needs JavaScript. The blank templates below work without it.</p>
+  </noscript>
+
+  <section id="tool" class="wide" aria-labelledby="tool-h">
+    <h2 id="tool-h">Fill a matrix from your references</h2>
+    <div class="mx" id="mx" data-track-quiet>
+      <p class="mx-noai">Nothing here writes your analysis for you. If your course doesn't allow AI, this is safe to use.</p>
+
+      <div id="mx-restore" class="mx-banner" hidden>
+        <span>Restore your last table?</span>
+        <button type="button" class="mx-btn" id="mx-restore-yes" data-track="matrix_restore">Restore it</button>
+        <button type="button" class="mx-btn" id="mx-restore-no">Start fresh</button>
+      </div>
+
+      <label class="mx-label" for="mx-paste">Paste DOIs, doi.org links, arXiv numbers, or your reference list from Word or a PDF</label>
+      <textarea id="mx-paste" class="mx-paste" rows="6" spellcheck="false" placeholder="10.1191/1478088706qp063oa&#10;Bandura, A. (1977). Self-efficacy: toward a unifying theory of behavioral change. Psychological Review, 84(2), 191-215.&#10;Using thematic analysis in psychology"></textarea>
+      <div class="mx-actions">
+        <button type="button" class="mx-btn mx-primary" id="mx-fill" data-track="matrix_fill">Fill the table</button>
+        <button type="button" class="mx-btn" id="mx-cancel" hidden>Cancel</button>
+        <button type="button" class="mx-btn" id="mx-continue" hidden>Continue</button>
+        <span id="mx-preview" class="mx-muted" aria-live="polite"></span>
+      </div>
+      <div id="mx-progress" hidden>
+        <progress id="mx-bar" max="1" value="0"></progress>
+        <span id="mx-progress-text" class="mx-muted"></span>
+      </div>
+      <p id="mx-status" class="mx-sr" role="status"></p>
+      <div id="mx-alerts" class="mx-alerts" role="alert"></div>
+
+      <div id="mx-example" class="mx-banner">
+        <span><strong>Example.</strong> Five open-access papers on nursing simulation, with notes we wrote from their abstracts.</span>
+        <button type="button" class="mx-btn" id="mx-clear-example">Clear the example and paste your own</button>
+      </div>
+
+      <div class="mx-bar">
+        <span class="mx-bar-label" id="mx-cols-label">Columns for your own words:</span>
+        <div id="mx-presets" role="group" aria-labelledby="mx-cols-label">
+          <button type="button" class="mx-chip" data-preset="general" aria-pressed="true">General</button>
+          <button type="button" class="mx-chip" data-preset="nursing" aria-pressed="false">Nursing evidence table</button>
+          <button type="button" class="mx-chip" data-preset="themes" aria-pressed="false">Themes</button>
+          <button type="button" class="mx-chip" id="mx-own" aria-controls="mx-own-box">Use my own column headings</button>
+        </div>
+        <div id="mx-own-box" class="mx-own" hidden>
+          <label class="mx-label" for="mx-own-input">Your headings, separated by commas or tabs</label>
+          <input id="mx-own-input" class="mx-input" type="text" autocomplete="off" spellcheck="false" placeholder="Aim, Method, Sample, Findings" />
+          <button type="button" class="mx-btn" id="mx-own-apply">Use these headings</button>
+        </div>
+        <span class="mx-spacer"></span>
+        <button type="button" class="mx-btn" id="mx-add-row">Add a row</button>
+        <button type="button" class="mx-btn" id="mx-clear-table">Clear the table</button>
+      </div>
+
+      <div id="mx-body" class="mx-body"></div>
+
+      <div class="mx-export" role="group" aria-label="Take it with you">
+        <h3>Take it with you</h3>
+        <div class="mx-actions">
+          <button type="button" class="mx-btn mx-primary" data-export="xlsx">Excel (.xlsx)</button>
+          <button type="button" class="mx-btn" data-export="csv">CSV</button>
+          <button type="button" class="mx-btn" data-export="copy">Copy table</button>
+          <button type="button" class="mx-btn" data-export="ris">For Zotero (.ris)</button>
+          <button type="button" class="mx-btn" data-export="dois">Copy all DOIs</button>
+          <button type="button" class="mx-btn" id="mx-open">Open a matrix you saved</button>
+          <input id="mx-file" type="file" accept=".csv,text/csv" class="mx-offscreen" tabindex="-1" aria-label="Open a matrix you saved (CSV)" />
+        </div>
+        <div class="mx-opts">
+          <label><input type="checkbox" id="mx-noabs" /> Leave out abstracts</label>
+          <label><input type="checkbox" id="mx-extra" /> Also put my columns in Extra (for Zotero). A few citation styles print Extra.</label>
+          <label><input type="checkbox" id="mx-nosrc" /> Leave the Sources sheet out of the Excel file</label>
+        </div>
+        <p id="mx-ris-note" class="mx-muted"></p>
+        <p id="mx-saved" class="mx-muted" hidden></p>
+      </div>
+
+      <div id="mx-toast" class="mx-toast" role="status" hidden></div>
+    </div>
+    <p class="small muted">
+      The example papers are published under CC BY 4.0. Their abstracts are shown unchanged apart from markup; the notes are ours.
+    </p>
+    <details class="credits small">
+        <summary>Credits for the example papers</summary>
+        <ul>
+          {EXAMPLE_CREDITS.map((c) => (
+            <li>{c.authors} ({c.year}). {c.title}. <em>{c.journal}</em>. <a href={`https://doi.org/${c.doi}`}>doi:{c.doi}</a>. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</li>
+          ))}
+        </ul>
+    </details>
+  </section>
+
+  <section id="templates" aria-labelledby="templates-h">
+    <h2 id="templates-h">Blank templates</h2>
+    <p class="prose">
+      The same columns as the tool, empty, for Excel, Word or any spreadsheet. The Excel and Word files have a "How to use" page with a credit line. Free to share and adapt under CC BY 4.0.
+    </p>
+    <ul class="tpl">
+      {TEMPLATES.map((t) => (
+        <li>
+          <strong>{t.name}</strong>
+          <span class="small muted">Citation, Authors, Title, Source, Year, DOI, Abstract, then {t.cols.join(", ")}</span>
+          <span class="links">
+            <a href={`/templates/literature-review-matrix-${t.file}.xlsx`} download>Excel (.xlsx)</a>
+            <a href={`/templates/literature-review-matrix-${t.file}.docx`} download>Word (.docx)</a>
+            <a href={`/templates/literature-review-matrix-${t.file}.csv`} download>CSV</a>
+          </span>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section id="how" aria-labelledby="how-h">
+    <h2 id="how-h">How to use a literature review matrix</h2>
+    <p class="prose">
+      A matrix is a table that lets you see many papers at once. It comes from Judith Garrard's Matrix Method for health sciences students, and it's used well beyond health. There are two common shapes.
+    </p>
+    <h3>One row for each study</h3>
+    <p class="prose">
+      Each row is a paper. The columns are what you pull out of every paper: what it set out to do, how, with whom, what it found and where it falls short. The citation columns are the same for everyone, which is the part this page fills in. The others are yours, so write them in your own words, short. Your assignment may name the columns it wants; the box above takes your own headings.
+    </p>
+    <h3>Sources against themes</h3>
+    <p class="prose">
+      Each row is a paper and each column is an idea your review is about, so you can see which papers speak to which idea. Use this for a synthesis or concept matrix. The "Themes" preset starts with three theme columns.
+    </p>
+    <h3>Read down the columns, not across the rows</h3>
+    <p class="prose">
+      The matrix is only a store of notes. The review is what you say after reading down a column: where the methods agree, where the findings pull apart, what no paper covers. Write that in your own text and refer back to the rows. A review that restates one row after another is a list of summaries, not a synthesis.
+    </p>
+  </section>
+
+  <section id="faq" aria-labelledby="faq-h">
+    <h2 id="faq-h">Questions</h2>
+    {faq.map((f) => (
+      <div class="qa">
+        <h3>{f.q}</h3>
+        <p class="prose">{f.a}</p>
+      </div>
+    ))}
+  </section>
+
+  <section id="data" aria-labelledby="data-h">
+    <h2 id="data-h">Where the data comes from</h2>
+    <p class="prose">
+      Crossref, DataCite and OpenAlex, three open catalogues of scholarly papers. Your browser asks them directly, one request at a time. Crossref says on its site: "almost none of the metadata is subject to copyright ... Some abstracts contained in the metadata may be subject to copyright by publishers or authors." So abstracts are fetched by your browser into your table and your files. We never store them, serve them or share them, and the example uses only papers under CC BY. If an abstract matters for something you publish, check its licence at the source.
+    </p>
+  </section>
+
+  <section id="zotero" aria-labelledby="zotero-h">
+    <h2 id="zotero-h">Keep it going in Zotero</h2>
+    <p class="prose">
+      <strong>Zotero keeps the record columns for every paper you save; a graded plugin keeps your own columns beside them.</strong>
+    </p>
+    <ol class="steps prose">
+      <li>
+        Get Zotero, which is free: <a href="https://www.zotero.org/download/">zotero.org/download</a>.
+      </li>
+      <li>
+        Choose File, then Import, and pick the .ris file. The papers arrive with their abstracts, and what you wrote in your columns arrives as a note under each paper. Importing twice adds the papers twice; Zotero's Duplicate Items merges them.
+      </li>
+      <li>
+        Want your columns as columns? Tick "Also put my columns in Extra" before you download, then install <a href={`/p/zotero-extra-columns--fredyyoussif`}>Extra Columns</a> (graded {extraGrade} here; <a href={`zotero://select/atlas/plugin/zotero-extra-columns--fredyyoussif`}>open it in Zotero Atlas</a> to install it). In its settings, add each column with the same name. The columns start hidden: right-click the column header in Zotero to show them. You edit the values in the item's Info pane. A few citation styles print the lines in Extra.
+      </li>
+    </ol>
+  </section>
+</Guide>
+
+<script>
+  import { mountMatrix } from "../lib/matrix/app.ts";
+
+  const root = document.getElementById("mx");
+  if (root) mountMatrix(root);
+  // "Fill one from your references" lands on the box and puts the cursor in it.
+  document.getElementById("to-box")?.addEventListener("click", () => {
+    setTimeout(() => document.getElementById("mx-paste")?.focus({ preventScroll: true }), 0);
+  });
+</script>
+
+<style>
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 6px;
+  }
+  .privacy {
+    max-width: 780px;
+    margin: 0;
+  }
+  .notice {
+    margin: 0;
+    padding: 12px 16px;
+    border: 1px solid var(--rev-line);
+    background: var(--rev-bg);
+    color: var(--rev-fg);
+    border-radius: 10px;
+  }
+  .muted {
+    color: var(--ink-3);
+  }
+  /* The tool is wide: it breaks out of the reading column on a computer. */
+  .wide {
+    width: min(1560px, calc(100vw - 2 * var(--gutter)));
+    margin-left: 50%;
+    transform: translateX(-50%);
+  }
+  .tpl {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 12px;
+    max-width: 780px;
+  }
+  .tpl li {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  .tpl .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin-top: 4px;
+    font-weight: 600;
+  }
+  .qa h3,
+  #how h3 {
+    margin: 12px 0 4px;
+    font-size: 18px;
+    letter-spacing: -0.01em;
+  }
+  .steps {
+    padding-left: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .credits {
+    margin-top: 8px;
+  }
+  .credits li {
+    margin-bottom: 6px;
+  }
+
+  /* The tool. Its elements are built by lib/matrix/app.ts, so these rules are global to the page. */
+  .mx {
+    --mx-r: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .mx :global(.mx-sr),
+  .mx-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .mx :global(.mx-offscreen) {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+  .mx-noai {
+    margin: 0;
+    font-weight: 600;
+  }
+  .mx :global(.mx-label) {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .mx-paste,
+  .mx :global(.mx-cell),
+  .mx :global(.mx-input) {
+    width: 100%;
+    font: 15px/1.4 var(--font-sans);
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    padding: 8px 10px;
+    box-sizing: border-box;
+  }
+  .mx-paste {
+    min-height: 130px;
+    resize: vertical;
+  }
+  .mx :global(.mx-cell) {
+    resize: vertical;
+    min-height: 44px;
+    field-sizing: content;
+    min-width: 11rem;
+  }
+  .mx :global(.mx-input) {
+    min-height: 44px;
+  }
+  .mx :global(textarea:focus-visible),
+  .mx :global(input:focus-visible),
+  .mx :global(button:focus-visible),
+  .mx :global(.mx-scroll:focus-visible),
+  .mx :global(.mx-panel:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .mx-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .mx :global(.mx-btn),
+  .mx-btn {
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 12px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font: 650 15px var(--font-sans);
+    cursor: pointer;
+  }
+  .mx :global(.mx-btn:hover) {
+    border-color: var(--ink);
+  }
+  .mx :global(.mx-btn:disabled) {
+    opacity: 0.55;
+    cursor: default;
+  }
+  .mx :global(.mx-primary),
+  .mx-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+  .mx :global(.mx-small) {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 14px;
+  }
+  .mx :global(.mx-danger) {
+    color: var(--ser-fg);
+  }
+  .mx :global(.mx-link) {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--accent-fg);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .mx :global(.mx-muted),
+  .mx-muted {
+    color: var(--ink-3);
+    font-size: 14px;
+  }
+  .mx-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    padding: 10px 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--mx-r);
+    background: var(--accent-soft);
+  }
+  .mx-alerts:empty {
+    display: none;
+  }
+  .mx-alerts {
+    padding: 10px 14px;
+    border: 1px solid var(--rev-line);
+    border-radius: var(--mx-r);
+    background: var(--rev-bg);
+    color: var(--rev-fg);
+  }
+  .mx-alerts :global(p) {
+    margin: 0;
+  }
+  .mx-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .mx-bar-label {
+    font-weight: 600;
+  }
+  .mx-spacer {
+    flex: 1;
+  }
+  .mx-own {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+    flex-basis: 100%;
+  }
+  .mx-own .mx-label {
+    flex: 1 1 280px;
+  }
+  .mx-own :global(.mx-input) {
+    width: 100%;
+  }
+  #mx-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .mx-chip {
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font: 600 14px var(--font-sans);
+    cursor: pointer;
+  }
+  .mx-chip[aria-pressed="true"] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
+  }
+  progress {
+    width: 220px;
+    max-width: 100%;
+    vertical-align: middle;
+  }
+  .mx :global(.mx-empty) {
+    margin: 0;
+    padding: 24px;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--mx-r);
+    color: var(--ink-3);
+  }
+
+  /* The table on a computer. */
+  .mx :global(.mx-scroll) {
+    overflow: auto;
+    max-height: 78vh;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--mx-r);
+    background: var(--surface);
+  }
+  .mx :global(.mx-table) {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: max-content;
+    min-width: 100%;
+    font-size: 14px;
+  }
+  .mx :global(.mx-table th),
+  .mx :global(.mx-table td) {
+    vertical-align: top;
+    text-align: left;
+    padding: 8px;
+    border-bottom: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+    min-width: 12rem;
+    max-width: 26rem;
+  }
+  .mx :global(.mx-table thead th) {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--surface-2);
+    font-weight: 650;
+  }
+  .mx :global(.mx-table .mx-sticky) {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--surface);
+    min-width: 15rem;
+    box-shadow: 1px 0 0 var(--line-strong);
+  }
+  .mx :global(.mx-table thead .mx-sticky) {
+    z-index: 3;
+    background: var(--surface-2);
+  }
+  .mx :global(.mx-userhead) {
+    display: table-cell;
+  }
+  .mx :global(.mx-userhead .mx-input) {
+    margin-bottom: 6px;
+  }
+  .mx :global(.mx-abs-row td) {
+    background: var(--code-bg);
+  }
+  .mx :global(.mx-abs-text) {
+    margin: 0 0 6px;
+    white-space: pre-line;
+    max-width: 70ch;
+    line-height: 1.5;
+  }
+  .mx :global(.mx-cellwrap) {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .mx :global(.mx-edited) {
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+  .mx :global(.mx-badge-row) {
+    margin: 6px 0;
+  }
+  .mx :global(.mx-acts) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .mx :global(.mx-state) {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 650;
+    border: 1px solid var(--line-strong);
+  }
+  .mx :global(.mx-state-found) {
+    background: var(--few-bg);
+    color: var(--few-fg);
+    border-color: var(--few-line);
+  }
+  .mx :global(.mx-state-check) {
+    background: var(--rev-bg);
+    color: var(--rev-fg);
+    border-color: var(--rev-line);
+  }
+  .mx :global(.mx-state-notfound),
+  .mx :global(.mx-state-error) {
+    background: var(--ser-bg);
+    color: var(--ser-fg);
+    border-color: var(--ser-line);
+  }
+  .mx :global(.mx-state-pending) {
+    background: var(--nd-bg);
+    color: var(--nd-fg);
+    border-color: var(--nd-line);
+  }
+  .mx :global(.mx-why) {
+    margin: 4px 0;
+    color: var(--ink-3);
+    font-size: 13px;
+  }
+  .mx :global(.mx-cand) {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 8px;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+  }
+  .mx :global(.mx-cand-title) {
+    font-weight: 650;
+  }
+  .mx :global(.mx-cand-meta),
+  .mx :global(.mx-cand-doi) {
+    font-size: 13px;
+    color: var(--ink-3);
+    overflow-wrap: anywhere;
+  }
+  .mx :global(.mx-cand .mx-btn) {
+    align-self: flex-start;
+    margin-top: 4px;
+  }
+  .mx :global(.mx-panel) {
+    margin-top: 8px;
+    padding: 8px;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: var(--surface);
+  }
+  .mx :global(.mx-doi) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .mx :global(.mx-doi-text) {
+    overflow-wrap: anywhere;
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+  .mx :global(.mx-copied) {
+    font-size: 13px;
+    color: var(--few-fg);
+  }
+
+  /* Cards on a phone. */
+  .mx :global(.mx-cards) {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .mx :global(.mx-card) {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--mx-r);
+    background: var(--surface);
+  }
+  .mx :global(.mx-card-cite) {
+    margin: 0;
+    font-size: 17px;
+  }
+  .mx :global(.mx-card-title) {
+    margin: 0;
+    font-weight: 600;
+  }
+  .mx :global(.mx-card .mx-cell) {
+    min-width: 0;
+  }
+
+  .mx-export h3 {
+    margin: 0 0 8px;
+    font-size: 18px;
+  }
+  .mx-opts {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 10px;
+    font-size: 15px;
+  }
+  .mx-opts label {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .mx-opts input {
+    margin-top: 4px;
+    width: 18px;
+    height: 18px;
+  }
+  .mx-export p {
+    margin: 8px 0 0;
+  }
+  .mx-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    transform: translateX(-50%);
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: min(560px, calc(100vw - 24px));
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--ink);
+    color: var(--bg);
+    box-shadow: var(--shadow-2);
+  }
+  .mx-toast :global(.mx-btn) {
+    min-height: 36px;
+  }
+  @media (max-width: 860px) {
+    .wide {
+      width: 100%;
+      margin-left: 0;
+      transform: none;
+    }
+  }
+</style>

@@ -87,10 +87,13 @@ export function importCsv(text: string): Table | null {
   const parsed = readCsv(parseCsv(text));
   if (!parsed) return null;
   const { head, body } = parsed;
-  const want = ["Citation", "Authors", "Title", "Source", "Year", "DOI", "State"];
+  const want = ["Citation", "Authors", "Title", "Source", "Year", "DOI"];
   if (want.some((w, i) => head[i] !== w)) return null;
-  const hasAbstract = head[7] === "Abstract";
-  const first = hasAbstract ? 8 : 7;
+  // The blank templates have no State column: their rows are the reader's own.
+  const hasState = head[6] === "State";
+  const abstractAt = hasState ? 7 : 6;
+  const hasAbstract = head[abstractAt] === "Abstract";
+  const first = abstractAt + (hasAbstract ? 1 : 0);
   const cols: Column[] = head
     .slice(first)
     .map((name) => ({ id: uid("c"), name: name.slice(0, 120) }));
@@ -99,13 +102,15 @@ export function importCsv(text: string): Table | null {
     BIB.forEach((k, i) => {
       bib[k] = (cells[i] ?? "").slice(0, 2000);
     });
-    const st = WORD_STATE[cells[6] ?? ""] ?? WORD_STATE["Not found"];
+    const st = hasState
+      ? (WORD_STATE[cells[6] ?? ""] ?? WORD_STATE["Not found"])
+      : WORD_STATE["By hand"];
     const notes: Record<string, string> = {};
     cols.forEach((c, i) => {
       const v = cells[first + i] ?? "";
       if (v) notes[c.id] = v.slice(0, 20000);
     });
-    const abstract = hasAbstract ? (cells[7] ?? "").slice(0, 20000) : "";
+    const abstract = hasAbstract ? (cells[abstractAt] ?? "").slice(0, 20000) : "";
     return {
       id: uid("r"),
       input: bib.title,

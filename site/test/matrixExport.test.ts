@@ -120,6 +120,15 @@ describe("CSV", () => {
     expect(back?.rows[0].abstract).toBe("");
   });
 
+  it("opens the CSV blank template, whose rows are then the reader's own", () => {
+    const blank = `\uFEFF"Citation","Authors","Title","Source","Year","DOI","Abstract","Theme 1","Theme 2"\r\n"Smith, 2020","","A study","","2020","","","my note",""\r\n`;
+    const t = importCsv(blank);
+    expect(t?.cols.map((c) => c.name)).toEqual(["Theme 1", "Theme 2"]);
+    expect(t?.rows[0].bib.citation).toBe("Smith, 2020");
+    expect(t?.rows[0].notes[t?.cols[0].id as string]).toBe("my note");
+    expect(t?.rows[0].confirmed).toBe(true);
+  });
+
   it("refuses a file this page didn't write", () => {
     expect(importCsv('"Name","Age"\r\n"a","1"')).toBeNull();
     expect(importCsv("")).toBeNull();
