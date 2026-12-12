@@ -17,9 +17,15 @@
  *   header, nav, footer, aside or dialog, or `section[id]`, or "main");
  * - `data-track-plugin` and `data-track-grade` anywhere on the page: the plugin it is about;
  * - `data-track-quiet` on an ancestor: content built from what the visitor entered, so only the
- *   control's type (or data-track name) is sent.
+ *   control's type (or data-track name) is sent; a menu or field there never sends its value.
+ *
+ * The literature review matrix page sends two events of its own by dispatching `zp:track` on the
+ * window: matrix/track.ts holds the fixed list of names and values, and anything else is dropped.
  */
+import { clickValue, TRACK_EVENTS, trackPayload } from "./matrix/track.ts";
+
 const OWN_EVENT = new Set([
+  ...TRACK_EVENTS,
   "install_open",
   "install_reveal",
   "install_download",
@@ -100,7 +106,7 @@ export function trackClicks(dataLayer: unknown[]) {
       zp_event: OWN_EVENT.has(name) ? name : "ui_click",
       control: name,
       control_type: type,
-      control_value: value,
+      control_value: clickValue(quiet, el.tagName, value),
       section: section(el),
       link_url: link ? where(link) : undefined,
       link_text: link ? clean(seen.join(" · ")) : undefined,
@@ -126,6 +132,26 @@ export function trackClicks(dataLayer: unknown[]) {
     const input = document.querySelector<HTMLInputElement>("[data-q]");
     const d = (e as CustomEvent<{ q: string; results: number }>).detail;
     if (input) push(input, "search", undefined, d);
+  });
+
+  window.addEventListener("zp:track", (e) => {
+    const p = trackPayload((e as CustomEvent).detail);
+    if (!p) return;
+    // Every key every time: the data layer keeps a key's last value until it is set again.
+    dataLayer.push({
+      event: "zp_click",
+      zp_event: p.name,
+      control: p.name,
+      control_type: "event",
+      control_value: p.controlValue,
+      section: "matrix",
+      link_url: undefined,
+      link_text: undefined,
+      plugin: undefined,
+      grade: undefined,
+      search_term: undefined,
+      results: p.results,
+    });
   });
 
   document.addEventListener("change", (e) => {
