@@ -269,7 +269,11 @@ export const SETUPS: Setup[] = [
     date: null,
     updated: "2025-09-03",
     plugins: [
-      { slug: "zotero-better-bibtex", as: "Better BibTex for Zotero v6.7.225" },
+      {
+        slug: "zotero-better-bibtex",
+        as: "Better BibTex for Zotero v6.7.225",
+        note: "v6.7.225 declares Zotero 6 and 7 only; Zotero 8 and later need a newer release, like the one linked here.",
+      },
       {
         slug: "zotero-shortdoi--bwiernik",
         as: "DOI Manager v1.5.0",
@@ -434,7 +438,7 @@ export const SETUPS: Setup[] = [
     plugins: [
       {
         slug: "zotero-better-bibtex",
-        note: "The post links zotero-better-bibtex-6.7.36.xpi, which declares Zotero 6 only, so Zotero 7 and later won't load it. Its newest release, linked here, does.",
+        note: "The post links zotero-better-bibtex-6.7.36.xpi, which declares Zotero 6 only; Zotero 7 and later need a newer release, like the one linked here.",
       },
     ],
     settings: [

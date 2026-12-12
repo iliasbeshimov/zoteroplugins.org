@@ -102,7 +102,9 @@ const settingOff = (x: SetupSetting) => !!x.plugin && rows.some((r) => r.p.slug 
         <li class="pick">
           <span class="n" aria-hidden="true">{i + 1}</span>
           <div class="plug">
-            <GradeTag grade={r.p.grade} size="sm" />
+            <span class:list={["grade", { off: !r.works }]} title={r.works ? undefined : "The grade of its code: it doesn't load in current Zotero"}>
+              <GradeTag grade={r.p.grade} size="sm" />
+            </span>
             <div class="pinfo">
               <span class="pname">
                 <PluginIcon slug={r.p.slug} name={r.p.name} jobs={r.p.jobs} size={30} />
@@ -264,6 +266,9 @@ const settingOff = (x: SetupSetting) => !!x.plugin && rows.some((r) => r.p.slug 
   }
   .plug > :first-child {
     margin-top: 3px;
+  }
+  .grade.off {
+    opacity: 0.45;
   }
   .pinfo {
     display: flex;
