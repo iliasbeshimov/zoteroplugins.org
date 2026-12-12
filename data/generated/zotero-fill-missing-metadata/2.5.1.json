@@ -1,0 +1,621 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-fill-missing-metadata",
+ "repo": "vikrantsantor1/zotero-fill-missing-metadata",
+ "version": "2.5.1",
+ "tag": "v2.5.1",
+ "releaseAuthor": "vikrantsantor1",
+ "publishedAt": "2026-12-08T13:36:15Z",
+ "prerelease": false,
+ "asset": {
+  "name": "fill-missing-metadata-2.5.1.xpi",
+  "url": "https://github.com/vikrantsantor1/zotero-fill-missing-metadata/releases/download/v2.5.1/fill-missing-metadata-2.5.1.xpi",
+  "size": 32596,
+  "sha256": "aa05789c511c92e244629bc5fec58c9a18004b864b8230483bc4420a68197782",
+  "githubAssetId": 850615513,
+  "uploader": "vikrantsantor1",
+  "uploadedAt": "2026-12-08T13:36:13Z",
+  "fetchedAt": "2026-12-12T03:40:58.039Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "fill-missing-metadata@opensource",
+  "name": "Fill Missing Metadata",
+  "version": "2.5.1",
+  "description": "Shows what your library is missing and fills abstracts, DOIs, titles, authors and more from your PDFs and open databases. Never overwrites.",
+  "updateUrl": "https://github.com/vikrantsantor1/zotero-fill-missing-metadata/releases/latest/download/update.json",
+  "strictMinVersion": "10.0",
+  "strictMaxVersion": "10.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 3749,
+   "sha256": "4ec5b544b20073c8c10c940e00b0f0839df54e348406dc838deae429514dc89b"
+  },
+  {
+   "path": "content/preferences.xhtml",
+   "size": 2388,
+   "sha256": "36b68ccb5e4734232fca7d48c932497d0867d195eebc18ce9ff7fe96032ac36c"
+  },
+  {
+   "path": "content/window.js",
+   "size": 12892,
+   "sha256": "cdc2b944cb89b33475076e4afe706c0b3c7f3d1c4b8f3d2a15cea3c518d00c10"
+  },
+  {
+   "path": "content/window.xhtml",
+   "size": 4139,
+   "sha256": "f13385a37878cb952d9fc0ed9d4c0de53db82fd61d63fc3371b410b862174675"
+  },
+  {
+   "path": "core.js",
+   "size": 31667,
+   "sha256": "a033a46f400d43151be3f4231b636b6eb09b1a7f8740bbcdfef45500d2c8ed1a"
+  },
+  {
+   "path": "manifest.json",
+   "size": 534,
+   "sha256": "d47ad71fe1c48701830235febc26a51d5a39430636c33f23d6355027ca19b362"
+  },
+  {
+   "path": "prefs.js",
+   "size": 791,
+   "sha256": "c432532b9d2e5118d48f1cb741100b7097609590a71a5c944226bd4fd65db64c"
+  },
+  {
+   "path": "zotero.js",
+   "size": 29932,
+   "sha256": "20e850c1434b5b200f77892579bd78fb228cd7ef55ee48fca9fd4ba24c4ad06d"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.2",
+  "analyzedAt": "2026-12-12T03:40:58.039Z",
+  "input": {
+   "slug": "zotero-fill-missing-metadata",
+   "version": "2.5.1",
+   "sha256": "aa05789c511c92e244629bc5fec58c9a18004b864b8230483bc4420a68197782"
+  },
+  "coverage": {
+   "filesTotal": 8,
+   "filesAnalyzed": 7,
+   "filesSkipped": [
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 85558,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "zotero-http",
+     "occurrences": 1,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "zotero.js",
+       "line": 73,
+       "column": 19,
+       "snippet": "const x = await Zotero.HTTP.request(method, url, { body, headers, responseType: \"json\", timeout: 45000, errorDelayMax: 0, noRetryOnThrottle: true, logBodyLength: 0 });",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "api": "zotero-lookup",
+     "occurrences": 3,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "zotero.js",
+       "line": 107,
+       "column": 22,
+       "snippet": "const translate = new Zotero.Translate.Web();",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "zotero.js",
+       "line": 418,
+       "column": 32,
+       "snippet": "const { url, props } = await Zotero.Attachments.downloadFirstAvailableFile(",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "zotero.js",
+       "line": 458,
+       "column": 25,
+       "snippet": "const copies = await Zotero.Utilities.Internal.getOpenAccessPDFURLs(doi);",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [
+    {
+     "host": "api.crossref.org",
+     "category": "scholarly-api",
+     "provider": "Crossref",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 2,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "core.js",
+       "line": 196,
+       "column": 35,
+       "snippet": "const data = await call(\"GET\", `https://api.crossref.org/works?rows=${dois.length}&select=${SELECT}${mail(cfg)}&filter=`",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "core.js",
+       "line": 275,
+       "column": 34,
+       "snippet": "const data = await call(\"GET\", `https://api.crossref.org/works?query.bibliographic=${query}&rows=5&select=${SELECT}${mail(cfg)}`);",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "api.datacite.org",
+     "category": "scholarly-api",
+     "provider": "DataCite",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "core.js",
+       "line": 230,
+       "column": 35,
+       "snippet": "const data = await call(\"GET\", \"https://api.datacite.org/dois/\" + encodeURIComponent(doi));",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "api.openaire.eu",
+     "category": "scholarly-api",
+     "provider": "OpenAIRE",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "core.js",
+       "line": 243,
+       "column": 35,
+       "snippet": "const data = await call(\"GET\", \"https://api.openaire.eu/search/publications?format=json&size=200&doi=\" + dois.map(encodeURIComponent).join(\",\"));",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "api.openalex.org",
+     "category": "scholarly-api",
+     "provider": "OpenAlex",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 2,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "core.js",
+       "line": 202,
+       "column": 35,
+       "snippet": "const data = await call(\"GET\", \"https://api.openalex.org/works?per-page=50&select=doi,title,abstract_inverted_index,biblio&filter=doi:\"",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "core.js",
+       "line": 264,
+       "column": 34,
+       "snippet": "const data = await call(\"GET\", \"https://api.openalex.org/works?per-page=5&select=doi,title,publication_year,authorships,type,biblio\"",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "api.semanticscholar.org",
+     "category": "scholarly-api",
+     "provider": "Semantic Scholar",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "core.js",
+       "line": 213,
+       "column": 36,
+       "snippet": "const data = await call(\"POST\", \"https://api.semanticscholar.org/graph/v1/paper/batch?fields=title,abstract\",",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "api.springernature.com",
+     "category": "scholarly-api",
+     "provider": "Springer Nature API",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "core.js",
+       "line": 225,
+       "column": 35,
+       "snippet": "const data = await call(\"GET\", `https://api.springernature.com/meta/v2/json?q=${encodeURIComponent(`doi:\"${doi}\"`)}&api_key=${encodeURIComponent(cfg.springerKey)}`);",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "www.ebi.ac.uk",
+     "category": "scholarly-api",
+     "provider": "Europe PMC",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "core.js",
+       "line": 220,
+       "column": 35,
+       "snippet": "const data = await call(\"GET\", `https://www.ebi.ac.uk/europepmc/webservices/rest/search?resultType=core&format=json&pageSize=100&query=${query}`);",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.11"
+  },
+  "capabilities": [
+   {
+    "id": "credential-storage",
+    "occurrences": 3,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "prefs.js",
+      "line": 5,
+      "column": 0,
+      "snippet": "pref(\"extensions.fillmetadata.s2key\", \"\");",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "prefs.js",
+      "line": 6,
+      "column": 0,
+      "snippet": "pref(\"extensions.fillmetadata.openalexKey\", \"\");",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "prefs.js",
+      "line": 7,
+      "column": 0,
+      "snippet": "pref(\"extensions.fillmetadata.springerKey\", \"\");",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "prefKeys": [
+      "extensions.fillmetadata.openalexKey",
+      "extensions.fillmetadata.s2key",
+      "extensions.fillmetadata.springerKey"
+     ],
+     "apis": [
+      "preferences"
+     ]
+    }
+   },
+   {
+    "id": "filesystem",
+    "occurrences": 15,
+    "inVendoredCodeOnly": false,
+    "codeKey": "d7d5ee8b5b52",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "content/window.js",
+      "line": 152,
+      "column": 8,
+      "snippet": "await IOUtils.writeUTF8(picker.file, \" \" + api.csv(rows));",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "zotero.js",
+      "line": 23,
+      "column": 53,
+      "snippet": "const readJSON = async (file, otherwise) => ((await IOUtils.exists(file)) ? IOUtils.readJSON(file) : otherwise);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "zotero.js",
+      "line": 23,
+      "column": 77,
+      "snippet": "const readJSON = async (file, otherwise) => ((await IOUtils.exists(file)) ? IOUtils.readJSON(file) : otherwise);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "zotero.js",
+      "line": 182,
+      "column": 26,
+      "snippet": "const text = (await IOUtils.exists(cache)) ? await IOUtils.readUTF8(cache) : (await Zotero.PDFWorker.getFullText(pdf.id, 3)).text;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "zotero.js",
+      "line": 182,
+      "column": 57,
+      "snippet": "const text = (await IOUtils.exists(cache)) ? await IOUtils.readUTF8(cache) : (await Zotero.PDFWorker.getFullText(pdf.id, 3)).text;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "zotero.js",
+      "line": 214,
+      "column": 9,
+      "snippet": "await IOUtils.writeJSON(path(MISSES), misses);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "zotero.js",
+      "line": 276,
+      "column": 9,
+      "snippet": "await IOUtils.writeJSON(logFile, log); // on disk before saving, so undo covers an interrupted run",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "zotero.js",
+      "line": 290,
+      "column": 33,
+      "snippet": "const logs = async () => (await IOUtils.getChildren(Zotero.DataDirectory.dir)).filter(f => /fill-metadata-log-\\d+\\.json$/.test(f)).sort();",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "zotero.js",
+      "line": 294,
+      "column": 61,
+      "snippet": "return files.length ? { file: files.at(-1), entries: await IOUtils.readJSON(files.at(-1)) } : null;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "zotero.js",
+      "line": 300,
+      "column": 39,
+      "snippet": "if (Object.keys(marks).length) await IOUtils.writeJSON(path(HELD), Object.assign(await readJSON(path(HELD), {}), marks));",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "zotero-data-dir",
+     "apis": [
+      "IOUtils",
+      "Zotero.File"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 9,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://github.com/vikrantsantor1/zotero-fill-missing-metadata/releases/latest/download/update.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://github.com/vikrantsantor1/zotero-fill-missing-metadata/releases/latest/download/update.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-12T03:40:58.039Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the vikrantsantor1 account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-12T03:40:58.039Z",
+  "appliesTo": {
+   "slug": "zotero-fill-missing-metadata",
+   "version": "2.5.1",
+   "sha256": "aa05789c511c92e244629bc5fec58c9a18004b864b8230483bc4420a68197782"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.2",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.11",
+   "currentZotero": "10.0.10",
+   "inputHash": "05b16e342c9554344d7103c6ac6cb9adffb942a402b09027a579102058c83372"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers this version"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "named-third-parties",
+    "hosts": [
+     {
+      "category": "scholarly-api",
+      "hosts": [
+       "api.crossref.org",
+       "api.datacite.org",
+       "api.openaire.eu",
+       "api.openalex.org",
+       "api.semanticscholar.org",
+       "api.springernature.com",
+       "www.ebi.ac.uk"
+      ],
+      "unconfirmed": [
+       "api.crossref.org",
+       "api.datacite.org",
+       "api.openaire.eu",
+       "api.openalex.org",
+       "api.semanticscholar.org",
+       "api.springernature.com",
+       "www.ebi.ac.uk"
+      ]
+     },
+     {
+      "category": "zotero",
+      "hosts": [
+       "Zotero lookup services"
+      ]
+     }
+    ],
+    "concern": "low",
+    "label": "Only contacts services we could identify",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NAMED"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "credential-storage",
+      "label": "Stores API keys or passwords",
+      "concern": "low"
+     },
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-08T13:36:15Z",
+    "lastCommitAt": "2026-12-08T13:32:12Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "9.0.6",
+     "major": 9,
+     "status": "incompatible"
+    },
+    "next": {
+     "zoteroVersion": "11.0-dev.5+dac1ad489",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "blockedByZotero": null,
+    "label": "Works with Zotero 10",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "low-concern",
+   "ruleId": "OV-LOW",
+   "drivers": []
+  }
+ }
+}

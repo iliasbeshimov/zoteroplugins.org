@@ -1,0 +1,669 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-huawei-drive",
+ "repo": "yuwenfu9/zotero-huawei-drive",
+ "version": "0.6.0",
+ "tag": "v0.6.0",
+ "releaseAuthor": "yuwenfu9",
+ "publishedAt": "2026-12-11T04:11:36Z",
+ "prerelease": false,
+ "asset": {
+  "name": "zotero-huawei-drive-0.6.0.xpi",
+  "url": "https://github.com/yuwenfu9/zotero-huawei-drive/releases/download/v0.6.0/zotero-huawei-drive-0.6.0.xpi",
+  "size": 48860,
+  "sha256": "b55fab1ec32ac90678b7b1e7fc3271decab19d243dc989619df9dd25f0bb38ee",
+  "githubAssetId": 863656646,
+  "uploader": "yuwenfu9",
+  "uploadedAt": "2026-12-11T04:11:38Z",
+  "fetchedAt": "2026-12-12T03:40:58.039Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "zotero-huawei-drive@yuwenfu",
+  "name": "Zotero 华为云盘同步",
+  "version": "0.6.0",
+  "description": "用你自己的华为云盘同步 Zotero 附件：一键授权、自动配置 WebDAV、维护可检索目录。",
+  "updateUrl": "https://raw.githubusercontent.com/yuwenfu9/zotero-huawei-drive/main/update.json",
+  "strictMinVersion": "9.0",
+  "strictMaxVersion": "11.*.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 1343,
+   "sha256": "881755425b0778c36744f11c02c470181eb6fa78bb858015aeb4f6b87d5c3007"
+  },
+  {
+   "path": "cloud.js",
+   "size": 18863,
+   "sha256": "f39020499e07f6337ef977a0a98ba6e2687c2a7ef71f516fa5da8c65b07ac6aa"
+  },
+  {
+   "path": "huawei-drive.js",
+   "size": 21292,
+   "sha256": "91175bbbce0f191d9129d228d5c1aeebfae71d6fedb14561fcc64007747e5de3"
+  },
+  {
+   "path": "icons/huawei-cloud.png",
+   "size": 9904,
+   "sha256": "602d10953b1dd9580713fd94381d84750ab577489ca6bb1980e52e92d70ec077"
+  },
+  {
+   "path": "icons/icon.png",
+   "size": 9904,
+   "sha256": "602d10953b1dd9580713fd94381d84750ab577489ca6bb1980e52e92d70ec077"
+  },
+  {
+   "path": "icons/icon@0.5x.png",
+   "size": 9904,
+   "sha256": "602d10953b1dd9580713fd94381d84750ab577489ca6bb1980e52e92d70ec077"
+  },
+  {
+   "path": "manifest.json",
+   "size": 588,
+   "sha256": "8091ff28d846b80af1d4ef451f330641890a1aa5dac2b697d78b2266a5eba244"
+  },
+  {
+   "path": "prefs-ui.js",
+   "size": 318,
+   "sha256": "f6bc55dc2c5227fb19be8dd4c663147d502d023338fc8b50ecdc65e5ea6102fc"
+  },
+  {
+   "path": "prefs.css",
+   "size": 1646,
+   "sha256": "7acc554207ad9b277f4f8a8eb95a0b0f084d191c82c4a94947eb3aeba6d24efe"
+  },
+  {
+   "path": "prefs.xhtml",
+   "size": 1982,
+   "sha256": "e4a854e8f1e1afc0e5ebf8310f5b422b3aad060129094e144ef407feda1eaa21"
+  },
+  {
+   "path": "webdav.js",
+   "size": 9729,
+   "sha256": "0be95683c9b2482a56de1c282c2cb52a1405a3d8f3a61869021ccb412d4a62af"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.2",
+  "analyzedAt": "2026-12-12T03:40:58.039Z",
+  "input": {
+   "slug": "zotero-huawei-drive",
+   "version": "0.6.0",
+   "sha256": "b55fab1ec32ac90678b7b1e7fc3271decab19d243dc989619df9dd25f0bb38ee"
+  },
+  "coverage": {
+   "filesTotal": 11,
+   "filesAnalyzed": 6,
+   "filesSkipped": [
+    {
+     "path": "icons/huawei-cloud.png",
+     "reason": "binary"
+    },
+    {
+     "path": "icons/icon.png",
+     "reason": "binary"
+    },
+    {
+     "path": "icons/icon@0.5x.png",
+     "reason": "binary"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    },
+    {
+     "path": "prefs.css",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 53527,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "zotero-http",
+     "occurrences": 3,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "cloud.js",
+       "line": 143,
+       "column": 21,
+       "snippet": "var resp = await Zotero.HTTP.request(\"POST\", this.TOKEN_URL, {",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "cloud.js",
+       "line": 176,
+       "column": 21,
+       "snippet": "var resp = await Zotero.HTTP.request(\"POST\", this.TOKEN_URL, {",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "cloud.js",
+       "line": 207,
+       "column": 23,
+       "snippet": "var resp = await Zotero.HTTP.request(method, url, reqOpts);",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [
+    {
+     "host": "127.0.0.1",
+     "port": 53682,
+     "category": "localhost",
+     "provider": "This computer",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 2,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "cloud.js",
+       "line": 8,
+       "column": 12,
+       "snippet": "REDIRECT: \"http://127.0.0.1:53682/\",",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "prefs.xhtml",
+       "line": 35,
+       "column": 59,
+       "snippet": "<label>留空则使用内置共享凭据；填自己的可避开共享限流。需在华为开发者后台建 Web 应用，回调地址填 http://127.0.0.1:53682/</label>",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "driveapis.cloud.huawei.com.cn",
+     "category": "unknown",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 2,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "cloud.js",
+       "line": 11,
+       "column": 12,
+       "snippet": "API_ROOT: \"https://driveapis.cloud.huawei.com.cn/drive/v1\",",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "cloud.js",
+       "line": 12,
+       "column": 15,
+       "snippet": "UPLOAD_ROOT: \"https://driveapis.cloud.huawei.com.cn/upload/drive/v1\",",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "oauth-login.cloud.huawei.com",
+     "category": "unknown",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 2,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "cloud.js",
+       "line": 9,
+       "column": 12,
+       "snippet": "AUTH_URL: \"https://oauth-login.cloud.huawei.com/oauth2/v3/authorize\",",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "cloud.js",
+       "line": 10,
+       "column": 13,
+       "snippet": "TOKEN_URL: \"https://oauth-login.cloud.huawei.com/oauth2/v3/token\",",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "www.huawei.com",
+     "category": "unknown",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 2,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "cloud.js",
+       "line": 13,
+       "column": 10,
+       "snippet": "SCOPES: \"openid profile https://www.huawei.com/auth/drive https://www.huawei.com/auth/drive.file\",",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.11"
+  },
+  "capabilities": [
+   {
+    "id": "changes-settings",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "codeKey": "6ee9d1a618bc",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "huawei-drive.js",
+      "line": 221,
+      "column": 4,
+      "snippet": "Zotero.Prefs.set(\"sync.storage.protocol\", \"webdav\");",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "settings": [
+      {
+       "change": "sync",
+       "asks": "click"
+      },
+      {
+       "change": "sync",
+       "asks": "none",
+       "auto": true
+      }
+     ]
+    }
+   },
+   {
+    "id": "credential-storage",
+    "occurrences": 3,
+    "inVendoredCodeOnly": false,
+    "codeKey": "d08e54feb106",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "cloud.js",
+      "line": 38,
+      "column": 17,
+      "snippet": "try { return Zotero.Prefs.get(this.PREF_CLIENT_SECRET, true) || this.DEFAULT_CLIENT_SECRET; }",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "cloud.js",
+      "line": 42,
+      "column": 67,
+      "snippet": "try { return !!(Zotero.Prefs.get(this.PREF_CLIENT_ID, true) && Zotero.Prefs.get(this.PREF_CLIENT_SECRET, true)); }",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "cloud.js",
+      "line": 60,
+      "column": 20,
+      "snippet": "try { raw = Zotero.Prefs.get(this.PREF_TOKEN, true); } catch (e) {}",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "prefKeys": [
+      "huaweiDrive.clientSecret",
+      "huaweiDrive.token"
+     ],
+     "apis": [
+      "preferences"
+     ]
+    }
+   },
+   {
+    "id": "filesystem",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "220390457f86",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "huawei-drive.js",
+      "line": 24,
+      "column": 6,
+      "snippet": "Zotero.File.putContentsAsync(this.diagPath, this.diagLines.join(\"\\n\"));",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "webdav.js",
+      "line": 15,
+      "column": 8,
+      "snippet": "Zotero.File.putContentsAsync(ZoteroHuaweiDrive.diagPath, ZoteroHuaweiDrive.diagLines.join(\"\\n\"));",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "Zotero.File"
+     ]
+    }
+   },
+   {
+    "id": "login-manager",
+    "occurrences": 6,
+    "inVendoredCodeOnly": false,
+    "codeKey": "9ad46bbffad3",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "cloud.js",
+      "line": 49,
+      "column": 25,
+      "snippet": "var logins = await Services.logins.searchLoginsAsync({",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "cloud.js",
+      "line": 98,
+      "column": 20,
+      "snippet": "var old = await Services.logins.searchLoginsAsync({",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "cloud.js",
+      "line": 103,
+      "column": 51,
+      "snippet": "if (old[i].username === this.LOGIN_USERNAME) Services.logins.removeLogin(old[i]);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "cloud.js",
+      "line": 113,
+      "column": 10,
+      "snippet": "await Services.logins.addLoginAsync(info);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "cloud.js",
+      "line": 118,
+      "column": 20,
+      "snippet": "var old = await Services.logins.searchLoginsAsync({",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "cloud.js",
+      "line": 122,
+      "column": 41,
+      "snippet": "for (var i = 0; i < old.length; i++) Services.logins.removeLogin(old[i]);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "nsILoginManager"
+     ]
+    }
+   },
+   {
+    "id": "own-server",
+    "occurrences": 4,
+    "inVendoredCodeOnly": false,
+    "codeKey": "4f4a2984eae8",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "huawei-drive.js",
+      "line": 135,
+      "column": 34,
+      "snippet": "self.authServer = self.Cc[\"@mozilla.org/network/server-socket;1\"].createInstance(self.Ci.nsIServerSocket);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "huawei-drive.js",
+      "line": 135,
+      "column": 89,
+      "snippet": "elf.authServer = self.Cc[\"@mozilla.org/network/server-socket;1\"].createInstance(self.Ci.nsIServerSocket);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "webdav.js",
+      "line": 24,
+      "column": 28,
+      "snippet": "this.server = this.Cc[\"@mozilla.org/network/server-socket;1\"].createInstance(this.Ci.nsIServerSocket);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "webdav.js",
+      "line": 24,
+      "column": 83,
+      "snippet": "this.server = this.Cc[\"@mozilla.org/network/server-socket;1\"].createInstance(this.Ci.nsIServerSocket);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "nsIServerSocket"
+     ],
+     "web": "any"
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 14,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://raw.githubusercontent.com/yuwenfu9/zotero-huawei-drive/main/update.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://raw.githubusercontent.com/yuwenfu9/zotero-huawei-drive/main/update.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-12T03:40:58.039Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the yuwenfu9 account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-12T03:40:58.039Z",
+  "appliesTo": {
+   "slug": "zotero-huawei-drive",
+   "version": "0.6.0",
+   "sha256": "b55fab1ec32ac90678b7b1e7fc3271decab19d243dc989619df9dd25f0bb38ee"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.2",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.11",
+   "currentZotero": "10.0.10",
+   "inputHash": "bf0e8cedb6c0c82937a6466c474bf792652198900abe529f7441f737359e3c98"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address has no version for Zotero 10"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "unknown-endpoints",
+    "hosts": [
+     {
+      "category": "localhost",
+      "hosts": [
+       "127.0.0.1"
+      ],
+      "unconfirmed": [
+       "127.0.0.1"
+      ]
+     },
+     {
+      "category": "unknown",
+      "hosts": [
+       "oauth-login.cloud.huawei.com"
+      ]
+     }
+    ],
+    "concern": "medium",
+    "label": "Contacts a server we couldn't identify: oauth-login.cloud.huawei.com",
+    "legalRisk": false,
+    "drivers": [
+     "DS-UNKNOWN"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "changes-settings",
+      "label": "Changes Zotero settings that aren't its own",
+      "concern": "medium",
+      "detail": "Changes where Zotero syncs your library or files, at startup, without asking"
+     },
+     {
+      "id": "credential-storage",
+      "label": "Stores API keys or passwords",
+      "concern": "low"
+     },
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     },
+     {
+      "id": "login-manager",
+      "label": "Uses Zotero's password manager",
+      "concern": "low"
+     },
+     {
+      "id": "own-server",
+      "label": "Runs its own server for programs on this computer",
+      "concern": "low"
+     }
+    ],
+    "concern": "medium",
+    "drivers": [
+     "CAP-CHANGES-SETTINGS",
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-11T04:11:36Z",
+    "lastCommitAt": "2026-12-11T04:11:24Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "9.0.6",
+     "major": 9,
+     "status": "compatible"
+    },
+    "next": {
+     "zoteroVersion": "11.0-dev.5+dac1ad489",
+     "major": 11,
+     "status": "compatible"
+    },
+    "blockedByZotero": null,
+    "label": "Works with Zotero 10",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "review-details",
+   "ruleId": "OV-REVIEW",
+   "drivers": [
+    "dataSharing",
+    "capabilities"
+   ],
+   "reasons": [
+    "Contacts a server we couldn't identify: oauth-login.cloud.huawei.com",
+    "Changes Zotero settings that aren't its own"
+   ]
+  }
+ }
+}
