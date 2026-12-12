@@ -2,9 +2,10 @@
 
 <h1 align="center">Zotero Atlas</h1>
 
-<p align="center"><strong>Every Zotero plugin, one click away. Each one checked first.</strong><br>
-The <a href="https://zoteroplugins.org">zoteroplugins.org</a> catalogue inside Zotero. We've checked the code of 2,200+
-Zotero plugins: find the one you need, see what it does, and install it in one click.</p>
+<p align="center"><strong>One bad plugin can cost you years of notes. Atlas backs up your library first.</strong><br>
+Zotero plugins can read and change everything in your library. Zotero Atlas, a free plugin, backs up your library on
+your computer before plugins install or update, shows what <a href="https://zoteroplugins.org">zoteroplugins.org</a>
+found in each plugin's code before you install it, and warns you if one you have turns up with a security problem.</p>
 
 <p align="center">
   <a href="https://zoteroatlas.com/install?start"><strong>Download Zotero Atlas</strong></a> ·
@@ -26,6 +27,26 @@ Zotero plugins: find the one you need, see what it does, and install it in one c
 <p align="center"><sub>The search example from zoteroatlas.com, with real catalogue entries. The screenshots below are Zotero Atlas 1.3 in Zotero 10.</sub></p>
 
 ## What it does
+
+### Restore points, and what plugins change
+
+- **A restore point before any plugin installs or updates.** It holds the library (items, notes,
+  highlights), every PDF and other attachment file (also ones linked from outside the Zotero
+  folder), the plugins with their settings, and styles. Atlas makes one before every install and
+  update, from anywhere and listed or not (the install waits the seconds it takes), once a day, and
+  when you click Back up now. A file that hasn't changed is stored once, however many restore
+  points include it. API keys and passwords are never put in one.
+- **One click puts Zotero back.** Backups › Restore… says what will happen, then Zotero restarts
+  as it was at that moment. Your library as it was just before is kept, so you can undo the
+  restore. If you sync, Zotero's own sync then replaces your online My Library with the restored
+  one. "See what changed" lists what's different since a restore point first.
+- **Kept where you choose.** By default in "Zotero Atlas Backups" next to the Zotero data folder;
+  pick a Google Drive, OneDrive, iCloud Drive or Dropbox folder and they survive the computer
+  breaking. Atlas never uploads them itself. A new computer can restore from that folder.
+- **What plugins change.** Each change a plugin makes to your library is noted with the plugin's
+  name and what it was before, on this computer, for 30 days. A plugin that deletes something for
+  good, or changes many items at once, gets a bar in Zotero's window; before a plugin deletes a
+  file for good, Atlas keeps a copy.
 
 ### Find, and install the file that was checked
 
@@ -112,26 +133,6 @@ Zotero plugins: find the one you need, see what it does, and install it in one c
   Zotero Atlas on the other computer. It shows what it would install, then installs only files
   the catalogue checked, the same way Install does. The file stays where you save it: Atlas sends
   nothing about it anywhere.
-
-### Restore points, and what plugins change
-
-- **A restore point before any plugin installs or updates.** It holds the library (items, notes,
-  highlights), every PDF and other attachment file (also ones linked from outside the Zotero
-  folder), the plugins with their settings, and styles. Atlas makes one before every install and
-  update, from anywhere and listed or not (the install waits the seconds it takes), once a day, and
-  when you click Back up now. A file that hasn't changed is stored once, however many restore
-  points include it. API keys and passwords are never put in one.
-- **One click puts Zotero back.** Backups › Restore… says what will happen, then Zotero restarts
-  as it was at that moment. Your library as it was just before is kept, so you can undo the
-  restore. If you sync, Zotero's own sync then replaces your online My Library with the restored
-  one. "See what changed" lists what's different since a restore point first.
-- **Kept where you choose.** By default in "Zotero Atlas Backups" next to the Zotero data folder;
-  pick a Google Drive, OneDrive, iCloud Drive or Dropbox folder and they survive the computer
-  breaking. Atlas never uploads them itself. A new computer can restore from that folder.
-- **What plugins change.** Each change a plugin makes to your library is noted with the plugin's
-  name and what it was before, on this computer, for 30 days. A plugin that deletes something for
-  good, or changes many items at once, gets a bar in Zotero's window; before a plugin deletes a
-  file for good, Atlas keeps a copy.
 
 Every grade comes from the catalogue's published checks: see
 [how plugins are graded](https://zoteroplugins.org/how-we-grade). The plugin itself is listed and
