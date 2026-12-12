@@ -34,7 +34,7 @@ const kind = s.kind === "video" ? "video" : "post";
 const dated = [s.date && fmtDate(s.date), s.updated && `updated ${fmtDate(s.updated)}`].filter(Boolean).join(", ");
 const h1 = `${s.name}’s Zotero setup`;
 const plural = (k: number, word: string) => `${k} ${word}${k === 1 ? "" : "s"}`;
-const description = `The ${plural(n, "Zotero plugin")} from ${s.name}’s ${kind} “${s.title}”, each checked against Zotero ${cur}.`;
+const description = `The ${plural(n, "Zotero plugin")} ${s.scope ?? "in"} ${s.name}’s ${kind} “${s.title}”, each checked against Zotero ${cur}.`;
 
 /** Why a plugin doesn't run on the current Zotero, in one line. */
 function offText(p: Plugin): string {
@@ -81,7 +81,7 @@ const settingOff = (x: SetupSetting) => !!x.plugin && rows.some((r) => r.p.slug 
 <Guide title={`${h1} · Zotero Plugins Atlas`} description={description} h1={h1} crumb="Zotero setup" noindex>
   <Fragment slot="lead">
     <p>
-      The {plural(n, "Zotero plugin")} in {s.name}’s {kind} <a href={s.url}>{s.title}</a>{dated && ` (${dated})`}, each checked against today’s Zotero.
+      The {plural(n, "Zotero plugin")} {s.scope ?? "in"} {s.name}’s {kind} <a href={s.url}>{s.title}</a>{dated && ` (${dated})`}, each checked against today’s Zotero.
     </p>
     <p class="tally">{tally()}</p>
   </Fragment>
@@ -148,7 +148,7 @@ const settingOff = (x: SetupSetting) => !!x.plugin && rows.some((r) => r.p.slug 
               )}
               {r.atlas && (
                 <a class="open" href={`zotero://select/atlas/plugin/${r.p.slug}`} data-track="setup_atlas_open">
-                  Open in Zotero Atlas
+                  Already have Zotero Atlas? Open it there
                 </a>
               )}
             </div>
@@ -190,7 +190,7 @@ const settingOff = (x: SetupSetting) => !!x.plugin && rows.some((r) => r.p.slug 
   <section class="install">
     <h2>Installing them</h2>
     <p class="prose">
-      One bad plugin can cost you years of notes. <a href={atlasLink("setup")}>Zotero Atlas</a>, our plugin, backs up your library first, then installs the file we checked.
+      <a href={atlasLink("setup")}>Zotero Atlas</a>, our plugin, backs up your library first, then installs the file we checked.
     </p>
     {
       handoff ? (
@@ -201,7 +201,7 @@ const settingOff = (x: SetupSetting) => !!x.plugin && rows.some((r) => r.p.slug 
             </a>
           </div>
           <p class="prose small">
-            In Zotero, choose Tools › Plugins, click the gear and Install Plugin From File, and pick the file. Once Atlas is in, it installs {handoffName} for you. For the others, click Open in Zotero Atlas under each one, or install it from its page.
+            In Zotero, choose Tools › Plugins, click the gear and Install Plugin From File, and pick the file. Once Atlas is in, it installs {handoffName} for you (or opens its page, if you have it already). For the others, use the Zotero Atlas link under each one, or install it from its page.
           </p>
         </>
       ) : (

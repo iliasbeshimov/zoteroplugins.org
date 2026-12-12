@@ -37,6 +37,8 @@ export interface Setup {
   title: string;
   url: string;
   kind: "post" | "video";
+  /** Where in the post the plugins are, for the page's first line: "in" (the default), "named in the description of" a video. */
+  scope?: string;
   /** As printed: YYYY-MM-DD, or null when the page shows none. */
   date: string | null;
   updated?: string;
@@ -104,7 +106,7 @@ export const SETUPS: Setup[] = [
         slug: "zotero-shortdoi--bwiernik",
         as: "DOI Manager",
         optional: true,
-        note: "The post links a list of plugins for this one; we've taken it as the original DOI Manager.",
+        note: "The post links the Zotero Chinese plugin list for it, which lists this one, the original DOI Manager.",
       },
       { slug: "zotero-pdf-preview", optional: true },
       { slug: "zotero-pdf-translate", as: "Translate", optional: true },
@@ -180,7 +182,7 @@ export const SETUPS: Setup[] = [
       {
         plugin: "zotero-better-bibtex",
         where: "File › Export Library",
-        value: "select the Format to be Better CSL JSON check Keep updated",
+        value: "select the Format to be Better CSL JSON; check Keep updated",
       },
     ],
   },
@@ -232,8 +234,7 @@ export const SETUPS: Setup[] = [
       {
         plugin: "zotero-better-bibtex",
         where: "Citation keys",
-        value:
-          "author1yy , author1author2yy , and author1etalyy depending on the number of authors",
+        value: "author1yy, author1author2yy, and author1etalyy depending on the number of authors",
       },
       {
         plugin: "zotero-better-bibtex",
@@ -287,6 +288,7 @@ export const SETUPS: Setup[] = [
     title: "Comprehensive Obsidian & Zotero Workflow For Zettelkasten & Evergreen Notes",
     url: "https://www.youtube.com/watch?v=_Fjhad-Z61o",
     kind: "video",
+    scope: "named in the description of",
     date: "2020-11-23",
     plugins: [{ slug: "zotfile" }, { slug: "zotero-mdnotes", as: "MDNotes" }],
   },
@@ -359,6 +361,7 @@ export const SETUPS: Setup[] = [
     title: "Let's talk about reference management and Zotero",
     url: "https://chenzixu.rbind.io/resources/4researchskill/bibliography1",
     kind: "post",
+    scope: "in the Zotero 7 section of",
     date: null,
     updated: "2024-11-01",
     plugins: [
@@ -383,6 +386,7 @@ export const SETUPS: Setup[] = [
     title: "How to Sync Zotero Across Computers for Free (Unlimited Storage)",
     url: "https://www.youtube.com/watch?v=ZAXV-z57rzo",
     kind: "video",
+    scope: "named in the description of",
     date: "2026-04-16",
     plugins: [{ slug: "zotmoov", as: "Zotmoov" }, { slug: "zotero-better-bibtex" }],
     settings: [
