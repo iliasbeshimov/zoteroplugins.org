@@ -28,6 +28,8 @@ for (const p of plugins) {
 const letters = [...groups.keys()].sort((a, b) => (a === "#" ? 1 : b === "#" ? -1 : a.localeCompare(b)));
 const anchor = (l: string) => (l === "#" ? "other" : l);
 const heading = (l: string) => (l === "#" ? "Numbers and other scripts" : l);
+// Browse leaves out the old ones (made for Zotero 6, or retired by their developer); this page doesn't.
+const old = plugins.filter((p) => p.hidden).length;
 const description = `All ${num(plugins.length)} Zotero plugins we list, by name. Each links to its page: its grade, what it does, and whether it works with your Zotero.`;
 ---
 
@@ -36,7 +38,7 @@ const description = `All ${num(plugins.length)} Zotero plugins we list, by name.
   <main class="wrap az">
     <h1>All Zotero plugins, A to Z</h1>
     <p class="lead">
-      Every plugin with a page here, {num(plugins.length)} of them, by name. To filter by what a plugin does, its grade or your Zotero version, use <a href="/browse">Browse</a>.
+      Every plugin with a page here, {num(plugins.length)} of them, by name. That includes {num(old)} old ones, made for Zotero 6 or retired by their developer, which Browse leaves out. To filter by what a plugin does, its grade or your Zotero version, use <a href="/browse">Browse</a>.
     </p>
     <nav aria-label="Letters" class="letters">
       {letters.map((l) => <a href={`#${anchor(l)}`}>{l === "#" ? "Other" : l}</a>)}

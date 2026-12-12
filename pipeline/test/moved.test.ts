@@ -119,6 +119,26 @@ describe("cards for repos that moved on GitHub", () => {
     expect((await readRedirects(dir)).moved.map((m) => [m.slug, m.target])).toEqual([["b", "a"]]);
   });
 
+  it("drops a redirect whose slug has a live card again, even on a run with no moves", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "atlas-moved-live-"));
+    for (const s of ["a", "c"]) {
+      await mkdir(join(dir, s));
+      await writeFile(join(dir, s, "profile.json"), "{}");
+    }
+    await writeFile(
+      join(dir, "redirects.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        moved: [
+          { from: "x/a", to: "x/c", slug: "a", target: "c", date: "2026-11-01" },
+          { from: "x/b", to: "x/c", slug: "b", target: "c", date: "2026-11-01" },
+        ],
+      }),
+    );
+    await applyMoved(dir, []);
+    expect((await readRedirects(dir)).moved.map((m) => [m.slug, m.target])).toEqual([["b", "c"]]);
+  });
+
   it("removes the cards of repos found not to be Zotero plugins, whatever their case", async () => {
     const dir = await mkdtemp(join(tmpdir(), "atlas-notplugin-"));
     for (const s of ["kerko", "zotero-pdf-translate"]) {

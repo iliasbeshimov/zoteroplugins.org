@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { PluginProfile as Profile } from "@atlas/schema";
@@ -109,11 +110,12 @@ export async function readRedirects(generatedDir: string): Promise<Redirects> {
  * to a card that has now moved too redirects straight to the newest one. A move's target has a
  * card, so an older redirect away from that slug goes: a repo that moved away and came back
  * (hdu-oranges/zotero-paper-chat, 2026-11) would otherwise leave its card redirecting to itself.
- * No slug ever redirects to itself.
+ * No slug ever redirects to itself, and a slug with a live card keeps no redirect (a card made
+ * since under an old slug wins). Runs on every full profile run, after new cards are written, so
+ * that holds even on nights with no moves; the file is rewritten only when something changed.
  */
 export async function applyMoved(generatedDir: string, moves: Moved[]): Promise<Redirects> {
   const r = await readRedirects(generatedDir);
-  if (!moves.length) return r;
   const bySlug = new Map(r.moved.map((m) => [m.slug, m]));
   for (const m of moves) bySlug.set(m.slug, m);
   const fresh = new Set(moves.map((m) => m.slug));
@@ -124,13 +126,14 @@ export async function applyMoved(generatedDir: string, moves: Moved[]): Promise<
     seen.add(slug);
     return final(next.target, seen);
   };
+  for (const m of moves) await rm(join(generatedDir, m.slug), { recursive: true, force: true });
   const moved = [...bySlug.values()]
     .map((m) => ({ ...m, target: final(m.target, new Set([m.slug])) }))
-    .filter((m) => m.target !== m.slug)
+    .filter((m) => m.target !== m.slug && !existsSync(join(generatedDir, m.slug, "profile.json")))
     .sort((a, b) => a.slug.localeCompare(b.slug, "en"));
   const out: Redirects = { schemaVersion: 1, moved };
+  if (JSON.stringify(out.moved) === JSON.stringify(r.moved)) return r;
   await writeFile(join(generatedDir, REDIRECTS_FILE), `${JSON.stringify(out, null, 1)}\n`);
-  for (const m of moves) await rm(join(generatedDir, m.slug), { recursive: true, force: true });
   return out;
 }
 
