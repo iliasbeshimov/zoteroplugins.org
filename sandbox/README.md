@@ -75,8 +75,12 @@ EXTRA_DIR=.cache/atlas-sandbox/extra ATLAS_DATA=.cache/atlas-sandbox/data \
 sharing the plugin list starts on without one, and the first report is answered by the proxy), lets
 Zotero check for updates (the test catalogue grades ZotMoov's newer release lower, so Atlas holds
 it), and takes pictures of the button and its dot, the bar for a known security problem, the Tools
-menu, Tools → Plugins and the Atlas window, About last, where it unticks "Share my plugin list"
-(`results/shots/`), with what it found in `results/atlas.json`. The driver is
+menu, Tools → Plugins and the Atlas window: About, where it unticks "Share my plugin list", and
+last Backups, after letting ZotMoov's held update through once the first full backup is over two
+minutes old, so the update gets a restore point of its own (`results/shots/`), with what it found
+in `results/atlas.json`. With `ATLAS_SCALE=2` the pictures are 2x; the image must be built from
+`sandbox/zotero/` as it is now (an older build ignores the setting: build another tag and pass
+`ATLAS_IMAGE`). The driver is
 `sandbox/atlas/driver/`; the harness only records. Pictures of the whole screen, menus included,
 come from Xvfb's framebuffer file.
 
