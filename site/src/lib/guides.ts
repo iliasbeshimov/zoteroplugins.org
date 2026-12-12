@@ -31,6 +31,7 @@ export const GUIDES = [
   { path: "/state-of-zotero-plugins", name: "The state of Zotero plugins" },
   { path: "/zotero-plugins-2026", name: "Zotero plugins in 2026" },
   { path: "/where-plugins-send-data", name: "Where plugins send your data" },
+  { path: "/literature-review-matrix", name: "Literature review matrix template" },
 ] as const;
 
 /** The guides, plus the notes once there is one (lib/articles.ts), for the footer and llms.txt. */

@@ -53,6 +53,7 @@ const PAGES = [
   "/log",
   "/developers",
   "/submit",
+  "/literature-review-matrix",
   "/about",
   "/further-reading",
 ];
