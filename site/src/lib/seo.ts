@@ -76,7 +76,10 @@ export const latest = (dates: (string | null | undefined)[]): string | null =>
     .sort()
     .at(-1) ?? null;
 
-/** When the plugin summaries were last written, from data/census/summaries.json. */
+/**
+ * When the batch of summaries without a date of their own was written (data/census/summaries.json
+ * `writtenAt`). Summaries written one at a time since carry their own `at`.
+ */
 function describedAt(): string | null {
   const f = `${ROOT}census/summaries.json`;
   return existsSync(f)
@@ -96,7 +99,8 @@ export function pluginEntries(): SitemapEntry[] {
   return allPlugins()
     .filter(indexable)
     .map((p) => {
-      const last = latest([p.releasedAt, changed.get(p.slug), p.description ? written : null]);
+      const described = p.description ? (p.summaryAt ?? written) : null;
+      const last = latest([p.releasedAt, changed.get(p.slug), described]);
       return { loc: `${SITE}/p/${p.slug}`, lastmod: last ? day(last) : null };
     });
 }

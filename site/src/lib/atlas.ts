@@ -215,6 +215,8 @@ export interface Plugin {
   released: string;
   /** `released` as an ISO timestamp, for the sitemap. */
   releasedAt: string | null;
+  /** The day its summary was written, when the summary records it (YYYY-MM-DD). */
+  summaryAt: string | null;
   /** When the census last checked its repository and releases, as an ISO timestamp. */
   checkedAt: string;
   /** The file is the one its update address serves, newer than its latest GitHub release. */
@@ -483,6 +485,8 @@ function rangeOf(vs: string[]): string {
 interface Summary {
   does: string;
   pain: string;
+  /** The day it was written (YYYY-MM-DD); summaries from the batch runs have none (see seo.ts). */
+  at?: string;
 }
 /** When the census last ran: every run, daily or weekly, re-checks every known plugin. */
 let censusAt: string | null | undefined;
@@ -1133,6 +1137,7 @@ function build(
     line: tagline ?? oneLiner,
     descSoon: !summary && !p.about.githubDescription && !p.about.manifestDescription,
     description: summary ? [summary.does, summary.pain] : null,
+    summaryAt: summary?.at ?? null,
     version: p.install?.version ?? "",
     released: fmtDate(p.install?.publishedAt ?? m.lastReleaseAt),
     releasedAt: p.install?.publishedAt ?? m.lastReleaseAt ?? null,
