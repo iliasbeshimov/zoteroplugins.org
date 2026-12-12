@@ -1,0 +1,92 @@
+---
+import Guide from "../../layouts/Guide.astro";
+import { articlePath, articles, longDay } from "../../lib/articles.ts";
+import { breadcrumb, PUBLISHER } from "../../lib/guides.ts";
+import { SITE } from "../../lib/links.ts";
+
+/** Every note, newest first (lib/articles.ts). */
+const path = "/notes";
+const h1 = "Notes from the data";
+const list = articles();
+const description =
+  "Short notes for researchers on keeping a Zotero library safe and working, each built from the data behind this catalogue.";
+const graph = [
+  {
+    "@type": "CollectionPage",
+    "@id": `${SITE}${path}`,
+    url: `${SITE}${path}`,
+    name: h1,
+    description,
+    isPartOf: { "@type": "WebSite", name: "Zotero Plugins Atlas", url: `${SITE}/` },
+    publisher: PUBLISHER,
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: list.length,
+      itemListElement: list.map((a, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        url: `${SITE}${articlePath(a)}`,
+        name: a.title,
+      })),
+    },
+  },
+  breadcrumb(h1, path),
+];
+---
+
+<Guide title={`${h1} · Zotero Plugins Atlas`} description={description} h1={h1} crumb="Notes" graph={graph}>
+  <Fragment slot="lead">
+    <p>{description} Each note says where its numbers come from.</p>
+  </Fragment>
+  <section>
+    {
+      list.length === 0 ? (
+        <p class="prose">The first note is on its way.</p>
+      ) : (
+        <ul class="notes">
+          {list.map((a) => (
+            <li>
+              <a href={articlePath(a)}>{a.title}</a>
+              <p>{a.description}</p>
+              <span>{longDay(a.publishedAt)}</span>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </section>
+</Guide>
+
+<style>
+  .notes {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    max-width: 780px;
+    border-top: 1px solid var(--line);
+  }
+  .notes li {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .notes a {
+    font-weight: 700;
+    font-size: 20px;
+    letter-spacing: -0.015em;
+  }
+  .notes p {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .notes span {
+    font: 500 13px/1.45 var(--font-mono);
+    color: var(--ink-3);
+  }
+</style>

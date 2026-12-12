@@ -1,0 +1,219 @@
+---
+import EcoBars from "../../components/EcoBars.astro";
+import PluginRow from "../../components/PluginRow.astro";
+import Guide from "../../layouts/Guide.astro";
+import {
+  type Article,
+  articleModified,
+  articlePath,
+  articles,
+  inline,
+  longDay,
+  plain,
+} from "../../lib/articles.ts";
+import { bySlug, type Plugin } from "../../lib/atlas.ts";
+import { breadcrumb, PUBLISHER } from "../../lib/guides.ts";
+import { SITE } from "../../lib/links.ts";
+
+/**
+ * A note (lib/articles.ts): content from data/articles/<slug>.json in fixed blocks, so a note
+ * can add words, charts and plugin rows but never change the page around them.
+ */
+export function getStaticPaths() {
+  return articles().map((a) => ({ params: { slug: a.slug }, props: { a } }));
+}
+interface Props {
+  a: Article;
+}
+const { a } = Astro.props;
+const path = articlePath(a);
+const parent = { name: "Notes", path: "/notes" };
+const all = bySlug();
+const rows = (slugs: string[]): Plugin[] =>
+  slugs.map((s) => all[s]).filter((p): p is Plugin => !!p && !p.hidden);
+const others = articles()
+  .filter((x) => x.slug !== a.slug)
+  .slice(0, 5);
+
+const graph = [
+  {
+    "@type": "Article",
+    "@id": `${SITE}${path}`,
+    url: `${SITE}${path}`,
+    headline: a.title,
+    description: a.description,
+    datePublished: a.publishedAt,
+    dateModified: articleModified(a),
+    isPartOf: { "@type": "WebSite", name: "Zotero Plugins Atlas", url: `${SITE}/` },
+    author: PUBLISHER,
+    publisher: PUBLISHER,
+  },
+  breadcrumb(a.title, path, parent),
+];
+---
+
+<Guide title={`${a.title} · Zotero Plugins Atlas`} description={a.description} h1={a.title} crumb={a.title} parent={parent} graph={graph}>
+  <Fragment slot="lead">
+    {a.lead.map((t) => <p set:html={inline(t)} />)}
+    <p class="asof">
+      {longDay(a.publishedAt)}{a.updatedAt && ` · updated ${longDay(a.updatedAt)}`} · numbers as of {longDay(a.dataAsOf)}
+    </p>
+  </Fragment>
+
+  {
+    a.sections.map((s) => (
+      <section>
+        <h2>{s.heading}</h2>
+        {s.blocks.map((b) =>
+          b.type === "p" ? (
+            <p class="prose" set:html={inline(b.text)} />
+          ) : b.type === "list" ? (
+            b.ordered ? (
+              <ol class="prose list">{b.items.map((t) => <li set:html={inline(t)} />)}</ol>
+            ) : (
+              <ul class="prose list">{b.items.map((t) => <li set:html={inline(t)} />)}</ul>
+            )
+          ) : b.type === "bars" ? (
+            <div class="chart">
+              <EcoBars items={b.items} max={b.max} caption={plain(b.caption)} />
+            </div>
+          ) : b.type === "plugins" ? (
+            <ul class="rows">{rows(b.slugs).map((p) => <PluginRow p={p} because />)}</ul>
+          ) : b.type === "table" ? (
+            <div class="tablewrap">
+              <table>
+                {b.caption && <caption set:html={inline(b.caption)} />}
+                <thead>
+                  <tr>{b.head.map((h) => <th scope="col">{h}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {b.rows.map((r) => (
+                    <tr>{r.map((c) => <td set:html={inline(c)} />)}</tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p class="note" set:html={inline(b.text)} />
+          ),
+        )}
+      </section>
+    ))
+  }
+
+  <section>
+    <h2>How we counted</h2>
+    {a.method.map((t) => <p class="prose small" set:html={inline(t)} />)}
+    <p class="prose small">
+      Plugin grades come from a check of each plugin's code, described in <a href="/how-we-grade">How we grade</a>. The rows above show each plugin's grade today, which can differ from the day the numbers were taken.
+    </p>
+  </section>
+
+  {
+    others.length > 0 && (
+      <section>
+        <h2>More notes</h2>
+        <ul class="others">
+          {others.map((o) => (
+            <li>
+              <a href={articlePath(o)}>{o.title}</a>
+              <span>{longDay(o.publishedAt)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+</Guide>
+
+<style>
+  .asof {
+    font: 500 14px var(--font-mono) !important;
+    color: var(--ink-3) !important;
+  }
+  ul.list {
+    list-style: disc;
+  }
+  ol.list {
+    list-style: decimal;
+  }
+  .list {
+    padding-left: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .chart {
+    max-width: 860px;
+  }
+  .rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+    max-width: 860px;
+  }
+  .note {
+    margin: 0;
+    max-width: 780px;
+    padding: 16px 18px;
+    border-radius: 14px;
+    background: var(--accent-soft);
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .tablewrap {
+    min-width: 0;
+    max-width: 980px;
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+  }
+  caption {
+    text-align: left;
+    caption-side: bottom;
+    padding-top: 10px;
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  th,
+  td {
+    text-align: left;
+    vertical-align: top;
+    padding: 12px 14px 12px 0;
+    border-bottom: 1px solid var(--line);
+    font-weight: 400;
+    overflow-wrap: anywhere;
+  }
+  thead th {
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--ink-2);
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .others {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 780px;
+  }
+  .others li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    font-size: 16.5px;
+    line-height: 1.45;
+  }
+  .others span {
+    font: 500 13px/1.45 var(--font-mono);
+    color: var(--ink-3);
+  }
+</style>

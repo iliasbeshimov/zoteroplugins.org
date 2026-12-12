@@ -1,4 +1,5 @@
 import { JOBS } from "@atlas/schema";
+import { articles } from "./articles.ts";
 import {
   CURRENT_ZOTERO_MAJOR,
   type Grade,
@@ -31,6 +32,12 @@ export const GUIDES = [
   { path: "/zotero-plugins-2026", name: "Zotero plugins in 2026" },
   { path: "/where-plugins-send-data", name: "Where plugins send your data" },
 ] as const;
+
+/** The guides, plus the notes once there is one (lib/articles.ts), for the footer and llms.txt. */
+export const guideLinks = (): { path: string; name: string }[] => [
+  ...GUIDES,
+  ...(articles().length > 0 ? [{ path: "/notes", name: "Notes from the data" }] : []),
+];
 
 export const PUBLISHER = { "@type": "Organization", name: "Zotero Plugins Atlas", url: `${SITE}/` };
 

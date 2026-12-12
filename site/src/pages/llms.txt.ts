@@ -1,7 +1,8 @@
 import { JOBS } from "@atlas/schema";
 import type { APIRoute } from "astro";
+import { articlePath, articles } from "../lib/articles.ts";
 import { allPlugins, fmtDate, shownPlugins } from "../lib/atlas.ts";
-import { GUIDES } from "../lib/guides.ts";
+import { guideLinks } from "../lib/guides.ts";
 import { DATA_DOI, DATA_TITLE, REPO, SITE } from "../lib/links.ts";
 import { jobTitle } from "../lib/meta.ts";
 
@@ -41,8 +42,16 @@ export const GET: APIRoute = () => {
     "",
     "## Guides",
     "",
-    ...GUIDES.map((g) => `- [${g.name}](${SITE}${g.path})`),
+    ...guideLinks().map((g) => `- [${g.name}](${SITE}${g.path})`),
     "",
+    ...(articles().length > 0
+      ? [
+          "## Notes",
+          "",
+          ...articles().map((a) => `- [${a.title}](${SITE}${articlePath(a)}): ${a.description}`),
+          "",
+        ]
+      : []),
     "## Plugins by job",
     "",
     ...JOBS.map((j) => {

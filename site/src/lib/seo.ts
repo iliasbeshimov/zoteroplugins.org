@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { JOBS } from "@atlas/schema";
+import { articleModified, articlePath, articles } from "./articles.ts";
 import { allPlugins, type Plugin, ROOT } from "./atlas.ts";
 import { gradeLog } from "./gradeLog.ts";
 import { howPages } from "./how.ts";
@@ -111,10 +112,21 @@ export function pageEntries(): SitemapEntry[] {
       .slice(0, 1)
       .map((c) => day(c.at)),
   ]);
-  return PAGES.map((path) => ({
+  const pages = PAGES.map((path) => ({
     loc: `${SITE}${path === "/" ? "/" : path}`,
     lastmod: DATA_PAGES.has(path) ? newest : null,
   }));
+  return [...pages, ...noteEntries()];
+}
+
+/** The notes (lib/articles.ts), each dated by its own text, and their list once there is one. */
+function noteEntries(): SitemapEntry[] {
+  const list = articles();
+  if (list.length === 0) return [];
+  return [
+    { loc: `${SITE}/notes`, lastmod: latest(list.map(articleModified)) },
+    ...list.map((a) => ({ loc: `${SITE}${articlePath(a)}`, lastmod: articleModified(a) })),
+  ];
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

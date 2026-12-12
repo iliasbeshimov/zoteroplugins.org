@@ -1,5 +1,6 @@
 import { Advisories } from "./advisories.ts";
 import { Analysis } from "./analysis.ts";
+import { Article } from "./article.ts";
 import { Catalog } from "./catalog.ts";
 import { PluginCurated, PluginRecord } from "./plugin.ts";
 import { PluginProfile } from "./profile.ts";
@@ -13,6 +14,7 @@ import { TrustCard } from "./trust-card.ts";
 
 export * from "./advisories.ts";
 export * from "./analysis.ts";
+export * from "./article.ts";
 export * from "./catalog.ts";
 export * from "./common.ts";
 export * from "./plugin.ts";
@@ -41,6 +43,7 @@ export const documentSchemas = {
   catalog: Catalog,
   ratings: PublicRatings,
   advisories: Advisories,
+  article: Article,
 } as const;
 export * from "./grade.ts";
 export * from "./jobArt.ts";
