@@ -6,18 +6,24 @@ import AtlasIcon from "./AtlasIcon.astro";
 /**
  * The home page's section about Zotero Atlas, our plugin. It sits after "Most used": a visitor has
  * just seen the grades of plugins they probably have, and Atlas is how to see theirs and keep them
- * checked. It leads with what the site can't do on its own (know what you have, watch updates),
- * says plainly that it's ours, and gives its own grade from its card.
+ * checked. It leads with the risk a plugin poses to the library and what Atlas does about it (a
+ * backup before plugins install or update), says plainly that it's ours, and gives its own grade from its card.
  */
 const own = bySlug()["zotero-atlas"];
 const points: [string, string][] = [
-  ["See how the plugins you have are graded.", "Each grade appears next to the plugin, in Zotero's own Plugins window."],
   [
-    "No update goes in before we've checked it.",
-    "Zotero installs plugin updates by itself, unseen. Atlas holds each update to a plugin listed here until we've checked it, usually under a day, and asks you first if it's graded lower. If one still goes wrong, go back to the version that worked.",
+    "Put your library back in one click.",
+    "Before a plugin installs or updates, and once a day, Atlas saves your items, notes, highlights, PDFs, plugins and their settings. Restoring puts them back as they were.",
   ],
-  ["Hear only what matters.", "If a plugin you have gets a known security problem, Atlas tells you. Otherwise it stays quiet."],
-  ["Install in one click.", "Find any plugin from this site inside Zotero. Atlas installs the exact file we checked."],
+  [
+    "Know if a plugin you have turns up with a security problem.",
+    "Atlas checks our list of known security problems every hour, and puts a warning above your library if one of yours is on it.",
+  ],
+  [
+    "Updates graded lower wait for you.",
+    "Zotero installs plugin updates by itself, unseen. With Atlas, an update to a plugin listed here installs once we've checked it, usually within a day; one graded lower waits for you to choose, and you can usually go back to the version you had.",
+  ],
+  ["See your plugins' grades, and install in one click.", "Each grade appears next to the plugin in Zotero's own Plugins window, and Atlas installs the exact file we checked."],
 ];
 ---
 
@@ -25,10 +31,10 @@ const points: [string, string][] = [
   <div class="in">
     <div class="txt">
       <span class="eyebrow"><AtlasIcon size={26} /> Zotero Atlas · free, from us</span>
-      <h2 id="atlas-h">Checked before you install.<br />Still checked after every update.</h2>
+      <h2 id="atlas-h">Your library, backed up<br />before plugins install or update.</h2>
       <p class="lede">
-        This site checks a plugin the day you look it up. Zotero Atlas, our free plugin, keeps checking the
-        plugins you have, from inside Zotero.
+        Zotero Atlas, our free plugin, looks after the plugins you have, from inside Zotero. Backups stay on your
+        computer, or in a folder you pick, such as Google Drive. Atlas itself never uploads your library anywhere.
       </p>
       <ul>
         {
@@ -44,7 +50,7 @@ const points: [string, string][] = [
       </ul>
       <div class="acts">
         <a href={atlasLink("home-section")} class="go">Get Zotero Atlas, free <span aria-hidden="true">→</span></a>
-        <a href={`${atlasLink("home-section")}#watch`} class="more">How it watches updates</a>
+        <a href={`${atlasLink("home-section")}#backups`} class="more">How backups work</a>
       </div>
       <p class="fine">
         For Zotero 7 to 11 on Mac, Windows and Linux. It never sends your library, notes or files: only your list of
