@@ -24,7 +24,15 @@ const movedCards = {
         `/developers/${slug} /developers/${target} 301`,
         `/developers/${slug}.html /developers/${target} 301`,
       ]);
-      writeFileSync(new URL("_redirects", dir), lines.length ? `${lines.join("\n")}\n` : "");
+      // Folders with no page of their own (Google asked for both): the list of every card, and
+      // where the badges are explained.
+      lines.push(
+        "/p/ /a-z 301",
+        "/p /a-z 301",
+        "/badge/ /developers#badge 301",
+        "/badge /developers#badge 301",
+      );
+      writeFileSync(new URL("_redirects", dir), `${lines.join("\n")}\n`);
     },
   },
 };
