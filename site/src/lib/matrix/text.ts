@@ -185,3 +185,19 @@ export function hasName(textNorm: string, family: string): boolean {
   if (!f || f.length < 2) return false;
   return ` ${textNorm} `.includes(` ${f} `);
 }
+
+/**
+ * Whether a surname is the reference's first author: in the name before the first comma, "and" or
+ * "&" ("Pandy MG,", "Jimmy Lei Ba,", "Hochreiter, S.", "Diederik Kingma and"). Adapted from Source
+ * Finder's leadsWith.
+ */
+export function leadsWith(text: string, family: string): boolean {
+  const f = normalize(family);
+  if (!f || f.length < 2) return false;
+  const chunk = stripLabel(text).split(/[,;]|\s(?:and|&)\s/)[0];
+  const head = normalize(chunk)
+    .split(" ")
+    .slice(0, 3 + f.split(" ").length)
+    .join(" ");
+  return ` ${head} `.includes(` ${f} `);
+}
