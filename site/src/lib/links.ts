@@ -41,6 +41,7 @@ export const atlasLink = (
     | "home-hero"
     | "home-section"
     | "plugin-page"
-    | "zotero-11",
+    | "zotero-11"
+    | "setup",
 ) =>
   `https://zoteroatlas.com/?utm_source=zoteroplugins.org&utm_medium=${medium}&utm_campaign=atlas`;

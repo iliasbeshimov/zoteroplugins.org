@@ -1,0 +1,421 @@
+---
+import GradeTag from "../../components/GradeTag.astro";
+import PluginIcon from "../../components/PluginIcon.astro";
+import Guide from "../../layouts/Guide.astro";
+import { allPlugins, bySlug, CURRENT_ZOTERO_MAJOR, fmtDate, type Plugin } from "../../lib/atlas.ts";
+import { atlasLink, mailto } from "../../lib/links.ts";
+import { handoffSlug, resolveSetup, SETUPS, type Setup, type SetupSetting } from "../../lib/setups.ts";
+
+/**
+ * One person's Zotero setup, from their own post or video: each plugin with its grade and the Zotero
+ * versions it works with, what to use for one that stopped working, and their settings, quoted.
+ * Unlisted (see lib/setups.ts): noindex, no structured data, linked from nowhere on the site.
+ */
+export function getStaticPaths() {
+  return SETUPS.map((s) => ({ params: { setup: s.slug }, props: { s } }));
+}
+interface Props {
+  s: Setup;
+}
+const { s } = Astro.props;
+const rows = resolveSetup(s);
+const cur = CURRENT_ZOTERO_MAJOR();
+const next = cur + 1;
+const n = rows.length;
+const working = rows.filter((r) => r.works).length;
+const ready = rows.filter((r) => r.works && r.next).length;
+const handoff = handoffSlug(rows);
+const handoffName = rows.find((r) => r.p.slug === handoff)?.p.name ?? "";
+const checked = fmtDate(allPlugins()[0]?.checkedAt);
+const by = bySlug();
+const alerts = (s.alerts ?? []).flatMap((a) => (by[a.slug]?.alert ? [{ ...a, alert: by[a.slug].alert! }] : []));
+
+const kind = s.kind === "video" ? "video" : "post";
+const dated = [s.date && fmtDate(s.date), s.updated && `updated ${fmtDate(s.updated)}`].filter(Boolean).join(", ");
+const h1 = `${s.name}’s Zotero setup`;
+const plural = (k: number, word: string) => `${k} ${word}${k === 1 ? "" : "s"}`;
+const description = `The ${plural(n, "Zotero plugin")} from ${s.name}’s ${kind} “${s.title}”, each checked against Zotero ${cur}.`;
+
+/** Why a plugin doesn't run on the current Zotero, in one line. */
+function offText(p: Plugin): string {
+  if (p.banner) return "Blocked by Zotero.";
+  if (p.retired) return "Retired by its developer.";
+  if (p.removed) return "Its repository is gone, so there's nothing to install.";
+  if (!p.installUrl || p.noRelease) return "It has no release to install.";
+  const majors = p.worksWith.map((v) => Number.parseInt(v, 10)).filter((v) => Number.isFinite(v));
+  const last = majors.length ? Math.max(...majors) : null;
+  return last
+    ? `Its newest release works up to Zotero ${last}, so Zotero ${cur} won't load it.`
+    : `It doesn't work with Zotero ${cur}.`;
+}
+
+/** How many work with the current Zotero, and how many of those already declare the next. */
+function tally(): string {
+  const now = `Zotero ${cur}, the current release`;
+  const soon = `Zotero ${next}, now in beta`;
+  if (n === 1)
+    return working
+      ? `It works with ${now}${ready ? `, and already declares ${soon}` : `, but doesn't declare Zotero ${next} yet`}.`
+      : `It doesn't work with ${now}.`;
+  if (working === 0) return `${n === 2 ? "Neither works" : `None of the ${n} work`} with ${now}.`;
+  const first =
+    working === n
+      ? `${n === 2 ? "Both" : `All ${n}`} work with ${now}`
+      : `${working} of ${n} ${working === 1 ? "works" : "work"} with ${now}`;
+  const one = working === 1;
+  const second =
+    ready === working
+      ? one
+        ? `, and it already declares ${soon}`
+        : `, and ${working === 2 ? "both" : `all ${working}`} already declare ${soon}`
+      : ready === 0
+        ? `, but ${one ? "it doesn't" : "none of them"} declare${one ? "" : "s"} Zotero ${next} yet`
+        : `, and ${ready} of those already ${ready === 1 ? "declares" : "declare"} ${soon}`;
+  return `${first}${second}.`;
+}
+
+const settingName = (x: SetupSetting) => (x.plugin ? (by[x.plugin]?.name ?? x.plugin) : "Zotero");
+const settingOff = (x: SetupSetting) => !!x.plugin && rows.some((r) => r.p.slug === x.plugin && !r.works);
+---
+
+<Guide title={`${h1} · Zotero Plugins Atlas`} description={description} h1={h1} crumb="Zotero setup" noindex>
+  <Fragment slot="lead">
+    <p>
+      The {plural(n, "Zotero plugin")} in {s.name}’s {kind} <a href={s.url}>{s.title}</a>{dated && ` (${dated})`}, each checked against today’s Zotero.
+    </p>
+    <p class="tally">{tally()}</p>
+  </Fragment>
+
+  {
+    alerts.map((a) => (
+      <div class="alert" role="note">
+        <strong>Security alert: {a.alert.headline}</strong>
+        <p>{a.note}</p>
+        <a href={`/p/${a.slug}`}>Who's affected and what to check</a>
+      </div>
+    ))
+  }
+
+  <ol class="picks">
+    {
+      rows.map((r, i) => (
+        <li class="pick">
+          <span class="n" aria-hidden="true">{i + 1}</span>
+          <div class="plug">
+            <GradeTag grade={r.p.grade} size="sm" />
+            <div class="pinfo">
+              <span class="pname">
+                <PluginIcon slug={r.p.slug} name={r.p.name} jobs={r.p.jobs} size={30} />
+                <a href={`/p/${r.p.slug}`} class="name">{r.p.name}</a>
+                {r.row.optional && <span class="tag">Optional</span>}
+              </span>
+              {r.row.as && r.row.as !== r.p.name && <span class="as">In the {kind}: {r.row.as}</span>}
+              <p class="why">{r.p.line}</p>
+              {r.works ? (
+                <p class="status ok">Works with Zotero {r.p.worksRange}</p>
+              ) : (
+                <p class="status off">{offText(r.p)}</p>
+              )}
+              {r.p.alert && <p class="status off">Security alert: {r.p.alert.headline}</p>}
+              {r.row.note && <p class="note">{r.row.note}</p>}
+              {r.instead && (
+                <div class="instead">
+                  <span class="instead-h">Instead</span>
+                  {r.instead.builtIn && (
+                    <p>
+                      <strong>Built into Zotero {r.instead.builtIn.since}:</strong> <a href={r.instead.builtIn.url}>{r.instead.builtIn.what}</a>.
+                    </p>
+                  )}
+                  {r.instead.plugins.map((x) => (
+                    <div class="alt">
+                      <GradeTag grade={x.grade} size="xs" />
+                      <div class="pinfo">
+                        <a href={`/p/${x.slug}`} class="name sm">{x.name}</a>
+                        <span class="meta">
+                          {[x.line, `Zotero ${x.worksRange}`, r.instead!.plugins.some((y) => y !== x && y.name === x.name) && x.repo]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                  {!r.instead.builtIn && r.instead.plugins.length === 0 && (
+                    <p class="muted">We haven't found a plugin that does this on Zotero {cur} yet.</p>
+                  )}
+                </div>
+              )}
+              {r.atlas && (
+                <a class="open" href={`zotero://select/atlas/plugin/${r.p.slug}`} data-track="setup_atlas_open">
+                  Open in Zotero Atlas
+                </a>
+              )}
+            </div>
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+
+  {
+    (s.leftOut ?? []).map((x) => (
+      <p class="left">
+        Also in the {kind}: <strong>{x.name}</strong>
+        {x.optional && " (optional)"}. Not listed here: {x.why}
+      </p>
+    ))
+  }
+
+  {
+    s.settings && s.settings.length > 0 && (
+      <section>
+        <h2>Settings from the {kind}</h2>
+        <p class="prose">In {s.name}’s words, from the {kind}.</p>
+        <dl class="settings">
+          {s.settings.map((x) => (
+            <div class="setting">
+              <dt>
+                <span class="sname">{settingName(x)}</span> {x.where}
+                {settingOff(x) && <span class="muted"> (for Zotero {by[x.plugin!]?.worksRange})</span>}
+              </dt>
+              <dd>{x.code ? <code>{x.value}</code> : x.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    )
+  }
+
+  <section class="install">
+    <h2>Installing them</h2>
+    <p class="prose">
+      One bad plugin can cost you years of notes. <a href={atlasLink("setup")}>Zotero Atlas</a>, our plugin, backs up your library first, then installs the file we checked.
+    </p>
+    {
+      handoff ? (
+        <>
+          <div class="acts">
+            <a class="btn btn-primary" href={`/get/zotero-atlas/${handoff}`} data-track="setup_atlas_download">
+              Download Zotero Atlas
+            </a>
+          </div>
+          <p class="prose small">
+            In Zotero, choose Tools › Plugins, click the gear and Install Plugin From File, and pick the file. Once Atlas is in, it installs {handoffName} for you. For the others, click Open in Zotero Atlas under each one, or install it from its page.
+          </p>
+        </>
+      ) : (
+        <p class="prose small">Each plugin's page has an Install button with the steps.</p>
+      )
+    }
+  </section>
+
+  <section class="about">
+    <h2>About this page</h2>
+    <p class="prose">
+      We made this page from {s.name}’s public {kind}; {s.name} didn’t make or review it. Grades come from our check of each plugin's code (<a href="/how-we-grade">how we grade</a>), and the Zotero versions are the ones each plugin's newest release declares. Checked {checked}. Something wrong here, or would you rather this page weren't up? <a href={mailto(`Setup page: ${s.name}`)}>Write to us</a> and we'll fix it or take it down.
+    </p>
+  </section>
+</Guide>
+
+<style>
+  .tally {
+    font-size: 17px !important;
+  }
+  .alert {
+    max-width: 860px;
+    padding: 14px 16px;
+    border: 1px solid var(--ser-line);
+    border-radius: 12px;
+    background: var(--ser-bg);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .alert p {
+    margin: 0;
+    color: var(--ink-2);
+  }
+  .picks {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    max-width: 860px;
+  }
+  .pick {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 16px;
+    padding: 20px 0;
+    border-top: 1px solid var(--line);
+  }
+  .pick:first-child {
+    border-top: 2px solid var(--ink);
+  }
+  .n {
+    font: 700 22px/1.2 var(--font-mono);
+    color: var(--ink-3);
+  }
+  .plug {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+  .plug > :first-child {
+    margin-top: 3px;
+  }
+  .pinfo {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .pname {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-width: 0;
+  }
+  .name {
+    font-size: 18px;
+    font-weight: 700;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .name.sm {
+    font-size: 16px;
+  }
+  .name:hover {
+    text-decoration: underline;
+  }
+  .tag {
+    font-size: 12.5px;
+    font-weight: 650;
+    line-height: 1;
+    padding: 5px 9px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--line-strong);
+  }
+  .as,
+  .meta {
+    font: 500 12.5px/1.45 var(--font-mono);
+    color: var(--ink-3);
+    overflow-wrap: anywhere;
+  }
+  .why,
+  .note,
+  .status {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+  .status {
+    font-weight: 650;
+    font-size: 15px;
+  }
+  .status.ok {
+    color: var(--few-fg);
+  }
+  .status.off {
+    color: var(--ser-fg);
+  }
+  .note {
+    font-size: 15px;
+  }
+  .muted {
+    color: var(--ink-3);
+  }
+  .instead {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 12px 14px;
+    border: 1px dashed var(--line-strong);
+    border-radius: 12px;
+  }
+  .instead p {
+    margin: 0;
+    font-size: 15px;
+  }
+  .instead-h {
+    font-size: 14px;
+    font-weight: 650;
+  }
+  .alt {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+  }
+  .open {
+    align-self: flex-start;
+    margin-top: 4px;
+    font-size: 15px;
+    font-weight: 650;
+  }
+  .left {
+    max-width: 860px;
+    margin: -24px 0 0;
+    color: var(--ink-2);
+  }
+  .settings {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    max-width: 860px;
+  }
+  .setting {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 6px 20px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+  }
+  .setting dt {
+    font-size: 15px;
+    color: var(--ink-2);
+  }
+  .sname {
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .setting dd {
+    margin: 0;
+    font-size: 15.5px;
+    overflow-wrap: anywhere;
+  }
+  .setting code {
+    font: 500 14px/1.5 var(--font-mono);
+    user-select: all;
+    overflow-wrap: anywhere;
+  }
+  .acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 4px 0 8px;
+  }
+  .small {
+    font-size: 15px;
+    color: var(--ink-2);
+  }
+  @media (max-width: 640px) {
+    .pick {
+      grid-template-columns: 28px minmax(0, 1fr);
+      gap: 10px;
+    }
+    .plug {
+      grid-template-columns: 44px minmax(0, 1fr);
+      gap: 12px;
+    }
+    .setting {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
