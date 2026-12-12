@@ -4,6 +4,7 @@ import AtlasBand from "../components/AtlasBand.astro";
 import ConsentBanner from "../components/ConsentBanner.astro";
 import IdeaBox from "../components/IdeaBox.astro";
 import JsonLd from "../components/JsonLd.astro";
+import { fitDescription, fitTitle } from "../lib/meta.ts";
 
 interface Props {
   title: string;
@@ -20,7 +21,10 @@ interface Props {
   ogImage?: { path: string; alt: string };
 }
 
-const { title, description, jsonld, ogType = "website", ogImage } = Astro.props;
+const { jsonld, ogType = "website", ogImage } = Astro.props;
+// Titles stay within 70 characters and descriptions within 160, whatever the page passes.
+const title = fitTitle(Astro.props.title);
+const description = fitDescription(Astro.props.description);
 // Pages are built as files (p/x.html) but served without the extension (/p/x), so the canonical
 // address drops ".html" and "index".
 const path = Astro.url.pathname.replace(/\.html$/, "").replace(/(^|\/)index$/, "$1") || "/";
@@ -68,7 +72,9 @@ const atlasBand = !notFound && path !== "/" && !/^\/p\/zotero-atlas(\/|$)/.test(
         } catch {}
       })();
     </script>
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" href="/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="alternate" type="application/rss+xml" title="Grade log" href="/log.xml" />

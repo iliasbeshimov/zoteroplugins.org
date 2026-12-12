@@ -12,9 +12,12 @@ const movedCards = {
       const moved = existsSync(src) ? (JSON.parse(readFileSync(src, "utf8")).moved ?? []) : [];
       const lines = moved.flatMap(({ slug, target }) => [
         `/p/${slug} /p/${target} 301`,
+        // The addresses pages declared as canonical until 2026-11-05; Google still asks for them.
+        `/p/${slug}.html /p/${target} 301`,
         `/p/${slug}.json /p/${target}.json 301`,
         `/badge/${slug}.svg /badge/${target}.svg 301`,
         `/developers/${slug} /developers/${target} 301`,
+        `/developers/${slug}.html /developers/${target} 301`,
       ]);
       writeFileSync(new URL("_redirects", dir), lines.length ? `${lines.join("\n")}\n` : "");
     },

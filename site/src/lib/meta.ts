@@ -18,6 +18,26 @@ export function pageTitle(core: string): string {
   return full.length <= 70 ? full : core;
 }
 
+/**
+ * The layout's last word on any title: pages that add the brand themselves lose it when the
+ * whole runs past 70 characters, as pageTitle does.
+ */
+export function fitTitle(title: string): string {
+  const tail = `${SEP}${BRAND}`;
+  return title.length > 70 && title.endsWith(tail) ? title.slice(0, -tail.length) : title;
+}
+
+/**
+ * The layout's last word on any meta description: at most 160 characters, ending at a full stop
+ * when one falls late enough, else cut at a word with "…". Guide pages pass their opening
+ * paragraph, which can run to 260.
+ */
+export function fitDescription(s: string, max = 160): string {
+  if (s.length <= max) return s;
+  const end = s.slice(0, max).lastIndexOf(". ");
+  return end >= 90 ? s.slice(0, end + 1) : clip(s, max);
+}
+
 /** Cuts text to `max` characters at a word boundary, ending with "…". */
 export function clip(s: string, max = 155): string {
   if (s.length <= max) return s;
@@ -57,7 +77,25 @@ export function pluginTitle(p: Plugin): string {
         ? "plugin"
         : "Zotero plugin";
   const by = p.forkOf ? `, fork by ${owner(p)}` : sharedName(p) ? ` by ${owner(p)}` : "";
-  return pageTitle(`${p.name} (${kind}${by}): ${gradePhrase(p)}`);
+  const core = (name: string, grade: string) => `${name} (${kind}${by}): ${grade}`;
+  // A long name first loses its asides in brackets ("Legal Translators (Westlaw, Lexis+, …)"),
+  // then the grade its word; a name with a subtitle after a colon tries without the subtitle but
+  // with its brackets, which tell variants apart ("Propachi (Uppercase subtitles version)"). Last,
+  // the name is cut, so the title stays within 70 characters.
+  const bare = p.name.replace(/\s*\([^)]*\)?/g, "").trim() || p.name;
+  const noSub = p.name
+    .replace(/:\s[^()]*/, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const short = p.grade === "–" ? "not graded yet" : `grade ${p.grade}`;
+  const fits = [
+    core(p.name, gradePhrase(p)),
+    core(bare, gradePhrase(p)),
+    core(bare, short),
+    core(noSub, gradePhrase(p)),
+    core(noSub, short),
+  ].find((t) => t.length <= 70);
+  return pageTitle(fits ?? core(clip(bare, Math.max(24, 70 - core("", short).length)), short));
 }
 
 /** The "because" line without its asides in brackets, for places with little room. */
