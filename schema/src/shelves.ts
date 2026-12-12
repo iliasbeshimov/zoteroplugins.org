@@ -183,3 +183,33 @@ export function newest<T extends ShelfPlugin>(plugins: T[], asOf: number, n: num
     .sort((a, b) => (b.inUse ?? 0) - (a.inUse ?? 0) || a.slug.localeCompare(b.slug, "en"))
     .slice(0, n);
 }
+
+/**
+ * "Updated this week": plugins whose newest release came out in the last UPDATED_DAYS before
+ * `asOf` (ms), most used first, leaving out `skip` (what the page already shows higher up). Each
+ * needs a grade of B or better, a release that works with the current Zotero and at least MIN_USE
+ * copies in use. The grade is always the newest release's, so the shelf shows how each new version
+ * came out of our checks. Ranking by downloads would show the same thing less plainly: every copy
+ * in use downloads an update, so a release is what moves downloads in a week.
+ */
+export const UPDATED_DAYS = 7;
+
+export function updated<T extends ShelfPlugin & { releasedAt: string | null }>(
+  plugins: T[],
+  asOf: number,
+  skip: Set<string>,
+  n: number,
+): T[] {
+  return plugins
+    .filter(
+      (p) =>
+        !skip.has(p.slug) &&
+        p.currentOk &&
+        GOOD.has(p.grade) &&
+        (p.inUse ?? 0) >= MIN_USE &&
+        p.releasedAt != null &&
+        asOf - Date.parse(p.releasedAt) < UPDATED_DAYS * 86_400_000,
+    )
+    .sort((a, b) => (b.inUse ?? 0) - (a.inUse ?? 0) || a.slug.localeCompare(b.slug, "en"))
+    .slice(0, n);
+}

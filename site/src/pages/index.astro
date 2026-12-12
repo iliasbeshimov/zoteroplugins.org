@@ -9,15 +9,14 @@ import SiteHeader from "../components/SiteHeader.astro";
 import Stars from "../components/Stars.astro";
 import Tip from "../components/Tip.astro";
 import Base from "../layouts/Base.astro";
-import { CURRENT_ZOTERO_MAJOR, fmtDate, GRADES, type Plugin, ROOT, shownPlugins } from "../lib/atlas.ts";
+import { CURRENT_ZOTERO_MAJOR, fmtDate, GRADES, type Plugin, shownPlugins } from "../lib/atlas.ts";
 import { ecosystem } from "../lib/ecosystem.ts";
-import { JOBS, NEW_DAYS, newest } from "@atlas/schema";
+import { JOBS, NEW_DAYS, newest, UPDATED_DAYS, updated } from "@atlas/schema";
 import { atlasLink } from "../lib/links.ts";
 import { siteLd } from "../lib/meta.ts";
 import { countWord, PACKS, packPath, resolvePack } from "../lib/packs.ts";
 import { PICK_GRADES, PICKS } from "../lib/picks.ts";
-import { RISING_DAYS, rising } from "../lib/rising.ts";
-import { loadGrowth, USE_TIP } from "../lib/usage.ts";
+import { USE_TIP } from "../lib/usage.ts";
 
 const plugins = shownPlugins();
 // Every plugin we tracked and checked (hidden ones too), the figure /state-of-zotero-plugins leads
@@ -50,9 +49,10 @@ const picks = PICKS.flatMap((k) => {
   const plugin = bySlug.get(k.slug);
   return plugin?.currentOk && PICK_GRADES.has(plugin.grade) ? [{ ...k, plugin }] : [];
 }).slice(0, 3);
-// Rising: the most new GitHub stars in six weeks, among plugins whose downloads grew too (lib/rising.ts).
+// Updated this week: a new release in the last seven days, B or better on that release, most used
+// first, leaving out the picks and most used shown above (schema/src/shelves.ts).
 const shown = new Set([...picks.map((k) => k.slug), ...used.map((p) => p.slug)]);
-const risers = rising(plugins, loadGrowth(`${ROOT}census/history`, RISING_DAYS), shown, 6);
+const updates = updated(plugins, asOf, shown, 6);
 const gradeTip = (p: Plugin) => `${p.gradeLong}, because ${p.because}.`;
 // Written about us. The link's utm_ parameters tell the article's site the visit came from here.
 const press = {
@@ -207,16 +207,17 @@ const packs = PACKS.map((pack) => ({ pack, picks: resolvePack(pack) }));
   <AtlasHome />
 
   {
-    risers.length > 0 && (
-      <section class="band" aria-labelledby="rise-h">
+    updates.length > 0 && (
+      <section class="band" aria-labelledby="upd-h">
         <div class="uhead">
           <div class="uh">
-            <h2 id="rise-h">Rising</h2>
-            <p>The most new GitHub stars in the last six weeks, among plugins whose downloads grew too. Graded B or better.</p>
+            <h2 id="upd-h">Updated this week</h2>
+            <p>Plugins with a new version out in the last {UPDATED_DAYS} days, most used first. Each grade is for the new version. Only B or better.</p>
           </div>
+          <a href="/log">Grade log</a>
         </div>
         <ul class="ulist three">
-          {risers.map(({ plugin: p, stars }) => (
+          {updates.map((p) => (
             <li class="line">
               <PluginIcon slug={p.slug} name={p.name} jobs={p.jobs} size={48} />
               <div class="lb">
@@ -224,10 +225,15 @@ const packs = PACKS.map((pack) => ({ pack, picks: resolvePack(pack) }));
                 <p class="ll">{p.line}</p>
                 <div class="meta">
                   <Tip text={gradeTip(p)} class="gt"><GradeTag grade={p.grade} size="xs" /></Tip>
-                  <Tip text={USE_TIP} class="uu">
-                    <strong>{p.inUseText}</strong> in use
-                  </Tip>
-                  <span class="up">+{stars.toLocaleString("en-GB")} stars</span>
+                  <span>
+                    {[
+                      p.version && `v${p.version.replace(/^v/, "")}`,
+                      fmtDate(p.releasedAt).replace(/ \d{4}$/, ""),
+                      `${p.inUseText} in use`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
                 </div>
               </div>
             </li>
@@ -668,7 +674,7 @@ const packs = PACKS.map((pack) => ({ pack, picks: resolvePack(pack) }));
     line-height: 1.45;
     color: var(--ink-3);
   }
-  /* Picks, most used, rising and new: full-width sections lined up with the 1280px column. */
+  /* Picks, most used, updated and new: full-width sections lined up with the 1280px column. */
   .band {
     max-width: 1280px;
     margin: 0 auto;
@@ -774,7 +780,7 @@ const packs = PACKS.map((pack) => ({ pack, picks: resolvePack(pack) }));
     white-space: nowrap;
   }
   /* Lists: icon, name, one line, then grade, use and stars. Most used is ranked down two columns
-     (1–5, then 6–10); rising and new fill three. */
+     (1–5, then 6–10); updated and new fill three. */
   .ulist {
     list-style: none;
     margin: 0;
@@ -871,11 +877,6 @@ const packs = PACKS.map((pack) => ({ pack, picks: resolvePack(pack) }));
   .meta :global(.nx-no),
   .meta :global(.nx-unknown) {
     color: var(--ink-3);
-  }
-  .up {
-    font: 600 12.5px var(--font-mono);
-    color: var(--few-fg);
-    white-space: nowrap;
   }
   @media (max-width: 960px) {
     .hero {
