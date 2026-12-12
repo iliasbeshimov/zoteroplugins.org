@@ -1,0 +1,19 @@
+schemaVersion: 1
+slug: zotero-pdf-pair
+repo: changym963/zotero-pdf-pair
+status: listed
+responses:
+  - date: "2026-12-12"
+    from: ChangYM963
+    about: capabilities
+    version: "1.0.1"
+    text: |-
+      Could you please review the unpinned dependency finding against the Zotero PDF Pair v1.0.1 XPI?
+
+      The command flagged at `ondemand.js:182` continues on line 183. It uses `uv run --no-project` to launch the bundled `managed_bootstrap.py` with Python 3.12.13. That command requests no third-party packages.
+
+      When installation is needed, the bootstrap reads `requirements-server.lock`. The two translation engines have separate lock files. All three use exact versions and SHA-256 hashes. The installer enforces `--require-hashes --only-binary :all: --no-deps`.
+
+      Could the scanner be treating this as a project install despite `--no-project`? If you find an unpinned installation path in the XPI, please point me to the command and package so I can address it. Thanks for checking.
+    url: https://github.com/iliasbeshimov/zoteroplugins.org/issues/33
+    status: open
