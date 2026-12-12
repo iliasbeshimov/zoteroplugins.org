@@ -1,0 +1,19 @@
+schemaVersion: 1
+slug: litfinch-zotero
+repo: lvyrana/litfinch-zotero
+status: listed
+responses:
+  - date: "2026-12-12"
+    from: lvyrana
+    about: data-sharing
+    version: "0.10.2"
+    text: |-
+      Could you please manually review the Medium finding for `papermindapp.com` in LitFinch v0.10.2? The card correctly notes that the analyzer found the domain but could not trace a request to it.
+
+      The URL literal in `workspace.js` is part of a local filename calculation. Earlier versions included that string when hashing the key for a paper’s reading records. If the new file is missing, LitFinch computes the old SHA-256 filename and looks for it in the local Zotero profile. The next save uses the new filename. Removing this fallback would make some readers’ existing cards and conversations appear to be missing after an upgrade.
+
+      The default service address is empty. AI requests use the reader’s configured endpoint. A separately saved service address, including one retained from an earlier installation, can still be used for imports in v0.10.2. The filename prefix does not supply that address or the AI endpoint.
+
+      Could the analyzer distinguish this local filename lookup from a network destination? Thank you for checking.
+    url: https://github.com/iliasbeshimov/zoteroplugins.org/issues/32
+    status: open
