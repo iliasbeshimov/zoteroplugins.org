@@ -70,14 +70,17 @@ function compatShort(p: Plugin): string {
 }
 
 export function pluginDescription(p: Plugin): string {
-  const verdict =
-    p.grade === "–"
-      ? `Not graded yet: ${shortBecause(p)}.`
-      : `Grade ${p.grade} (${p.gradeWord.toLowerCase()}) because ${shortBecause(p)}.`;
-  const head = [verdict, compatShort(p)].filter(Boolean).join(" ");
-  // What it does follows when it fits, or when enough of it fits to be worth reading.
-  const room = 155 - head.length - 1;
-  return room >= 50 || p.oneLiner.length <= room ? clip(`${head} ${p.oneLiner}`) : clip(head);
+  const grade =
+    p.grade === "–" ? "Not graded yet" : `Grade ${p.grade} (${p.gradeWord.toLowerCase()})`;
+  const why = `${grade}${p.grade === "–" ? ":" : " because"} ${shortBecause(p)}.`;
+  const heads = [why, `${grade}.`].map((v) => [v, compatShort(p)].filter(Boolean).join(" "));
+  // What it does follows. The reason for the grade stays only when enough of that still fits:
+  // without it, plugins with the same grade and reason shared one description (541 pages in 66
+  // groups on 2026-12-11), none of them saying what the plugin does.
+  const head =
+    heads.find((h) => 155 - h.length - 1 >= 50 || p.oneLiner.length <= 155 - h.length - 1) ??
+    heads[1];
+  return clip(p.oneLiner ? `${head} ${p.oneLiner}` : heads[0]);
 }
 
 /**
