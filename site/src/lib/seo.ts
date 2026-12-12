@@ -13,9 +13,8 @@ import { PACKS, packPath } from "./packs.ts";
  * lists exactly the indexable pages.
  *
  * A card waits for its summary before it's indexed: until then the page says "Description coming
- * soon", and search engines judge the whole site by pages like that. In the six weeks to
- * 2026-12-11 none of the 364 cards without one had a single search impression, while cards with
- * one did at every usage level, so the summary is the line, not installs or stars.
+ * soon", a placeholder, and search engines judge the whole site by pages like that. Installs and
+ * stars don't decide it: cards with a summary earned search impressions at every usage level.
  */
 export const indexable = (p: Plugin): boolean =>
   (!p.hidden || p.hiddenReason === "legacy" || p.hiddenReason === "retired") &&
