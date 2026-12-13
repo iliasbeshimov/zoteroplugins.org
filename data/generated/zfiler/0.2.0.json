@@ -1,0 +1,414 @@
+{
+ "schemaVersion": 1,
+ "slug": "zfiler",
+ "repo": "elzawarudo/zfiler",
+ "version": "0.2.0",
+ "tag": "v0.2.0",
+ "releaseAuthor": "ElZaWarudo",
+ "publishedAt": "2026-12-10T10:42:12Z",
+ "prerelease": false,
+ "asset": {
+  "name": "zfiler-zotero.xpi",
+  "url": "https://github.com/ElZaWarudo/ZFiler/releases/download/v0.2.0/zfiler-zotero.xpi",
+  "size": 3627,
+  "sha256": "ff983192da373865ec3b93fc2231bfade127e7a20f07e0041064dcc9781bdd7b",
+  "githubAssetId": 859897690,
+  "uploader": "ElZaWarudo",
+  "uploadedAt": "2026-12-10T10:42:11Z",
+  "fetchedAt": "2026-12-13T07:03:47.900Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "completar-pdf@local.invalid",
+  "name": "ZFiler for Zotero",
+  "version": "0.2.0",
+  "description": "Adjunta PDF descargados en Zen a las referencias existentes de la colección seleccionada.",
+  "updateUrl": "https://completar-pdf.invalid/zotero/updates.json",
+  "strictMinVersion": "10.0",
+  "strictMaxVersion": "10.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 8164,
+   "sha256": "870a965c91e956d59478a9772860a4ef873aeb53da1a282fec587d30f6a0c091"
+  },
+  {
+   "path": "locale/es-ES/completar-pdf.ftl",
+   "size": 132,
+   "sha256": "9027fe2310dbc5bd66507d8a7c8a85b3dd1a7b190e8280c3ad33055098a36631"
+  },
+  {
+   "path": "manifest.json",
+   "size": 426,
+   "sha256": "e3aeab0fbc5490d97a83a54f6c3313501432caab95cf3de84be8be1fd9f23336"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.2",
+  "analyzedAt": "2026-12-13T07:03:47.900Z",
+  "input": {
+   "slug": "zfiler",
+   "version": "0.2.0",
+   "sha256": "ff983192da373865ec3b93fc2231bfade127e7a20f07e0041064dcc9781bdd7b"
+  },
+  "coverage": {
+   "filesTotal": 3,
+   "filesAnalyzed": 1,
+   "filesSkipped": [
+    {
+     "path": "locale/es-ES/completar-pdf.ftl",
+     "reason": "not-code"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 8164,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [],
+   "hosts": [],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.11"
+  },
+  "capabilities": [
+   {
+    "id": "clipboard",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "codeKey": "e6adf9d86d5c",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 22,
+      "column": 4,
+      "snippet": "Zotero.Utilities.Internal.copyTextToClipboard(code);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "clipboard"
+     ]
+    }
+   },
+   {
+    "id": "credential-storage",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "bad07e685aba",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 11,
+      "column": 11,
+      "snippet": "return Zotero.Prefs.get(PREF);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 19,
+      "column": 8,
+      "snippet": "Zotero.Prefs.set(PREF, code);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "prefKeys": [
+      "completarPDF.pairingToken"
+     ],
+     "apis": [
+      "preferences"
+     ]
+    }
+   },
+   {
+    "id": "filesystem",
+    "occurrences": 5,
+    "inVendoredCodeOnly": false,
+    "codeKey": "936caa556346",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 119,
+      "column": 23,
+      "snippet": "const info = await IOUtils.stat(file);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 120,
+      "column": 28,
+      "snippet": "const directory = await IOUtils.stat(parent);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 122,
+      "column": 8,
+      "snippet": "if (Zotero.File.pathToFile(file).isSymlink() || Zotero.File.pathToFile(parent).isSymlink()) {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 122,
+      "column": 52,
+      "snippet": "if (Zotero.File.pathToFile(file).isSymlink() || Zotero.File.pathToFile(parent).isSymlink()) {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 126,
+      "column": 25,
+      "snippet": "const header = await IOUtils.read(file, { maxBytes: 5 });",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "IOUtils",
+      "Zotero.File"
+     ]
+    }
+   },
+   {
+    "id": "local-http-server",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "codeKey": "921f177c348b",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 206,
+      "column": 4,
+      "snippet": "Zotero.Server.Endpoints[ROUTE] = PDFEndpoint;",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "endpoints": [
+      "/completar-pdf/v1"
+     ],
+     "apis": [
+      "Zotero.Server.Endpoints"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 11,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://completar-pdf.invalid/zotero/updates.json\"",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://completar-pdf.invalid/zotero/updates.json"
+    }
+   },
+   {
+    "id": "server-edits-library",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "0c896a92a613",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 146,
+      "column": 29,
+      "snippet": "const attachment = await Zotero.Attachments.importFromFile({",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 206,
+      "column": 4,
+      "snippet": "Zotero.Server.Endpoints[ROUTE] = PDFEndpoint;",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "endpoints": [
+      "/completar-pdf/v1"
+     ]
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-13T07:03:47.900Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the ElZaWarudo account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-13T07:03:47.900Z",
+  "appliesTo": {
+   "slug": "zfiler",
+   "version": "0.2.0",
+   "sha256": "ff983192da373865ec3b93fc2231bfade127e7a20f07e0041064dcc9781bdd7b"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.2",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.11",
+   "currentZotero": "10.0.10",
+   "inputHash": "a22dd2c54d53859c9e0d1b5a589dc445b3554de35e35d858b87080706b9912be"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "none",
+     "label": "Doesn't update automatically: the update address is a placeholder"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "no-network-found",
+    "hosts": [],
+    "concern": "none",
+    "label": "No web requests found",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NONE"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "clipboard",
+      "label": "Uses the clipboard",
+      "concern": "low"
+     },
+     {
+      "id": "credential-storage",
+      "label": "Stores API keys or passwords",
+      "concern": "low"
+     },
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     },
+     {
+      "id": "server-edits-library",
+      "label": "Other programs on this computer can change your library through it",
+      "concern": "low"
+     },
+     {
+      "id": "local-http-server",
+      "label": "Lets programs on this computer connect through Zotero's built-in server",
+      "concern": "none"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-10T10:42:12Z",
+    "lastCommitAt": "2026-12-10T12:28:01Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "9.0.6",
+     "major": 9,
+     "status": "incompatible"
+    },
+    "next": {
+     "zoteroVersion": "11.0-dev.5+dac1ad489",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "blockedByZotero": null,
+    "label": "Works with Zotero 10",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "low-concern",
+   "ruleId": "OV-LOW",
+   "drivers": []
+  }
+ }
+}

@@ -1,0 +1,492 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-journal-feeds",
+ "repo": "actuarygong/zotero-journal-feeds",
+ "version": "1.1.0",
+ "tag": "v1.1.0",
+ "releaseAuthor": "actuarygong",
+ "publishedAt": "2026-12-09T13:09:25Z",
+ "prerelease": false,
+ "asset": {
+  "name": "journal-feeds.xpi",
+  "url": "https://github.com/actuarygong/zotero-journal-feeds/releases/download/v1.1.0/journal-feeds.xpi",
+  "size": 38125,
+  "sha256": "2fb98df419a06df8ccdc530ce89c321a02749ea4ae99b5c29e9f85455fddaa4e",
+  "githubAssetId": 855449428,
+  "uploader": "actuarygong",
+  "uploadedAt": "2026-12-09T13:09:24Z",
+  "fetchedAt": "2026-12-13T07:03:47.900Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "journal-feeds@local",
+  "name": "Journal Feeds 期刊订阅",
+  "version": "1.1.0",
+  "description": "外刊只收当期、知网去重、订阅中文翻译、相关度打分、关注作者和关键词",
+  "updateUrl": "https://127.0.0.1/journal-feeds-update.json",
+  "strictMinVersion": "7.999",
+  "strictMaxVersion": "10.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 117121,
+   "sha256": "72c54bba9fd1df6adb33d9220ede409bff1dd4e409249fa258242a6d23eb8dfa"
+  },
+  {
+   "path": "locale/en-US/journal-feeds.ftl",
+   "size": 147,
+   "sha256": "c14696454146ba5f95f75453d561e2bf452ae0b0e36016a053c41f4076896843"
+  },
+  {
+   "path": "locale/zh-CN/journal-feeds.ftl",
+   "size": 133,
+   "sha256": "366d1597a872d0223cdae8bf9f7aaaf4d2a3f4192560b2d353e4741bb703ec9e"
+  },
+  {
+   "path": "manifest.json",
+   "size": 452,
+   "sha256": "00e94c0f3bf02872849187a68a83ff2436e0eee1f265dce503904bbf20cdd5c3"
+  },
+  {
+   "path": "prefs.js",
+   "size": 1814,
+   "sha256": "cef38579aabc82f4827782c20b4be504eda4cedd40af4c01327d40db75daeefa"
+  },
+  {
+   "path": "prefs.xhtml",
+   "size": 6389,
+   "sha256": "26c56f25f876a3872757316c6d5d5522dd5c962c4549f171cbb9e0e1fda38f86"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.2",
+  "analyzedAt": "2026-12-13T07:03:47.900Z",
+  "input": {
+   "slug": "zotero-journal-feeds",
+   "version": "1.1.0",
+   "sha256": "2fb98df419a06df8ccdc530ce89c321a02749ea4ae99b5c29e9f85455fddaa4e"
+  },
+  "coverage": {
+   "filesTotal": 6,
+   "filesAnalyzed": 3,
+   "filesSkipped": [
+    {
+     "path": "locale/en-US/journal-feeds.ftl",
+     "reason": "not-code"
+    },
+    {
+     "path": "locale/zh-CN/journal-feeds.ftl",
+     "reason": "not-code"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 125324,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "zotero-http",
+     "occurrences": 1,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 1840,
+       "column": 24,
+       "snippet": "const xhr = await Zotero.HTTP.request(\"POST\", ctx.url, {",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [
+    {
+     "host": "api.deepseek.com",
+     "category": "llm-provider",
+     "provider": "DeepSeek",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 2,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "prefs.js",
+       "line": 2,
+       "column": 0,
+       "snippet": "pref(\"extensions.feedtranslate.baseURL\", \"https://api.deepseek.com/v1\");",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "prefs.js",
+       "line": 2,
+       "column": 41,
+       "snippet": "pref(\"extensions.feedtranslate.baseURL\", \"https://api.deepseek.com/v1\");",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "www.nature.com",
+     "category": "scholarly-api",
+     "provider": "Springer Nature",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 2713,
+       "column": 13,
+       "snippet": "return \"https://www.nature.com/nature/current_issue/rss\";",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [],
+   "configurableEndpoints": [
+    {
+     "prefKey": "extensions.feedtranslate.baseURL",
+     "defaultValue": "https://api.deepseek.com/v1",
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "prefs.js",
+       "line": 2,
+       "column": 0,
+       "snippet": "pref(\"extensions.feedtranslate.baseURL\", \"https://api.deepseek.com/v1\");",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "prefs.xhtml",
+       "line": 32,
+       "column": 3,
+       "snippet": "preference=\"extensions.feedtranslate.baseURL\" placeholder=\"https://api.deepseek.com/v1\"/>",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "prefKey": "feed-translate-baseurl",
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "prefs.xhtml",
+       "line": 31,
+       "column": 2,
+       "snippet": "<html:input id=\"feed-translate-baseurl\" type=\"text\" style=\"width: 30em;\"",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hostsTableVersion": "2026.12.11"
+  },
+  "capabilities": [
+   {
+    "id": "changes-addons",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "codeKey": "58df18f550de",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 3018,
+      "column": 14,
+      "snippet": "await addon.disable();",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "turns other add-ons off"
+     ]
+    }
+   },
+   {
+    "id": "credential-storage",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "prefs.js",
+      "line": 3,
+      "column": 0,
+      "snippet": "pref(\"extensions.feedtranslate.apiKey\", \"\");",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "prefKeys": [
+      "extensions.feedtranslate.apiKey"
+     ],
+     "apis": [
+      "preferences"
+     ]
+    }
+   },
+   {
+    "id": "filesystem",
+    "occurrences": 3,
+    "inVendoredCodeOnly": false,
+    "codeKey": "575a40a79b65",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 59,
+      "column": 45,
+      "snippet": "jfLogWriting = jfLogWriting.then(() => Zotero.File.putContentsAsync(path, text)).catch(() => {});",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 3050,
+      "column": 14,
+      "snippet": "if (await Zotero.File.exists(path)) {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 3051,
+      "column": 25,
+      "snippet": "const old = (await Zotero.File.getContentsAsync(path)).split(\"\\n\").filter(Boolean);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "Zotero.File"
+     ]
+    }
+   },
+   {
+    "id": "own-database",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "codeKey": "ae668a5e72e4",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 363,
+      "column": 12,
+      "snippet": "await this.db.queryAsync(",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "Zotero.DBConnection"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 10,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://127.0.0.1/journal-feeds-update.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://127.0.0.1/journal-feeds-update.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-13T07:03:47.900Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the actuarygong account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-13T07:03:47.900Z",
+  "appliesTo": {
+   "slug": "zotero-journal-feeds",
+   "version": "1.1.0",
+   "sha256": "2fb98df419a06df8ccdc530ce89c321a02749ea4ae99b5c29e9f85455fddaa4e"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.2",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.11",
+   "currentZotero": "10.0.10",
+   "inputHash": "7526b07021762fae94fa142d5439dc8a6f2260bc097938fa5e659d92883d39f2"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "none",
+     "label": "Doesn't update automatically: the update address is a placeholder"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "named-third-parties",
+    "hosts": [
+     {
+      "category": "llm-provider",
+      "hosts": [
+       "api.deepseek.com"
+      ]
+     },
+     {
+      "category": "scholarly-api",
+      "hosts": [
+       "www.nature.com"
+      ],
+      "unconfirmed": [
+       "www.nature.com"
+      ]
+     }
+    ],
+    "concern": "low",
+    "label": "Only contacts services we could identify",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NAMED"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "changes-addons",
+      "label": "Changes other plugins",
+      "concern": "medium",
+      "detail": "Turns other plugins off"
+     },
+     {
+      "id": "credential-storage",
+      "label": "Stores API keys or passwords",
+      "concern": "low"
+     },
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     },
+     {
+      "id": "own-database",
+      "label": "Keeps its own database file",
+      "concern": "low"
+     }
+    ],
+    "concern": "medium",
+    "drivers": [
+     "CAP-CHANGES-ADDONS",
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-09T13:09:25Z",
+    "lastCommitAt": "2026-12-09T13:08:58Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "9.0.6",
+     "major": 9,
+     "status": "compatible"
+    },
+    "next": {
+     "zoteroVersion": "11.0-dev.5+dac1ad489",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "blockedByZotero": null,
+    "label": "Works with Zotero 10",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "review-details",
+   "ruleId": "OV-REVIEW",
+   "drivers": [
+    "capabilities"
+   ],
+   "reasons": [
+    "Changes other plugins"
+   ]
+  }
+ }
+}

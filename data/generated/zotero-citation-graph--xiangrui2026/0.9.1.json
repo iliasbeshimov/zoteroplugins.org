@@ -1,0 +1,484 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-citation-graph--xiangrui2026",
+ "repo": "xiangrui2026/zotero-citation-graph",
+ "version": "0.9.1",
+ "tag": "v0.9.1",
+ "releaseAuthor": "github-actions[bot]",
+ "publishedAt": "2026-12-06T23:36:30Z",
+ "prerelease": false,
+ "asset": {
+  "name": "citation-graph.xpi",
+  "url": "https://github.com/Xiangrui2026/zotero-citation-graph/releases/download/v0.9.1/citation-graph.xpi",
+  "size": 19396,
+  "sha256": "a3b6b1bf0b6e4ea4a6b782e0cf4a5f1b9f5394c3d0c7870b5286fd62011952a9",
+  "githubAssetId": 843032293,
+  "uploader": "github-actions[bot]",
+  "uploadedAt": "2026-12-06T23:36:29Z",
+  "fetchedAt": "2026-12-13T07:03:47.900Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "citation-graph@local",
+  "name": "文献引用关系图",
+  "version": "0.9.1",
+  "description": "通过 OpenAlex 浏览引用关系",
+  "strictMinVersion": "10.0",
+  "strictMaxVersion": "10.0.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 1835,
+   "sha256": "a97337b1a067d41c136c4a9d5fe26682783e2f30441279d972ff74a21f6218ab"
+  },
+  {
+   "path": "graph.js",
+   "size": 37310,
+   "sha256": "237d8fe55007633c7ee2257a6918584cbef285ce6c844c36cc3d67720efa6b6a"
+  },
+  {
+   "path": "graph.xhtml",
+   "size": 13614,
+   "sha256": "ae4c02afb481ce4ca148bab721375165b176a363a9149586a93536468ba1f170"
+  },
+  {
+   "path": "locale/en-US/citationgraph.ftl",
+   "size": 56,
+   "sha256": "d17e277d86e5a37b0b4e547af2ba13859b35553f34b5d5cd86f6620eb7c1d1c0"
+  },
+  {
+   "path": "locale/zh-CN/citationgraph.ftl",
+   "size": 56,
+   "sha256": "d17e277d86e5a37b0b4e547af2ba13859b35553f34b5d5cd86f6620eb7c1d1c0"
+  },
+  {
+   "path": "manifest.json",
+   "size": 326,
+   "sha256": "859fc916525020e1912c6710b6f9f4def01ce20eb639ef70c12f90fb30af50c9"
+  },
+  {
+   "path": "preferences.xhtml",
+   "size": 662,
+   "sha256": "38b16a49a22137409f130419846052508a7ea4d9378eb109c4a3f78727dd4c02"
+  },
+  {
+   "path": "prefs.js",
+   "size": 109,
+   "sha256": "c24d76bcfa07ee12bad2cac8892366a7eef53dffe0b12745657e4c44e24487e8"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.2",
+  "analyzedAt": "2026-12-13T07:03:47.900Z",
+  "input": {
+   "slug": "zotero-citation-graph--xiangrui2026",
+   "version": "0.9.1",
+   "sha256": "a3b6b1bf0b6e4ea4a6b782e0cf4a5f1b9f5394c3d0c7870b5286fd62011952a9"
+  },
+  "coverage": {
+   "filesTotal": 8,
+   "filesAnalyzed": 5,
+   "filesSkipped": [
+    {
+     "path": "locale/en-US/citationgraph.ftl",
+     "reason": "not-code"
+    },
+    {
+     "path": "locale/zh-CN/citationgraph.ftl",
+     "reason": "not-code"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 53530,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "minified",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [
+    "graph.js"
+   ],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "zotero-http",
+     "occurrences": 2,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "graph.js",
+       "line": 8,
+       "column": 129,
+       "snippet": ".get(\"extensions.zotero.citationgraph.apiKey\",true)||\"\").trim();try{let r=await Zotero.HTTP.request(\"GET\",url,{headers:key?{Authorization:\"Bearer \"+key}:{},responseType:\"json\",timeout:30000,errorDelay",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "graph.js",
+       "line": 24,
+       "column": 676,
+       "snippet": "ields=contexts,intents,isInfluential,externalIds,title&limit=100\";return (await Zotero.HTTP.request(\"GET\",url,{headers,responseType:\"json\",timeout:30000,errorDelayMax:0,noRetryOnThrottle:true})).respo",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [
+    {
+     "host": "api.openalex.org",
+     "category": "scholarly-api",
+     "provider": "OpenAlex",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 7,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "graph.js",
+       "line": 11,
+       "column": 156,
+       "snippet": "ementById(\"status\");status.textContent=\"正在查询 OpenAlex…\";try{let w=await request(\"https://api.openalex.org/works/\"+(id.startsWith(\"https://doi.org/\")?\"https://doi.org/\"+id.slice(16).split(\"/\").map(enco",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "graph.js",
+       "line": 11,
+       "column": 487,
+       "snippet": "ds||[]).slice(0,20).map(x=>x.split(\"/\").pop());return ids.length?(await request(\"https://api.openalex.org/works?filter=openalex_id:\"+ids.join(\"|\")+\"&per-page=20\")).results||[]:[];}let results=await Pr",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "graph.js",
+       "line": 11,
+       "column": 684,
+       "snippet": "Promise.allSettled([getIds(w.related_works),getIds(w.referenced_works),request(\"https://api.openalex.org/works?filter=cites:\"+wid+\"&per-page=20&sort=cited_by_count:desc\").then(x=>x.results||[])]);if(",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "graph.js",
+       "line": 22,
+       "column": 312,
+       "snippet": "rg/\"+doi);return;}status.textContent=\"正在搜索 OpenAlex…\";try{let res=await request(\"https://api.openalex.org/works?search=\"+encodeURIComponent(query)+\"&per-page=20\");let list=document.getElementById(\"pap",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "graph.js",
+       "line": 38,
+       "column": 220,
+       "snippet": "atus.textContent=\"正在展开「\"+(w.display_name||\"论文\")+\"」…\";try{let full=await request(\"https://api.openalex.org/works/\"+encodeURIComponent(w.id.split(\"/\").pop()));let ids=(full.referenced_works||[]).slice(0",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "graph.js",
+       "line": 38,
+       "column": 427,
+       "snippet": "p(x=>x.split(\"/\").pop());let [refs,cited]=await Promise.all([ids.length?request(\"https://api.openalex.org/works?filter=openalex_id:\"+ids.join(\"|\")+\"&per-page=10\"):Promise.resolve({results:[]}),request",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "graph.js",
+       "line": 38,
+       "column": 548,
+       "snippet": "enalex_id:\"+ids.join(\"|\")+\"&per-page=10\"):Promise.resolve({results:[]}),request(\"https://api.openalex.org/works?filter=cites:\"+w.id.split(\"/\").pop()+\"&per-page=10&sort=cited_by_count:desc\")]);if(datas",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "api.semanticscholar.org",
+     "category": "scholarly-api",
+     "provider": "Semantic Scholar",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "graph.js",
+       "line": 24,
+       "column": 502,
+       "snippet": "(),headers=key?{\"x-api-key\":key}:{};async function fetchDirection(kind){let url=\"https://api.semanticscholar.org/graph/v1/paper/DOI:\"+encodeURIComponent(rootDOI)+\"/\"+kind+\"?fields=contexts,intents,isI",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "doi.org",
+     "category": "scholarly-api",
+     "provider": "DOI resolver",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 3,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "graph.js",
+       "line": 11,
+       "column": 225,
+       "snippet": "it request(\"https://api.openalex.org/works/\"+(id.startsWith(\"https://doi.org/\")?\"https://doi.org/\"+id.slice(16).split(\"/\").map(encodeURIComponent).join(\"/\"):encodeURIComponent(id.split(\"/\").pop())));l",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "graph.js",
+       "line": 22,
+       "column": 218,
+       "snippet": "!query)return;let doi=normalizedDOI(query);if(/^10\\.\\d{4,9}\\//i.test(doi)){load(\"https://doi.org/\"+doi);return;}status.textContent=\"正在搜索 OpenAlex…\";try{let res=await request(\"https://api.openalex.org/",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "graph.js",
+       "line": 49,
+       "column": 3158,
+       "snippet": "History.length)load(graphHistory.pop(),false)};let arg=window.arguments[0];load(\"https://doi.org/\"+arg.doi.replace(/^https?:\\/\\/(dx\\.)?doi\\.org\\//i,\"\"));});",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.11"
+  },
+  "capabilities": [
+   {
+    "id": "credential-storage",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "cdf5e127d9cc",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "graph.js",
+      "line": 8,
+      "column": 37,
+      "snippet": "async function request(url){let key=(Zotero.Prefs.get(\"extensions.zotero.citationgraph.apiKey\",true)||\"\").trim();try{let r=await Zotero.HTTP.request(\"GET\",url,{headers:key?{Authorization:\"Bearer \"+key",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "prefs.js",
+      "line": 1,
+      "column": 0,
+      "snippet": "pref(\"extensions.zotero.citationgraph.apiKey\", \"\");",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "prefKeys": [
+      "extensions.zotero.citationgraph.apiKey"
+     ],
+     "apis": [
+      "preferences"
+     ]
+    }
+   },
+   {
+    "id": "filesystem",
+    "occurrences": 4,
+    "inVendoredCodeOnly": false,
+    "codeKey": "ad1885270f04",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "graph.js",
+      "line": 33,
+      "column": 174,
+      "snippet": "快照\",\"snapshot\");if(!file)return;let text=JSON.stringify(data,null,2)+\"\\n\";await Zotero.File.putContentsAsync(file,text);snapshotContext={id:data.snapshot_id,hash:await digestText(text),center:data.cen",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "graph.js",
+      "line": 34,
+      "column": 121,
+      "snippet": "ile=await chooseFile(\"open\",\"选择分析快照\",\"snapshot\");if(!file)return;let text=await Zotero.File.getContentsAsync(file),data=JSON.parse(text);validateSnapshot(data);let center=data.nodes.find(x=>x.work.id=",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "graph.js",
+      "line": 35,
+      "column": 234,
+      "snippet": "选择分析标注\",\"overlay\");if(!file)throw Error(\"尚未选择分析标注文件\");let data=JSON.parse(await Zotero.File.getContentsAsync(file));if(data.schema!==OVERLAY_SCHEMA||data.snapshot_id!==snapshotContext.id||data.snapsho",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "graph.js",
+      "line": 36,
+      "column": 1188,
+      "snippet": "tyle,svg.firstChild);contents=new XMLSerializer().serializeToString(svg);}await Zotero.File.putContentsAsync(fp.file,contents);document.getElementById(\"status\").textContent=\"已导出 \"+format.toUpperCase()",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "user-chosen",
+     "apis": [
+      "Zotero.File"
+     ]
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-13T07:03:47.900Z",
+  "level": "plausible",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The release file was uploaded by the project's automated GitHub build. We haven't yet rebuilt it from the source to compare."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-13T07:03:47.900Z",
+  "appliesTo": {
+   "slug": "zotero-citation-graph--xiangrui2026",
+   "version": "0.9.1",
+   "sha256": "a3b6b1bf0b6e4ea4a6b782e0cf4a5f1b9f5394c3d0c7870b5286fd62011952a9"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.2",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.11",
+   "currentZotero": "10.0.10",
+   "inputHash": "30bce9fc09f485d03602a9286f1a2bcf3b4bf89a8705e282c5f5f6577e3c410f"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "plausible",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "none",
+     "label": "Doesn't update automatically"
+    },
+    "partialAnalysis": null,
+    "concern": "low",
+    "label": "Minified (compressed) code, uploaded by the project's automated GitHub build",
+    "drivers": [
+     "ST-PLAUSIBLE"
+    ]
+   },
+   "dataSharing": {
+    "value": "named-third-parties",
+    "hosts": [
+     {
+      "category": "scholarly-api",
+      "hosts": [
+       "api.openalex.org",
+       "api.semanticscholar.org",
+       "doi.org"
+      ]
+     }
+    ],
+    "concern": "low",
+    "label": "Only contacts services we could identify",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NAMED"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "credential-storage",
+      "label": "Stores API keys or passwords",
+      "concern": "low"
+     },
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-06T23:36:30Z",
+    "lastCommitAt": "2026-12-06T23:37:24Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "incompatible"
+    },
+    "previous": {
+     "zoteroVersion": "9.0.6",
+     "major": 9,
+     "status": "incompatible"
+    },
+    "next": {
+     "zoteroVersion": "11.0-dev.5+dac1ad489",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "blockedByZotero": null,
+    "installProblem": "no-update-url",
+    "label": "Zotero won't install this file: its manifest has no update address, which Zotero requires",
+    "concern": "high"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "low-concern",
+   "ruleId": "OV-LOW",
+   "drivers": []
+  }
+ }
+}

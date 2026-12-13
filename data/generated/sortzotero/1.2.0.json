@@ -1,0 +1,356 @@
+{
+ "schemaVersion": 1,
+ "slug": "sortzotero",
+ "repo": "d2simon/sortzotero",
+ "version": "1.2.0",
+ "tag": "v1.2.0",
+ "releaseAuthor": "D2Simon",
+ "publishedAt": "2026-12-06T20:22:01Z",
+ "prerelease": false,
+ "asset": {
+  "name": "SortZotero.xpi",
+  "url": "https://github.com/D2Simon/SortZotero/releases/download/v1.2.0/SortZotero.xpi",
+  "size": 7019,
+  "sha256": "33b6367bdbbf09514e2ddb2323947bcc0d4a44863e9705c9ce3b488967e2c635",
+  "githubAssetId": 842419475,
+  "uploader": "D2Simon",
+  "uploadedAt": "2026-12-06T20:21:55Z",
+  "fetchedAt": "2026-12-13T07:03:47.900Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "codex-classify-unfiled@local.invalid",
+  "name": "SortZotero",
+  "version": "1.2.0",
+  "description": "Review Codex suggestions before filing unfiled papers into Zotero collections.",
+  "homepageUrl": "https://github.com/D2Simon/SortZotero",
+  "updateUrl": "https://raw.githubusercontent.com/D2Simon/SortZotero/main/updates.json",
+  "strictMinVersion": "10.0",
+  "strictMaxVersion": "10.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 18807,
+   "sha256": "7da16358608b88539b4a2e43e93502980dab18253deedb2a02f3fb584313dc4c"
+  },
+  {
+   "path": "manifest.json",
+   "size": 519,
+   "sha256": "28b1cb44c19419c5f74ecf04bfd1eb6b1c41fdc0dfa1830755978235adf2a112"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.2",
+  "analyzedAt": "2026-12-13T07:03:47.900Z",
+  "input": {
+   "slug": "sortzotero",
+   "version": "1.2.0",
+   "sha256": "33b6367bdbbf09514e2ddb2323947bcc0d4a44863e9705c9ce3b488967e2c635"
+  },
+  "coverage": {
+   "filesTotal": 2,
+   "filesAnalyzed": 1,
+   "filesSkipped": [
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 18807,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [],
+   "hosts": [],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "programs": [
+    {
+     "program": "Codex CLI",
+     "provider": "OpenAI",
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 126,
+       "column": 24,
+       "snippet": "const path = { value: Zotero.Prefs.get(CODEX_PATH_PREF, true) || \"\" };",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hostsTableVersion": "2026.12.11"
+  },
+  "capabilities": [
+   {
+    "id": "filesystem",
+    "occurrences": 4,
+    "inVendoredCodeOnly": false,
+    "codeKey": "51398c002b99",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 211,
+      "column": 14,
+      "snippet": "if (await IOUtils.exists(override)) return override;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 221,
+      "column": 43,
+      "snippet": "const home = Services.dirsvc.get(\"Home\", Ci.nsIFile).path;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 228,
+      "column": 14,
+      "snippet": "if (await IOUtils.exists(path)) return path;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 241,
+      "column": 41,
+      "snippet": "workdir: Services.dirsvc.get(\"TmpD\", Ci.nsIFile).path,",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "IOUtils",
+      "nsIFile"
+     ]
+    }
+   },
+   {
+    "id": "process-launch",
+    "occurrences": 4,
+    "inVendoredCodeOnly": false,
+    "codeKey": "d1e6128811f1",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 217,
+      "column": 17,
+      "snippet": "return await Subprocess.pathSearch(binary);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 219,
+      "column": 28,
+      "snippet": "if (error.errorCode !== Subprocess.ERROR_BAD_EXECUTABLE) throw error;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 236,
+      "column": 52,
+      "snippet": "const { Subprocess } = ChromeUtils.importESModule(\"resource://gre/modules/Subprocess.sys.mjs\");",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 239,
+      "column": 24,
+      "snippet": "const process = await Subprocess.call({",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "Subprocess"
+     ],
+     "programs": [
+      "codex"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 11,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://raw.githubusercontent.com/D2Simon/SortZotero/main/updates.json\"",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://raw.githubusercontent.com/D2Simon/SortZotero/main/updates.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-13T07:03:47.900Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the D2Simon account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-13T07:03:47.900Z",
+  "appliesTo": {
+   "slug": "sortzotero",
+   "version": "1.2.0",
+   "sha256": "33b6367bdbbf09514e2ddb2323947bcc0d4a44863e9705c9ce3b488967e2c635"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.2",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.11",
+   "currentZotero": "10.0.10",
+   "inputHash": "17d9b57aa242543da74992e107e2df6ce538fb9181cb0343a1ccef6270a9f589"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers this version"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "named-third-parties",
+    "hosts": [
+     {
+      "category": "llm-provider",
+      "hosts": [
+       "Codex CLI (OpenAI)"
+      ]
+     }
+    ],
+    "concern": "low",
+    "label": "Only contacts services we could identify",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NAMED"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "process-launch",
+      "label": "Launches programs on your computer",
+      "concern": "medium",
+      "detail": "Programs it names include codex"
+     },
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     }
+    ],
+    "concern": "medium",
+    "drivers": [
+     "CAP-MINOR",
+     "CAP-PROCESS"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-06T20:22:01Z",
+    "lastCommitAt": "2026-12-06T20:21:15Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "9.0.6",
+     "major": 9,
+     "status": "incompatible"
+    },
+    "next": {
+     "zoteroVersion": "11.0-dev.5+dac1ad489",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "blockedByZotero": null,
+    "label": "Works with Zotero 10",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "review-details",
+   "ruleId": "OV-REVIEW",
+   "drivers": [
+    "capabilities"
+   ],
+   "reasons": [
+    "Launches programs on your computer"
+   ]
+  }
+ }
+}
