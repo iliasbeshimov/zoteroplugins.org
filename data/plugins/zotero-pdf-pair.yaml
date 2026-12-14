@@ -16,4 +16,22 @@ responses:
 
       Could the scanner be treating this as a project install despite `--no-project`? If you find an unpinned installation path in the XPI, please point me to the command and package so I can address it. Thanks for checking.
     url: https://github.com/iliasbeshimov/zoteroplugins.org/issues/33
-    status: open
+    status: corrected
+    reply: |-
+      Thanks for laying out the chain so clearly. We checked the v1.0.1 release file and you're right: the `uv run --no-project` command at `ondemand.js:182` installs no packages, so the unpinned finding is gone. Package installs now read "installs a locked set of packages" (medium), and the grade moves from C to B.
+
+      Our scanner treated `uv run` without `--with` as installing a project's dependencies and didn't read `--no-project`. Here it only provides Python 3.12.13 and runs the bundled `managed_bootstrap.py`. The installs it starts, in `locked_dependencies.py:116-126`, use `--require-hashes --only-binary :all: --no-deps` with the three lock files you ship, and every entry in them has an exact version and hashes. We fixed the check for every plugin: `uv run --no-project python …` with no packages or requirements file named counts as starting Python, not installing.
+
+      The B comes from the medium findings that stay: it launches programs (uv and Python), and it calls Windows' `kernel32.dll` through ctypes in `ondemand.js:59-61`. Those describe what the plugin does, not a fault.
+    repliedAt: "2026-12-14"
+    messages:
+      - by: us
+        from: iliasbeshimov
+        date: "2026-12-14"
+        url: https://github.com/iliasbeshimov/zoteroplugins.org/issues/33#issuecomment-7714797463
+        text: |-
+          Thanks for laying out the chain so clearly. We checked the v1.0.1 release file and you're right: the `uv run --no-project` command at `ondemand.js:182` installs no packages, so the unpinned finding is gone. Package installs now read "installs a locked set of packages" (medium), and the grade moves from C to B.
+
+          Our scanner treated `uv run` without `--with` as installing a project's dependencies and didn't read `--no-project`. Here it only provides Python 3.12.13 and runs the bundled `managed_bootstrap.py`. The installs it starts, in `locked_dependencies.py:116-126`, use `--require-hashes --only-binary :all: --no-deps` with the three lock files you ship, and every entry in them has an exact version and hashes. We fixed the check for every plugin: `uv run --no-project python …` with no packages or requirements file named counts as starting Python, not installing.
+
+          The B comes from the medium findings that stay: it launches programs (uv and Python), and it calls Windows' `kernel32.dll` through ctypes in `ondemand.js:59-61`. Those describe what the plugin does, not a fault.

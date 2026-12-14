@@ -16,4 +16,22 @@ responses:
 
       Could the analyzer distinguish this local filename lookup from a network destination? Thank you for checking.
     url: https://github.com/iliasbeshimov/zoteroplugins.org/issues/32
-    status: open
+    status: corrected
+    reply: |-
+      Thanks for the detailed pointers. We checked v0.10.2 and v0.10.4 (the release your card now shows), and you're right: papermindapp.com in `workspace.js:116` is only part of a local filename, not a destination, so the developer-server finding is gone and the grade moves from B to A.
+
+      The string is read in one place, `workspace.js:132`, where it's prefixed to the paper's key and hashed with SHA-256 in `hashPath` to find the old reading-records file in the Zotero profile. No request uses it, and the plugin's network calls go to the service address the user sets, which is empty by default.
+
+      Our scanner kept any address it couldn't trace to a request as "named". It now leaves out an address whose every use goes into a SHA hash (`crypto.subtle.digest`, directly or through a helper like `hashPath`), for every plugin. Your card's data sharing now lists only named services (OpenAI, which you set up, and doi.org).
+    repliedAt: "2026-12-14"
+    messages:
+      - by: us
+        from: iliasbeshimov
+        date: "2026-12-14"
+        url: https://github.com/iliasbeshimov/zoteroplugins.org/issues/32#issuecomment-7714796418
+        text: |-
+          Thanks for the detailed pointers. We checked v0.10.2 and v0.10.4 (the release your card now shows), and you're right: papermindapp.com in `workspace.js:116` is only part of a local filename, not a destination, so the developer-server finding is gone and the grade moves from B to A.
+
+          The string is read in one place, `workspace.js:132`, where it's prefixed to the paper's key and hashed with SHA-256 in `hashPath` to find the old reading-records file in the Zotero profile. No request uses it, and the plugin's network calls go to the service address the user sets, which is empty by default.
+
+          Our scanner kept any address it couldn't trace to a request as "named". It now leaves out an address whose every use goes into a SHA hash (`crypto.subtle.digest`, directly or through a helper like `hashPath`), for every plugin. Your card's data sharing now lists only named services (OpenAI, which you set up, and doi.org).

@@ -297,7 +297,18 @@
    "version": "0.10.2",
    "text": "Could you please manually review the Medium finding for `papermindapp.com` in LitFinch v0.10.2? The card correctly notes that the analyzer found the domain but could not trace a request to it.\n\nThe URL literal in `workspace.js` is part of a local filename calculation. Earlier versions included that string when hashing the key for a paper’s reading records. If the new file is missing, LitFinch computes the old SHA-256 filename and looks for it in the local Zotero profile. The next save uses the new filename. Removing this fallback would make some readers’ existing cards and conversations appear to be missing after an upgrade.\n\nThe default service address is empty. AI requests use the reader’s configured endpoint. A separately saved service address, including one retained from an earlier installation, can still be used for imports in v0.10.2. The filename prefix does not supply that address or the AI endpoint.\n\nCould the analyzer distinguish this local filename lookup from a network destination? Thank you for checking.",
    "url": "https://github.com/iliasbeshimov/zoteroplugins.org/issues/32",
-   "status": "open"
+   "status": "corrected",
+   "reply": "Thanks for the detailed pointers. We checked v0.10.2 and v0.10.4 (the release your card now shows), and you're right: papermindapp.com in `workspace.js:116` is only part of a local filename, not a destination, so the developer-server finding is gone and the grade moves from B to A.\n\nThe string is read in one place, `workspace.js:132`, where it's prefixed to the paper's key and hashed with SHA-256 in `hashPath` to find the old reading-records file in the Zotero profile. No request uses it, and the plugin's network calls go to the service address the user sets, which is empty by default.\n\nOur scanner kept any address it couldn't trace to a request as \"named\". It now leaves out an address whose every use goes into a SHA hash (`crypto.subtle.digest`, directly or through a helper like `hashPath`), for every plugin. Your card's data sharing now lists only named services (OpenAI, which you set up, and doi.org).",
+   "repliedAt": "2026-12-14",
+   "messages": [
+    {
+     "by": "us",
+     "from": "iliasbeshimov",
+     "date": "2026-12-14",
+     "url": "https://github.com/iliasbeshimov/zoteroplugins.org/issues/32#issuecomment-7714796418",
+     "text": "Thanks for the detailed pointers. We checked v0.10.2 and v0.10.4 (the release your card now shows), and you're right: papermindapp.com in `workspace.js:116` is only part of a local filename, not a destination, so the developer-server finding is gone and the grade moves from B to A.\n\nThe string is read in one place, `workspace.js:132`, where it's prefixed to the paper's key and hashed with SHA-256 in `hashPath` to find the old reading-records file in the Zotero profile. No request uses it, and the plugin's network calls go to the service address the user sets, which is empty by default.\n\nOur scanner kept any address it couldn't trace to a request as \"named\". It now leaves out an address whose every use goes into a SHA hash (`crypto.subtle.digest`, directly or through a helper like `hashPath`), for every plugin. Your card's data sharing now lists only named services (OpenAI, which you set up, and doi.org)."
+    }
+   ]
   }
  ],
  "content": null,
