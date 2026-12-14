@@ -93,10 +93,12 @@ export function trackClicks(dataLayer: unknown[]) {
     type: string,
     value: string | undefined,
     search?: { q: string; results: number },
+    before?: { quiet: boolean; section: string },
   ) => {
     // Inside data-track-quiet the page is built from what the visitor entered: count the click,
-    // but not its label or address.
-    const quiet = !!el.closest("[data-track-quiet]");
+    // but not its label or address. A control no longer on the page has no ancestors to ask (a
+    // handler re-drew its region), so it counts as quiet too.
+    const quiet = before?.quiet || !el.isConnected || !!el.closest("[data-track-quiet]");
     const seen = quiet ? [] : lines(el);
     const link = !quiet && el instanceof HTMLAnchorElement ? el : undefined;
     const name = el.dataset.track || seen[0] || type;
@@ -107,7 +109,7 @@ export function trackClicks(dataLayer: unknown[]) {
       control: name,
       control_type: type,
       control_value: clickValue(quiet, el.tagName, value),
-      section: section(el),
+      section: before?.section ?? section(el),
       link_url: link ? where(link) : undefined,
       link_text: link ? clean(seen.join(" · ")) : undefined,
       plugin: page?.trackPlugin,
@@ -117,15 +119,33 @@ export function trackClicks(dataLayer: unknown[]) {
     });
   };
 
+  // Where a click started, read before the page's own handlers run (this listener is on the
+  // capture path): a handler may re-draw a quiet region and take the clicked control off the page.
+  const before = new WeakMap<Event, { quiet: boolean; section: string; consent: boolean }>();
+  document.addEventListener(
+    "click",
+    (e) => {
+      const t = e.target as Element;
+      if (t?.closest)
+        before.set(e, {
+          quiet: !!t.closest("[data-track-quiet]"),
+          section: section(t),
+          consent: !!t.closest(".consent"),
+        });
+    },
+    true,
+  );
+
   // After the page's own handlers (they are on the elements, this is on the document), so a
   // toggle's aria-pressed is already its new state.
   document.addEventListener("click", (e) => {
     const el = (e.target as Element).closest?.<HTMLElement>(CLICKABLE);
     // The analytics question itself is never counted: Decline must not send anything.
-    if (!el || el.closest(".consent")) return;
+    const at = before.get(e);
+    if (!el || at?.consent || el.closest(".consent")) return;
     const type =
       el instanceof HTMLAnchorElement ? "link" : el.tagName === "SUMMARY" ? "summary" : "button";
-    push(el, type, state(el));
+    push(el, type, state(el), undefined, at);
   });
 
   document.addEventListener("zp:search", (e) => {
