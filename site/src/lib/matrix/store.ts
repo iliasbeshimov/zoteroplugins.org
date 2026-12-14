@@ -1,9 +1,11 @@
 import { parseCsv } from "./csv.ts";
-import { readCsv } from "./export.ts";
+import { RECORD_HEAD, readCsv, unYours } from "./export.ts";
+import type { Person, Rec } from "./records.ts";
 import { LIMITS } from "./split.ts";
 import {
   BIB,
   type Bib,
+  COLS_MAX,
   type Column,
   emptyBib,
   type Row,
@@ -15,6 +17,42 @@ import {
 export const STORE_KEY = "zp-matrix-v1";
 
 const S = (x: unknown, max = 20000): string => (typeof x === "string" ? x.slice(0, max) : "");
+const STR = (x: unknown, max = 2000) => (typeof x === "string" ? x.slice(0, max) : "");
+
+/** A saved record, every field checked; one that isn't shaped like a record is dropped (the row keeps its cells). */
+function reviveRec(x: unknown): Rec | null {
+  if (!x || typeof x !== "object") return null;
+  const o = x as Record<string, unknown>;
+  if (typeof o.doi !== "string" || typeof o.title !== "string" || !Array.isArray(o.authors))
+    return null;
+  const authors: Person[] = o.authors.slice(0, 200).flatMap((a) => {
+    const p = a as Record<string, unknown>;
+    if (!p || typeof p.family !== "string") return [];
+    return [
+      {
+        family: p.family.slice(0, 200),
+        given: STR(p.given, 200),
+        ...(p.org === true ? { org: true } : {}),
+      },
+    ];
+  });
+  return {
+    doi: o.doi.slice(0, 300),
+    title: o.title.slice(0, 2000),
+    authors,
+    year: typeof o.year === "number" && Number.isFinite(o.year) ? Math.trunc(o.year) : null,
+    type: STR(o.type, 60),
+    container: STR(o.container),
+    volume: STR(o.volume, 60),
+    issue: STR(o.issue, 60),
+    pages: STR(o.pages, 60),
+    publisher: STR(o.publisher),
+    isbn: Array.isArray(o.isbn) ? o.isbn.slice(0, 5).map((i) => STR(i, 30)) : [],
+    abstract: null,
+    source: o.source === "DataCite" ? "DataCite" : "Crossref",
+  };
+}
+
 const STATES: State[] = ["found", "check", "notfound", "error", "pending"];
 
 /** A table read back from storage, every field checked: anything unexpected is dropped, never trusted. */
@@ -22,7 +60,7 @@ export function revive(x: unknown): Table | null {
   if (!x || typeof x !== "object") return null;
   const t = x as Record<string, unknown>;
   if (!Array.isArray(t.cols) || !Array.isArray(t.rows)) return null;
-  const cols: Column[] = t.cols.slice(0, 30).flatMap((c) => {
+  const cols: Column[] = t.cols.slice(0, COLS_MAX).flatMap((c) => {
     const o = c as Record<string, unknown>;
     return o && typeof o.id === "string" && typeof o.name === "string"
       ? [{ id: o.id.slice(0, 40), name: o.name.slice(0, 120) }]
@@ -49,10 +87,14 @@ export function revive(x: unknown): Table | null {
         state,
         confirmed: o.confirmed === true,
         // Records are kept so a restored row can still go in a RIS with its volume and pages.
-        rec: o.rec && typeof o.rec === "object" ? (o.rec as Row["rec"]) : null,
+        rec: reviveRec(o.rec),
         candidates: Array.isArray(o.candidates)
-          ? (o.candidates.slice(0, 3) as Row["candidates"])
+          ? o.candidates
+              .slice(0, 3)
+              .map(reviveRec)
+              .filter((c): c is Rec => !!c)
           : [],
+        kept: o.kept === true,
         bib,
         edited,
         abstract: S(o.abstract, 20000),
@@ -70,7 +112,16 @@ export function revive(x: unknown): Table | null {
   return { cols, rows, preset, example: t.example === true };
 }
 
-export const snapshot = (t: Table) => JSON.stringify(t);
+/** The table as text for storage and Undo. A row's abstract is kept once, not again in each record. */
+export const snapshot = (t: Table) =>
+  JSON.stringify({
+    ...t,
+    rows: t.rows.map((r) => ({
+      ...r,
+      rec: r.rec ? { ...r.rec, abstract: null } : null,
+      candidates: r.candidates.map((c) => ({ ...c, abstract: null })),
+    })),
+  });
 
 const WORD_STATE: Record<string, { state: State; confirmed: boolean }> = {
   Found: { state: "found", confirmed: false },
@@ -81,6 +132,19 @@ const WORD_STATE: Record<string, { state: State; confirmed: boolean }> = {
   "Couldn't check": { state: "error", confirmed: false },
   "Not checked yet": { state: "pending", confirmed: false },
 };
+
+/** "Family, Given; Family, Given" back into people. */
+const peopleOf = (line: string): Person[] =>
+  line
+    .split(";")
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => {
+      const i = p.indexOf(",");
+      return i < 0
+        ? { family: p, given: "" }
+        : { family: p.slice(0, i).trim(), given: p.slice(i + 1).trim() };
+    });
 
 /** Re-opens a CSV this page wrote. Returns null for any other file. */
 export function importCsv(text: string): Table | null {
@@ -94,9 +158,17 @@ export function importCsv(text: string): Table | null {
   const abstractAt = hasState ? 7 : 6;
   const hasAbstract = head[abstractAt] === "Abstract";
   const first = abstractAt + (hasAbstract ? 1 : 0);
+  // A saved file ends with the record's columns; any other file has none.
+  const tail = head.slice(-RECORD_HEAD.length);
+  const hasRecord =
+    hasState &&
+    head.length - RECORD_HEAD.length >= first &&
+    RECORD_HEAD.every((h, i) => tail[i] === h);
+  const userEnd = hasRecord ? head.length - RECORD_HEAD.length : head.length;
   const cols: Column[] = head
-    .slice(first)
-    .map((name) => ({ id: uid("c"), name: name.slice(0, 120) }));
+    .slice(first, userEnd)
+    .slice(0, COLS_MAX)
+    .map((name) => ({ id: uid("c"), name: unYours(name).slice(0, 120) }));
   const rows: Row[] = body.slice(0, LIMITS.rows).map((cells) => {
     const bib = emptyBib();
     BIB.forEach((k, i) => {
@@ -111,20 +183,48 @@ export function importCsv(text: string): Table | null {
       if (v) notes[c.id] = v.slice(0, 20000);
     });
     const abstract = hasAbstract ? (cells[abstractAt] ?? "").slice(0, 20000) : "";
+    const rc = (i: number) => (hasRecord ? (cells[userEnd + i] ?? "") : "");
+    const marks = rc(8).split(/\s+/);
+    const edited: Partial<Record<Bib, boolean>> = hasRecord
+      ? Object.fromEntries(BIB.filter((k) => marks.includes(k)).map((k) => [k, true]))
+      : // A file without the record's columns: its cells are the visitor's, a re-match won't overwrite them.
+        Object.fromEntries(BIB.filter((k) => bib[k]).map((k) => [k, true]));
+    const unmatched = st.state !== "found" && !st.confirmed;
+    const input = bib.title;
+    // An unmatched row's title cell holds what was pasted: it goes back as the pasted text, not as a typed title.
+    if (unmatched) bib.title = "";
+    const rec: Rec | null =
+      hasRecord && st.state === "found" && rc(6)
+        ? {
+            doi: bib.doi,
+            title: bib.title,
+            authors: peopleOf(bib.authors),
+            year: /^\d{4}$/.test(bib.year) ? Number(bib.year) : null,
+            type: rc(0),
+            container: rc(1),
+            volume: rc(2),
+            issue: rc(3),
+            pages: rc(4),
+            publisher: rc(5),
+            isbn: [],
+            abstract: null,
+            source: rc(6) === "DataCite" ? "DataCite" : "Crossref",
+          }
+        : null;
     return {
       id: uid("r"),
-      input: bib.title,
+      input,
       state: st.state,
       confirmed: st.confirmed,
-      rec: null,
+      rec,
       candidates: [],
       bib,
-      // A re-opened row's cells are the visitor's: a later re-match won't overwrite them.
-      edited: Object.fromEntries(BIB.filter((k) => bib[k]).map((k) => [k, true])),
+      edited,
       abstract,
       abstractFrom: abstract ? "you" : "",
-      fetched: "",
+      fetched: rc(7).slice(0, 10),
       notes,
+      kept: marks.includes("kept"),
     };
   });
   return { cols, rows, preset: "own", example: false };

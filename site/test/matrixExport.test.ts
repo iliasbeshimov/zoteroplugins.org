@@ -8,6 +8,7 @@ import {
   filename,
   htmlTable,
   matrixCells,
+  risRows,
   risText,
   risType,
   tsvText,
@@ -18,8 +19,11 @@ import type { Rec } from "../src/lib/matrix/records.ts";
 import { importCsv, revive, snapshot } from "../src/lib/matrix/store.ts";
 import {
   appendRows,
+  applyOutcome,
   bibFromRec,
   emptyTable,
+  keepMine,
+  mergeDuplicates,
   newRow,
   PRESETS,
   parseHeadings,
@@ -419,5 +423,143 @@ describe("table", () => {
     ).toBe("pending");
     expect(revive("nope")).toBeNull();
     expect(revive({ cols: [], rows: "x" })).toBeNull();
+  });
+});
+
+describe("what the files and saving keep", () => {
+  const opts = { leaveOutAbstracts: false };
+  const table = (): Table => {
+    const t = emptyTable("general");
+    const a = newRow("Braun V. (2006). Using thematic analysis");
+    setRec(a, rec(), "2026-12-12", true);
+    a.edited.source = true;
+    a.bib.source = "QRP";
+    a.notes[t.cols[0].id] = "my purpose";
+    t.rows.push(a);
+    const b = newRow("Some pasted reference, 1999, that was not found");
+    applyOutcome(b, { state: "notfound", rec: null, candidates: [], why: "x" }, "2026-12-12");
+    t.rows.push(b);
+    const c = newRow("Foucault, M. (1977). Discipline and punish. Pantheon.");
+    keepMine(c);
+    t.rows.push(c);
+    return t;
+  };
+
+  it("an unmatched row's pasted text is in the files, and comes back as the pasted text", () => {
+    const t = table();
+    expect(matrixCells(t, opts)[2][2]).toBe("Some pasted reference, 1999, that was not found");
+    const back = importCsv(csvText(t, opts)) as Table;
+    expect(back.rows[1].input).toBe("Some pasted reference, 1999, that was not found");
+    expect(back.rows[1].bib.title).toBe("");
+    expect(back.rows[1].edited.title).toBeUndefined();
+    expect(back.rows[1].state).toBe("notfound");
+    expect(back.rows[1].confirmed).toBe(false);
+  });
+
+  it("a re-opened row keeps its record, its edit marks and its kept-text flag", () => {
+    const back = importCsv(csvText(table(), opts)) as Table;
+    const a = back.rows[0];
+    expect(a.rec).toMatchObject({
+      volume: "3",
+      issue: "2",
+      pages: "77-101",
+      type: "journal-article",
+      container: "Qualitative Research in Psychology",
+      source: "Crossref",
+    });
+    expect(a.rec?.authors[0]).toEqual({ family: "Braun", given: "Virginia" });
+    expect(a.edited).toEqual({ source: true });
+    expect(a.confirmed).toBe(true);
+    expect(a.fetched).toBe("2026-12-12");
+    expect(back.rows[2].kept).toBe(true);
+    // The RIS from the re-opened table has the volume and pages again.
+    const ris = risText(back, opts).text;
+    expect(ris).toContain("VL  - 3");
+    expect(ris).toContain("SP  - 77");
+    expect(ris).toContain("T2  - QRP");
+  });
+
+  it("a visitor's own Abstract column survives a file written without abstracts", () => {
+    const t = emptyTable("own");
+    t.cols = [
+      { id: "c1", name: "Abstract" },
+      { id: "c2", name: "Method" },
+    ];
+    const r = newRow("x");
+    setRec(r, rec(), "2026-12-12", false);
+    r.notes.c1 = "my summary";
+    t.rows.push(r);
+    const back = importCsv(csvText(t, { leaveOutAbstracts: true })) as Table;
+    expect(back.cols.map((c) => c.name)).toEqual(["Abstract", "Method"]);
+    expect(back.rows[0].notes[back.cols[0].id]).toBe("my summary");
+    expect(back.rows[0].abstract).toBe("");
+  });
+
+  it("the copied table's HTML guards a cell that starts like a formula", () => {
+    const t = sample();
+    const html = htmlTable(t, opts);
+    expect(html).toContain("<td>&#39;=HYPERLINK(");
+    expect(html).not.toContain("<td>=HYPERLINK");
+  });
+
+  it("the RIS leaves out empty rows and kept text, and says how many were left out", () => {
+    const t = table();
+    const blank = newRow("");
+    blank.confirmed = true;
+    t.rows.push(blank);
+    expect(risRows(t)).toHaveLength(1);
+    expect(risText(t, opts)).toMatchObject({ included: 1, left: 3 });
+  });
+
+  it("merging duplicates joins notes and keeps a typed abstract and typed-over cells", () => {
+    const t = emptyTable("general");
+    const a = newRow("a");
+    setRec(a, rec(), "2026-12-12", false);
+    a.notes[t.cols[1].id] = "note A";
+    const b = newRow("b");
+    setRec(b, rec(), "2026-12-12", true);
+    b.notes[t.cols[1].id] = "note B";
+    b.abstract = "my abstract";
+    b.abstractFrom = "you";
+    b.edited.title = true;
+    b.bib.title = "My title";
+    t.rows.push(a, b);
+    expect(mergeDuplicates(t)).toBe(1);
+    expect(t.rows).toHaveLength(1);
+    expect(t.rows[0].notes[t.cols[1].id]).toBe("note A\n\nnote B");
+    expect(t.rows[0].abstract).toBe("my abstract");
+    expect(t.rows[0].bib.title).toBe("My title");
+  });
+
+  it("saving drops the abstract from each record, and a record not shaped like one is dropped on restore", () => {
+    const t = table();
+    t.rows[0].abstract = "kept once on the row";
+    const text = snapshot(t);
+    expect(text.match(/Thematic analysis is a poorly demarcated/g)).toBeNull();
+    const back = revive(JSON.parse(text)) as Table;
+    expect(back.rows[0].abstract).toBe("kept once on the row");
+    expect(back.rows[0].rec?.volume).toBe("3");
+    const bad = JSON.parse(text);
+    bad.rows[0].rec = { doi: "10.1/x" };
+    bad.rows[0].candidates = [{ title: 3 }];
+    const r = revive(bad) as Table;
+    expect(r.rows[0].rec).toBeNull();
+    expect(r.rows[0].candidates).toEqual([]);
+  });
+
+  it("opening a file stops at 30 columns", () => {
+    const head = [
+      "Citation",
+      "Authors",
+      "Title",
+      "Source",
+      "Year",
+      "DOI",
+      "State",
+      "Abstract",
+      ...Array.from({ length: 40 }, (_, i) => `C${i}`),
+    ];
+    const csv = toCsv([head, head.map(() => "")]);
+    expect((importCsv(csv) as Table).cols).toHaveLength(30);
   });
 });

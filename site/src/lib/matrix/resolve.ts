@@ -32,19 +32,22 @@ type J = Record<string, unknown>;
 
 /** A DOI: Crossref first, DataCite when Crossref has no such DOI. */
 export async function byDoi(doi: string, client: Client): Promise<Got> {
-  const c = await client.get(crossrefWork(doi), "Crossref:work");
-  if (c.kind === "cancelled") return { cancelled: true };
-  if (c.kind === "failed") return { fail: c.why };
-  if (c.kind === "ok") {
-    const rec = fromCrossref((c.json as J)?.message as J);
-    if (rec) return { rec };
-  }
-  const d = await client.get(dataciteWork(doi), "DataCite:work");
-  if (d.kind === "cancelled") return { cancelled: true };
-  if (d.kind === "failed") return { fail: d.why };
-  if (d.kind === "ok") {
-    const rec = fromDataCite(d.json);
-    if (rec) return { rec };
+  // arXiv's DOIs are DataCite's: ask it first, so Crossref being down doesn't hide them.
+  const order: ("crossref" | "datacite")[] = /^10\.48550\/arxiv\./i.test(doi)
+    ? ["datacite", "crossref"]
+    : ["crossref", "datacite"];
+  for (const who of order) {
+    const r =
+      who === "crossref"
+        ? await client.get(crossrefWork(doi), "Crossref:work")
+        : await client.get(dataciteWork(doi), "DataCite:work");
+    if (r.kind === "cancelled") return { cancelled: true };
+    if (r.kind === "failed") return { fail: r.why };
+    if (r.kind === "ok") {
+      const rec =
+        who === "crossref" ? fromCrossref((r.json as J)?.message as J) : fromDataCite(r.json);
+      if (rec) return { rec };
+    }
   }
   return { none: true };
 }

@@ -19,26 +19,69 @@ const oneLine = (s: string, sep = " ") => s.replace(/\s*[\r\n]+\s*/g, sep).trim(
 export function matrixCells(
   table: Table,
   opts: Pick<ExportOptions, "leaveOutAbstracts">,
+  withRecord = false,
 ): string[][] {
+  // With abstracts left out a visitor's own "Abstract" column would be read back as the abstract.
+  const colName = (n: string) =>
+    opts.leaveOutAbstracts && n.trim().toLowerCase() === "abstract" ? YOURS(n) : n;
   const head = [
     ...BIB.map((k) => BIB_LABEL[k]),
     "State",
     ...(opts.leaveOutAbstracts ? [] : ["Abstract"]),
-    ...table.cols.map((c) => c.name),
+    ...table.cols.map((c) => colName(c.name)),
+    ...(withRecord ? RECORD_HEAD : []),
   ];
   const rows = table.rows.map((r) => [
-    ...BIB.map((k) => r.bib[k]),
+    ...BIB.map((k) => (k === "title" ? titleCell(r) : r.bib[k])),
     stateWord(r),
     ...(opts.leaveOutAbstracts ? [] : [r.abstract]),
     ...table.cols.map((c) => r.notes[c.id] ?? ""),
+    ...(withRecord ? recordCells(r) : []),
   ]);
   return [head, ...rows];
+}
+
+/** The suffix that marks a visitor's column named "Abstract" in a file written without abstracts. */
+const YOURS = (n: string) => `${n} (your column)`;
+export const unYours = (n: string) => n.replace(/ \(your column\)$/, "");
+
+/** An unmatched row has no title of its own: the pasted reference stands in, so no file loses it. */
+const titleCell = (r: Row) =>
+  r.bib.title || (r.state !== "found" && !r.confirmed ? oneLine(r.input) : "");
+
+/** What a saved CSV carries after the visitor's columns, so a re-opened row is the row it was. */
+export const RECORD_HEAD = [
+  "Record type",
+  "Container",
+  "Volume",
+  "Issue",
+  "Pages",
+  "Publisher",
+  "Record from",
+  "Date fetched",
+  "Edited fields",
+];
+
+function recordCells(r: Row): string[] {
+  const rec = r.rec;
+  const edited = [...BIB.filter((k) => r.edited[k]), ...(r.kept ? ["kept"] : [])].join(" ");
+  return [
+    rec?.type ?? "",
+    rec?.container ?? "",
+    rec?.volume ?? "",
+    rec?.issue ?? "",
+    rec?.pages ?? "",
+    rec?.publisher ?? "",
+    rec?.source ?? "",
+    r.fetched,
+    edited,
+  ];
 }
 
 export const filename = (ext: string, now = new Date()) =>
   `literature-matrix-${now.toISOString().slice(0, 10)}.${ext}`;
 
-export const csvText = (table: Table, opts: ExportOptions) => toCsv(matrixCells(table, opts));
+export const csvText = (table: Table, opts: ExportOptions) => toCsv(matrixCells(table, opts, true));
 
 /** Tab-separated text for pasting into Word, Sheets, Excel or Notion: tabs and line breaks inside a cell become spaces. */
 export function tsvText(table: Table, opts: ExportOptions): string {
@@ -58,8 +101,9 @@ export const escapeHtml = (s: string) =>
 /** The same table as HTML, every cell escaped. */
 export function htmlTable(table: Table, opts: ExportOptions): string {
   const [head, ...rows] = matrixCells(table, opts);
+  // Excel and Sheets read a pasted cell that starts with = + - @ as a formula: same guard as the text.
   const cell = (tag: string, v: string) =>
-    `<${tag}>${escapeHtml(v).replace(/\n/g, "<br>")}</${tag}>`;
+    `<${tag}>${escapeHtml(guardCell(v)).replace(/\n/g, "<br>")}</${tag}>`;
   return `<table><thead><tr>${head.map((h) => cell("th", h)).join("")}</tr></thead><tbody>${rows
     .map((r) => `<tr>${r.map((c) => cell("td", c)).join("")}</tr>`)
     .join("")}</tbody></table>`;
@@ -120,7 +164,7 @@ const authorsOf = (r: Row) =>
 
 /** Rows that go in the RIS: found or confirmed, and rows finished by hand with at least a title. */
 export const risRows = (table: Table) =>
-  table.rows.filter((r) => accepted(r) || (r.edited.title && r.bib.title.trim()));
+  table.rows.filter((r) => r.bib.title.trim() && !r.kept && (accepted(r) || r.edited.title));
 
 export interface Ris {
   text: string;

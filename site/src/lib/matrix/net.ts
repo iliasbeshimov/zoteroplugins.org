@@ -51,19 +51,41 @@ export class Client {
   requests = 0;
 
   private net: Net;
+  private stop!: Promise<void>;
+  private wake: () => void = () => {};
 
   constructor(net: Net) {
     this.net = net;
+    this.arm();
+  }
+
+  private arm() {
+    this.stop = new Promise<void>((r) => {
+      this.wake = r;
+    });
+  }
+
+  /** A wait that Cancel cuts short. */
+  private pause(ms: number) {
+    return Promise.race([this.net.sleep(ms), this.stop]);
   }
 
   /** Stops the run: the request in flight is dropped and every later call returns "cancelled". */
   cancel() {
     this.stopped = true;
     this.ctl?.abort();
+    this.wake();
+  }
+
+  /** Ends a stop: lookups the visitor starts by hand (a picker, a DOI box) go out again. */
+  resume() {
+    if (!this.stopped) return;
+    this.stopped = false;
+    this.arm();
   }
 
   reset() {
-    this.stopped = false;
+    this.resume();
     this.health = { Crossref: "ok", DataCite: "ok", OpenAlex: "ok" };
   }
 
@@ -78,9 +100,9 @@ export class Client {
     let why: "limited" | "down" = "down";
     for (let attempt = 0; attempt <= BACKOFF_MS.length; attempt++) {
       if (this.stopped) return { kind: "cancelled" };
-      if (attempt > 0) await this.net.sleep(BACKOFF_MS[attempt - 1]);
+      if (attempt > 0) await this.pause(BACKOFF_MS[attempt - 1]);
       const wait = (this.last.get(bucket) ?? 0) + (GAP_MS[bucket] ?? 500) - this.net.now();
-      if (wait > 0) await this.net.sleep(wait);
+      if (wait > 0) await this.pause(wait);
       if (this.stopped) return { kind: "cancelled" };
       this.last.set(bucket, this.net.now());
       this.requests++;

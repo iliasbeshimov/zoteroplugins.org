@@ -36,6 +36,8 @@ export interface Row {
   fetched: string;
   /** The visitor's own text, by column id. */
   notes: Record<string, string>;
+  /** "Keep my text, no match": the whole pasted reference stands in as the title, so it stays out of a RIS. */
+  kept?: boolean;
 }
 
 export interface Column {
@@ -50,6 +52,9 @@ export interface Table {
   /** True while the rows are the built-in example. */
   example: boolean;
 }
+
+/** The most columns a table holds, on screen, in storage and in an opened file. */
+export const COLS_MAX = 30;
 
 export type PresetKey = "general" | "nursing" | "themes" | "own";
 
@@ -125,6 +130,7 @@ export function setRec(row: Row, rec: Rec, today: string, confirmed: boolean): v
   row.rec = rec;
   row.candidates = [];
   row.confirmed = confirmed;
+  row.kept = false;
   row.state = "found";
   row.fetched = today;
   const bib = bibFromRec(rec);
@@ -146,6 +152,7 @@ export function applyOutcome(row: Row, out: Outcome, today: string): void {
   row.rec = null;
   row.candidates = out.candidates;
   row.confirmed = false;
+  row.kept = false;
   row.fetched = out.state === "check" ? today : "";
   if (!row.abstract || row.abstractFrom !== "you") {
     row.abstract = "";
@@ -164,6 +171,7 @@ export function keepMine(row: Row): void {
   row.candidates = [];
   row.state = "notfound";
   row.confirmed = true;
+  row.kept = true;
   if (!row.edited.title) {
     row.bib.title = row.input.replace(/\s+/g, " ").trim().slice(0, 300);
     row.edited.title = true;
@@ -221,7 +229,22 @@ export function mergeDuplicates(table: Table): number {
     const k = r.state === "found" ? mergeKey(r) : null;
     const dup = k ? seen.get(k) : undefined;
     if (dup) {
-      for (const [id, v] of Object.entries(r.notes)) if (v && !dup.notes[id]) dup.notes[id] = v;
+      // Nothing typed is lost: notes are joined, a typed abstract and typed-over cells are kept.
+      for (const [id, v] of Object.entries(r.notes)) {
+        const mine = dup.notes[id] ?? "";
+        if (v.trim() && v.trim() !== mine.trim())
+          dup.notes[id] = mine.trim() ? `${mine}\n\n${v}` : v;
+      }
+      if (r.abstractFrom === "you" && dup.abstractFrom !== "you") {
+        dup.abstract = r.abstract;
+        dup.abstractFrom = "you";
+      }
+      for (const k of BIB) {
+        if (r.edited[k] && !dup.edited[k]) {
+          dup.bib[k] = r.bib[k];
+          dup.edited[k] = true;
+        }
+      }
       merged++;
       continue;
     }
@@ -243,7 +266,7 @@ const key = (name: string) => normalize(name);
  * other old columns go. New names are added empty.
  */
 export function setColumns(table: Table, names: string[], preset: PresetKey): void {
-  const wanted = [...new Set(names.map((n) => n.trim()).filter(Boolean))].slice(0, 20);
+  const wanted = [...new Set(names.map((n) => n.trim()).filter(Boolean))].slice(0, COLS_MAX);
   const old = table.cols;
   const typed = (c: Column) => table.rows.some((r) => (r.notes[c.id] ?? "").trim());
   const next: Column[] = wanted.map(
