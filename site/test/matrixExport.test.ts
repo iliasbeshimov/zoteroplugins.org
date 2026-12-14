@@ -16,7 +16,16 @@ import {
 } from "../src/lib/matrix/export.ts";
 import { EXTRA_KEYS, normalizeExtraKey } from "../src/lib/matrix/extraKeys.ts";
 import type { Rec } from "../src/lib/matrix/records.ts";
-import { importCsv, revive, snapshot } from "../src/lib/matrix/store.ts";
+import {
+  dropSaved,
+  importCsv,
+  loadSaved,
+  PREV_KEY,
+  revive,
+  STORE_KEY,
+  saveTable,
+  snapshot,
+} from "../src/lib/matrix/store.ts";
 import {
   appendRows,
   applyOutcome,
@@ -561,5 +570,65 @@ describe("what the files and saving keep", () => {
     ];
     const csv = toCsv([head, head.map(() => "")]);
     expect((importCsv(csv) as Table).cols).toHaveLength(30);
+  });
+});
+
+describe("saving and restoring", () => {
+  const fake = () => {
+    const m = new Map<string, string>();
+    return {
+      m,
+      getItem: (k: string) => m.get(k) ?? null,
+      setItem: (k: string, v: string) => void m.set(k, v),
+      removeItem: (k: string) => void m.delete(k),
+    };
+  };
+  const own = (note: string): Table => {
+    const t = emptyTable("general");
+    const r = newRow("x");
+    setRec(r, rec(), "2026-12-12", false);
+    r.notes[t.cols[0].id] = note;
+    t.rows.push(r);
+    return t;
+  };
+
+  it("what was saved comes back after a reload, notes and record included", () => {
+    const st = fake();
+    saveTable(st, own("my purpose"));
+    const back = loadSaved(st);
+    expect(back?.table.rows).toHaveLength(1);
+    expect(back?.table.rows[0].notes[back.table.cols[0].id]).toBe("my purpose");
+    expect(back?.table.rows[0].rec?.volume).toBe("3");
+  });
+
+  it("an empty table is nothing to offer", () => {
+    const st = fake();
+    saveTable(st, emptyTable("general"));
+    expect(loadSaved(st)).toBeNull();
+  });
+
+  it("saving over a table the visitor hasn't answered for keeps the earlier one under a second key", () => {
+    const st = fake();
+    saveTable(st, own("earlier"));
+    const first = loadSaved(st);
+    saveTable(st, own("newer"), first?.raw);
+    expect(st.m.get(PREV_KEY)).toBe(first?.raw);
+    expect(
+      loadSaved(st)?.table.rows[0].notes[(loadSaved(st) as { table: Table }).table.cols[0].id],
+    ).toBe("newer");
+  });
+
+  it("clearing removes both", () => {
+    const st = fake();
+    saveTable(st, own("a"), snapshot(own("b")));
+    dropSaved(st);
+    expect(st.m.has(STORE_KEY)).toBe(false);
+    expect(st.m.has(PREV_KEY)).toBe(false);
+  });
+
+  it("a saved table with something wrong in it is dropped, not trusted", () => {
+    const st = fake();
+    st.setItem(STORE_KEY, JSON.stringify({ cols: "no", rows: [] }));
+    expect(loadSaved(st)).toBeNull();
   });
 });

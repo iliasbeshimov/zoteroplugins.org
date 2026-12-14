@@ -10,10 +10,11 @@ import {
   risText,
   tsvText,
 } from "./export.ts";
+import { matchText } from "./match.ts";
 import { browserNet, Client } from "./net.ts";
 import { byDoi, fetchAbstracts, resolveEntry, searchCandidates } from "./resolve.ts";
 import { classify, estimateSeconds, LIMITS, previewLine, splitPaste } from "./split.ts";
-import { importCsv, revive, STORE_KEY, snapshot } from "./store.ts";
+import { dropSaved, importCsv, loadSaved, PREV_KEY, revive, saveTable, snapshot } from "./store.ts";
 import {
   appendRows,
   applyOutcome,
@@ -51,6 +52,12 @@ export function mountMatrix(root: HTMLElement): void {
   let restorePending: Table | null = null;
   let running = false;
   let cancelled = false;
+  /** Bumped when the table is cleared, swapped or restored: a run that started before it stops. */
+  let runId = 0;
+  /** The saved table's text while the restore banner is unanswered. */
+  let restoreRaw = "";
+  /** DOIs OpenAlex has been asked about this visit, so a row isn't asked again and again. */
+  const asked = new Set<string>();
   let chain: Promise<unknown> = Promise.resolve();
   let undoSnap: string | null = null;
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -105,34 +112,53 @@ export function mountMatrix(root: HTMLElement): void {
     columnsInExtra: el.extra.checked,
     leaveOutSources: el.noSrc.checked,
   });
-  const label = (r: Row) => r.bib.citation || r.bib.title.slice(0, 40) || "this row";
+  const label = (r: Row) =>
+    r.bib.citation || r.bib.title.slice(0, 40) || r.input.slice(0, 40) || "this row";
 
   function toast(text: string, undo = false) {
     clearTimeout(toastTimer);
     const kids: (Node | string)[] = [h("span", {}, text)];
-    if (undo)
-      kids.push(
-        h(
-          "button",
-          { type: "button", class: "mx-btn", onclick: doUndo, "data-track": "matrix_undo" },
-          "Undo",
-        ),
-      );
+    if (undo) kids.push(h("button", { type: "button", class: "mx-btn", onclick: doUndo }, "Undo"));
+    kids.push(
+      h(
+        "button",
+        {
+          type: "button",
+          class: "mx-btn",
+          "aria-label": "Dismiss",
+          onclick: () => {
+            el.toast.hidden = true;
+          },
+        },
+        "Dismiss",
+      ),
+    );
     el.toast.replaceChildren(...kids);
     el.toast.hidden = false;
-    toastTimer = setTimeout(() => {
-      el.toast.hidden = true;
-    }, 12_000);
+    // An Undo stays until the next action or Dismiss; a plain message goes after a while.
+    if (!undo)
+      toastTimer = setTimeout(() => {
+        el.toast.hidden = true;
+      }, 12_000);
   }
   const snap = () => {
     undoSnap = snapshot(table);
   };
+  /** Ends a lookup that is running: the table it was filling is gone or swapped. */
+  function stopRun() {
+    runId++;
+    if (running) {
+      cancelled = true;
+      client.cancel();
+    }
+  }
   function doUndo() {
     if (!undoSnap) return;
     const back = revive(JSON.parse(undoSnap));
     undoSnap = null;
     el.toast.hidden = true;
     if (back) {
+      stopRun();
       table = back;
       renderAll();
       changed();
@@ -149,16 +175,18 @@ export function mountMatrix(root: HTMLElement): void {
     saveTimer = setTimeout(save, 500);
   }
   function save() {
-    if (table.example || restorePending) {
+    // The example isn't the visitor's: it is never saved.
+    if (table.example) {
       el.saved.hidden = !restorePending;
       if (restorePending)
-        el.saved.textContent =
-          "Your earlier table is still saved. Restore it or start fresh to save this one.";
+        el.saved.textContent = "Your earlier table is still saved. Restore it or start fresh.";
       return;
     }
     el.saved.replaceChildren();
     try {
-      localStorage.setItem(STORE_KEY, snapshot(table));
+      // The earlier table, still unanswered, moves to a second key before this one is saved over it.
+      saveTable(localStorage, table, restorePending ? restoreRaw : "");
+      restoreRaw = "";
       el.saved.append(
         "Saved on this computer. Using a shared computer? Clear it when you finish. ",
         h("button", { type: "button", class: "mx-link", onclick: clearSaved }, "Clear it now"),
@@ -169,8 +197,9 @@ export function mountMatrix(root: HTMLElement): void {
     el.saved.hidden = false;
   }
   function clearSaved() {
+    stopRun();
     try {
-      localStorage.removeItem(STORE_KEY);
+      dropSaved(localStorage);
     } catch {
       /* nothing was saved */
     }
@@ -191,7 +220,7 @@ export function mountMatrix(root: HTMLElement): void {
       return;
     }
     const r = risText(table, opts());
-    el.risNote.textContent = `For Zotero: ${r.included} ${r.included === 1 ? "paper goes" : "papers go"} in the file${r.left ? `; ${r.left} left out (not matched yet)` : ""}. Importing the file twice adds the papers twice; Zotero's Duplicate Items merges them.`;
+    el.risNote.textContent = `For Zotero: ${r.included} ${r.included === 1 ? "paper goes" : "papers go"} in the file${r.left ? `; ${r.left} left out (not matched yet, or kept as your own text)` : ""}. Importing the file twice adds the papers twice; Zotero's Duplicate Items merges them.`;
   }
 
   async function doExport(fmt: Format) {
@@ -251,10 +280,36 @@ export function mountMatrix(root: HTMLElement): void {
     return all.includes("down") ? "down" : all.includes("limited") ? "limited" : "ok";
   };
 
+  /** One OpenAlex request per fifty DOIs for rows with a record and no abstract; a DOI is asked once. */
+  async function abstractsFor(rows: Row[]) {
+    const need = rows.filter(
+      (r) => r.rec && !r.abstract && r.abstractFrom !== "you" && !asked.has(r.rec.doi),
+    );
+    if (!need.length) return;
+    const got = await serial(() =>
+      fetchAbstracts(
+        need.map((r) => r.rec?.doi ?? ""),
+        client,
+      ),
+    );
+    // A DOI is only marked asked when OpenAlex answered; a refusal leaves it for another time.
+    if (client.health.OpenAlex === "ok") for (const r of need) asked.add(r.rec?.doi ?? "");
+    for (const r of need) {
+      const text = got.get(r.rec?.doi ?? "");
+      if (text && table.rows.includes(r)) {
+        r.abstract = text;
+        r.abstractFrom = "OpenAlex";
+        updateRow(r);
+      }
+    }
+    changed();
+  }
+
   async function lookup(rows: Row[]) {
     if (running || !rows.length) return;
     running = true;
     cancelled = false;
+    const run = runId;
     client.reset();
     el.fill.disabled = true;
     el.cancel.hidden = false;
@@ -278,12 +333,17 @@ export function mountMatrix(root: HTMLElement): void {
     let downRun = 0;
     const marks = new Set<number>();
     for (const row of todo) {
-      if (cancelled) break;
+      if (cancelled || run !== runId) break;
+      // A row deleted or swapped out while this ran is skipped.
+      if (!table.rows.includes(row)) continue;
       const entry = classify(row.input);
       const out = await serial(() => resolveEntry(entry, client));
       if (out.state === "cancelled") break;
+      if (run !== runId || !table.rows.includes(row)) continue;
       applyOutcome(row, out, today());
       updateRow(row);
+      // Saved as it goes: a reload partway keeps what is done.
+      if (done % 10 === 9) changed();
       done++;
       if (out.state === "found") found++;
       else if (out.state === "check") check++;
@@ -300,32 +360,22 @@ export function mountMatrix(root: HTMLElement): void {
       }
       if (downRun >= 3) break;
     }
-    const stopped = cancelled || downRun >= 3;
+    const stopped = cancelled || run !== runId || downRun >= 3;
     const doneRows = todo.filter((r) => r.state !== "pending");
     // Abstracts Crossref didn't have: one OpenAlex request for each fifty DOIs.
-    if (!stopped || doneRows.length) {
-      const need = table.rows.filter((r) => r.rec && !r.abstract && r.abstractFrom !== "you");
-      if (need.length && !cancelled) {
-        el.progressText.textContent = "Looking for abstracts";
-        const got = await serial(() =>
-          fetchAbstracts(
-            need.map((r) => r.rec?.doi ?? ""),
-            client,
-          ),
-        );
-        for (const r of need) {
-          const text = got.get(r.rec?.doi ?? "");
-          if (text) {
-            r.abstract = text;
-            r.abstractFrom = "OpenAlex";
-            updateRow(r);
-          }
-        }
-      }
+    if ((!stopped || doneRows.length) && !cancelled && run === runId) {
+      el.progressText.textContent = "Looking for abstracts";
+      await abstractsFor(table.rows);
     }
-    const merged = mergeDuplicates(table);
-    if (merged) renderAll();
+    let merged = 0;
+    if (run === runId) {
+      snap();
+      merged = mergeDuplicates(table);
+      if (merged) renderAll();
+    }
     running = false;
+    // The stop is over: a picker or a DOI box used now goes out again.
+    client.resume();
     el.fill.disabled = false;
     el.cancel.hidden = true;
     el.progress.hidden = true;
@@ -343,6 +393,7 @@ export function mountMatrix(root: HTMLElement): void {
     else if (h2.OpenAlex === "down" || h2.OpenAlex === "limited")
       lines.push("Abstracts couldn't be fetched this time. Try again later.");
     alertText(lines);
+    if (merged) toast(`${merged} duplicate${merged === 1 ? "" : "s"} merged.`, true);
     say(
       `${stopped ? "Stopped. " : "Done. "}Found ${found}, check ${check}, not found ${none}${failed ? `, couldn't check ${failed}` : ""}.${merged ? ` ${merged} duplicate${merged === 1 ? "" : "s"} merged.` : ""}`,
     );
@@ -360,6 +411,11 @@ export function mountMatrix(root: HTMLElement): void {
 
   // ---- fill from the paste box
 
+  const refusedText = (why: "size" | "lines") =>
+    why === "lines"
+      ? `That's more than ${LIMITS.lines} lines. Paste a part of it, up to ${LIMITS.entries} references at a time.`
+      : "That's more text than we can read at once. Paste a part of it, up to 100 references at a time.";
+
   function readPaste() {
     return splitPaste(el.paste.value);
   }
@@ -370,8 +426,7 @@ export function mountMatrix(root: HTMLElement): void {
     }
     const s = readPaste();
     if (s.refused) {
-      el.preview.textContent =
-        "That's more than we can look up at once; paste up to 100 references.";
+      el.preview.textContent = refusedText(s.refused);
       return;
     }
     el.preview.textContent = s.entries.length
@@ -388,7 +443,7 @@ export function mountMatrix(root: HTMLElement): void {
     if (running) return;
     const s = readPaste();
     if (s.refused) {
-      alertText(["That's more than we can look up at once; paste up to 100 references."]);
+      alertText([refusedText(s.refused)]);
       return;
     }
     if (!s.entries.length) {
@@ -510,7 +565,7 @@ export function mountMatrix(root: HTMLElement): void {
       "button",
       {
         type: "button",
-        class: "mx-btn mx-small",
+        class: "mx-btn mx-small mx-more-toggle",
         "aria-expanded": String(!more.hidden),
         onclick: () => {
           const on = more.hidden;
@@ -606,6 +661,7 @@ export function mountMatrix(root: HTMLElement): void {
             updateRow(r);
             changed();
             toast("Matched. Your notes stayed.", true);
+            void abstractsFor([r]);
           },
         },
         "This is it",
@@ -615,7 +671,18 @@ export function mountMatrix(root: HTMLElement): void {
 
   function closePanel(box: HTMLElement, back?: HTMLElement | null) {
     box.querySelector(".mx-panel")?.remove();
-    back?.focus();
+    // The button that opened the panel may be hidden by now (the More list closes): go to More.
+    const target = back?.isConnected && back.offsetParent ? back : moreOf(box);
+    target?.focus();
+  }
+  const moreOf = (inside: Element) =>
+    inside.closest("[data-row]")?.querySelector<HTMLElement>(".mx-more-toggle") ?? null;
+
+  /** What to search for a row: its pasted reference, or its title when it was pasted as a bare DOI. */
+  function searchText(r: Row): string {
+    const kind = classify(r.input).kind;
+    const own = kind === "doi" || kind === "arxiv" || matchText(r.input).trim().length < 8;
+    return own ? r.bib.title || r.input : r.input;
   }
 
   /** The candidate picker: a fresh search for this row, every choice a button. It takes focus and gives it back. */
@@ -628,7 +695,11 @@ export function mountMatrix(root: HTMLElement): void {
       "aria-label": "Choose the right paper",
       tabindex: "-1",
     });
-    const list = h("div", { class: "mx-cands" }, h("p", { class: "mx-why" }, "Looking…"));
+    const list = h(
+      "div",
+      { class: "mx-cands", role: "status" },
+      h("p", { class: "mx-why" }, "Looking…"),
+    );
     panel.append(
       list,
       h(
@@ -643,27 +714,28 @@ export function mountMatrix(root: HTMLElement): void {
     );
     box.append(panel);
     panel.focus();
-    serial(() => searchCandidates(r.input.length > 8 ? r.input : r.bib.title, client)).then(
-      (res) => {
-        if (!panel.isConnected) return;
-        list.replaceChildren();
-        if ("cancelled" in res) return;
-        if ("fail" in res) {
-          list.append(h("p", { class: "mx-why" }, "Couldn't check. Try again in a moment."));
-          return;
-        }
-        const seen = new Set<string>();
-        const recs = res.recs
-          .filter((c) => c.title && c.doi !== r.rec?.doi && !seen.has(c.doi) && seen.add(c.doi))
-          .slice(0, 3);
-        if (!recs.length) list.append(h("p", { class: "mx-why" }, "Nothing else close came back."));
-        for (const c of recs) {
-          const card = candidateCard(r, c);
-          card.querySelector("button")?.addEventListener("click", () => panel.remove());
-          list.append(card);
-        }
-      },
-    );
+    serial(() => searchCandidates(searchText(r), client)).then((res) => {
+      if (!panel.isConnected) return;
+      list.replaceChildren();
+      if ("cancelled" in res) {
+        list.append(h("p", { class: "mx-why" }, "Stopped. Try again."));
+        return;
+      }
+      if ("fail" in res) {
+        list.append(h("p", { class: "mx-why" }, "Couldn't check. Try again in a moment."));
+        return;
+      }
+      const seen = new Set<string>();
+      const recs = res.recs
+        .filter((c) => c.title && c.doi !== r.rec?.doi && !seen.has(c.doi) && seen.add(c.doi))
+        .slice(0, 3);
+      if (!recs.length) list.append(h("p", { class: "mx-why" }, "Nothing else close came back."));
+      for (const c of recs) {
+        const card = candidateCard(r, c);
+        card.querySelector("button")?.addEventListener("click", () => panel.remove());
+        list.append(card);
+      }
+    });
   }
 
   function openDoiBox(r: Row, box: HTMLElement) {
@@ -687,7 +759,10 @@ export function mountMatrix(root: HTMLElement): void {
       }
       msg.textContent = "Looking…";
       const got = await serial(() => byDoi(doi, client));
-      if ("cancelled" in got) return;
+      if ("cancelled" in got) {
+        msg.textContent = "Stopped. Try again.";
+        return;
+      }
       if ("fail" in got) {
         msg.textContent = "Couldn't check. Try again in a moment.";
       } else if ("none" in got) {
@@ -698,6 +773,7 @@ export function mountMatrix(root: HTMLElement): void {
         updateRow(r);
         changed();
         toast("Matched. Your notes stayed.", true);
+        void abstractsFor([r]);
       }
     };
     const panel = h(
@@ -996,7 +1072,12 @@ export function mountMatrix(root: HTMLElement): void {
 
   // Phone: separate card markup, no table.
   function cardsView(): HTMLElement {
-    const wrap = h("div", { class: "mx-cards", role: "list", "aria-label": "Your papers" });
+    const wrap = h("div", {
+      class: "mx-cards",
+      role: "list",
+      "aria-label": "Your papers",
+      tabindex: "-1",
+    });
     for (const r of table.rows) wrap.append(card(r));
     return wrap;
   }
@@ -1018,6 +1099,7 @@ export function mountMatrix(root: HTMLElement): void {
   const body = () => el.body;
   function renderAll() {
     const keep = document.activeElement;
+    const lostFocusIn = !!keep && el.body.contains(keep);
     const scroll = el.body.querySelector<HTMLElement>(".mx-scroll");
     const left = scroll?.scrollLeft ?? 0;
     el.body.replaceChildren(
@@ -1030,6 +1112,10 @@ export function mountMatrix(root: HTMLElement): void {
     const sc = el.body.querySelector<HTMLElement>(".mx-scroll");
     if (sc) sc.scrollLeft = left;
     if (keep && keep !== document.body && keep.isConnected) (keep as HTMLElement).focus?.();
+    else if (keep && keep !== document.body && lostFocusIn) {
+      // The control that had focus was rebuilt: the table's region takes it.
+      el.body.querySelector<HTMLElement>(".mx-scroll, .mx-cards")?.focus?.();
+    }
     for (const b of el.presets.querySelectorAll<HTMLButtonElement>("button[data-preset]"))
       b.setAttribute("aria-pressed", String(b.dataset.preset === table.preset));
     el.example.hidden = !table.example;
@@ -1051,8 +1137,15 @@ export function mountMatrix(root: HTMLElement): void {
     const newNotes = fresh.flatMap((n) => [
       ...n.querySelectorAll<HTMLTextAreaElement>("textarea.mx-note"),
     ]);
+    const active = document.activeElement;
+    const typing = oldNotes.find((n) => n === active);
+    const sel0 = typing ? [typing.selectionStart, typing.selectionEnd] : null;
+    const inPaper = !typing && !!active && spot.contains(active) && active !== document.body;
     oldNotes.forEach((old, i) => {
-      if (newNotes[i]) newNotes[i].replaceWith(old);
+      if (!newNotes[i]) return;
+      // The fresh box has the row's current name ("Purpose, Braun & Clarke, 2006").
+      old.setAttribute("aria-label", newNotes[i].getAttribute("aria-label") ?? "");
+      newNotes[i].replaceWith(old);
     });
     if (phone.matches) {
       spot.replaceWith(fresh[0]);
@@ -1060,6 +1153,13 @@ export function mountMatrix(root: HTMLElement): void {
       const absOld = el.body.querySelector(`[data-abs="${r.id}"]`);
       spot.replaceWith(fresh[0]);
       absOld?.replaceWith(fresh[1]);
+    }
+    // Moving a box blurs it: put the cursor back where it was. A button that was in the old cell is gone: go to More.
+    if (typing) {
+      typing.focus({ preventScroll: true });
+      if (sel0?.[0] != null && sel0[1] != null) typing.setSelectionRange(sel0[0], sel0[1]);
+    } else if (inPaper) {
+      moreOf(fresh[0])?.focus();
     }
   }
   phone.addEventListener("change", renderAll);
@@ -1114,6 +1214,7 @@ export function mountMatrix(root: HTMLElement): void {
   });
   q<HTMLButtonElement>(root, "#mx-clear-table").addEventListener("click", () => {
     snap();
+    stopRun();
     table.rows = [];
     table.example = false;
     renderAll();
@@ -1121,6 +1222,7 @@ export function mountMatrix(root: HTMLElement): void {
     toast("Cleared the table.", true);
   });
   q<HTMLButtonElement>(root, "#mx-clear-example").addEventListener("click", () => {
+    stopRun();
     table.rows = [];
     table.example = false;
     renderAll();
@@ -1139,9 +1241,8 @@ export function mountMatrix(root: HTMLElement): void {
         "That doesn't look like a matrix this page saved. Open the CSV it gave you.",
       ]);
     snap();
+    stopRun();
     table = t;
-    restorePending = null;
-    el.restore.hidden = true;
     alertText([]);
     renderAll();
     changed();
@@ -1155,28 +1256,41 @@ export function mountMatrix(root: HTMLElement): void {
   // ---- start
 
   try {
-    const raw = localStorage.getItem(STORE_KEY);
-    const saved = raw ? revive(JSON.parse(raw)) : null;
-    if (saved?.rows.length) {
-      restorePending = saved;
+    const saved = loadSaved(localStorage);
+    if (saved) {
+      restorePending = saved.table;
+      restoreRaw = saved.raw;
       el.restore.hidden = false;
       q<HTMLButtonElement>(root, "#mx-restore-yes").addEventListener("click", () => {
+        // The table on screen goes to the Undo snapshot: restoring is never a one-way door.
+        snap();
+        stopRun();
         table = restorePending as Table;
         restorePending = null;
+        restoreRaw = "";
         el.restore.hidden = true;
+        try {
+          localStorage.removeItem(PREV_KEY);
+        } catch {
+          /* nothing to remove */
+        }
         renderAll();
         changed();
         save();
+        toast("Restored your last table.", true);
       });
       q<HTMLButtonElement>(root, "#mx-restore-no").addEventListener("click", () => {
         restorePending = null;
+        restoreRaw = "";
         el.restore.hidden = true;
         try {
-          localStorage.removeItem(STORE_KEY);
+          dropSaved(localStorage);
         } catch {
           /* nothing to remove */
         }
         el.saved.hidden = true;
+        // What is on screen now, if it is the visitor's, is saved from here on.
+        changed();
       });
     }
   } catch {

@@ -15,6 +15,8 @@ import {
 } from "./table.ts";
 
 export const STORE_KEY = "zp-matrix-v1";
+/** The earlier saved table, held here while the restore question is unanswered and a newer one is saved. */
+export const PREV_KEY = "zp-matrix-v1-prev";
 
 const S = (x: unknown, max = 20000): string => (typeof x === "string" ? x.slice(0, max) : "");
 const STR = (x: unknown, max = 2000) => (typeof x === "string" ? x.slice(0, max) : "");
@@ -228,4 +230,28 @@ export function importCsv(text: string): Table | null {
     };
   });
   return { cols, rows, preset: "own", example: false };
+}
+
+type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+/** The saved table and its text, or null when there is none worth offering. */
+export function loadSaved(st: Store): { table: Table; raw: string } | null {
+  const raw = st.getItem(STORE_KEY);
+  if (!raw) return null;
+  const table = revive(JSON.parse(raw));
+  return table?.rows.length ? { table, raw } : null;
+}
+
+/**
+ * Saves the table. An earlier saved table that the visitor hasn't answered for yet moves to
+ * PREV_KEY first, so saving never leaves them with no way back to it.
+ */
+export function saveTable(st: Store, table: Table, earlierRaw = ""): void {
+  if (earlierRaw) st.setItem(PREV_KEY, earlierRaw);
+  st.setItem(STORE_KEY, snapshot(table));
+}
+
+export function dropSaved(st: Store): void {
+  st.removeItem(STORE_KEY);
+  st.removeItem(PREV_KEY);
 }
