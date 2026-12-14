@@ -7,9 +7,10 @@ import { readFileSync } from "node:fs";
 import { browserNet, Client } from "../src/lib/matrix/net.ts";
 import { fetchAbstracts, resolveEntry } from "../src/lib/matrix/resolve.ts";
 import { splitPaste } from "../src/lib/matrix/split.ts";
+import { normalize } from "../src/lib/matrix/text.ts";
 
 const DIR = new URL("../test/fixtures/matrix/", import.meta.url);
-type Case = { text: string; truth?: string | null };
+type Case = { text: string; truth?: string | null; alt?: string[] };
 const all = [
   ...(JSON.parse(readFileSync(new URL("cases.json", DIR), "utf8")) as Case[]),
   ...(JSON.parse(readFileSync(new URL("cases-manual.json", DIR), "utf8")) as Case[]),
@@ -25,13 +26,24 @@ const t0 = Date.now();
 const states: Record<string, number> = {};
 const dois: string[] = [];
 let wrongFound = 0;
-for (const [i, e] of split.entries.entries()) {
+let judged = 0;
+for (const e of split.entries) {
   const out = await resolveEntry(e, client);
   states[out.state] = (states[out.state] ?? 0) + 1;
   if (out.state === "found") {
     dois.push(out.rec.doi);
-    const truth = split.entries.length === picked.length ? picked[i].truth : null;
-    if (truth && truth.toLowerCase() !== out.rec.doi.toLowerCase()) wrongFound++;
+    // Each entry is matched to its case by its own text, so the count holds when the split differs from the list.
+    const key = normalize(e.text).slice(0, 60);
+    const c = picked.find(
+      (p) => normalize(p.text).includes(key) || key.includes(normalize(p.text).slice(0, 60)),
+    );
+    if (c) {
+      judged++;
+      const okDois = [c.truth, ...(c.alt ?? [])]
+        .filter(Boolean)
+        .map((d) => String(d).toLowerCase());
+      if (!okDois.includes(out.rec.doi.toLowerCase())) wrongFound++;
+    }
   }
 }
 const lookupMs = Date.now() - t0;
@@ -43,7 +55,8 @@ console.log(
     {
       entries: split.entries.length,
       states,
-      wrongFoundAgainstKnownTruth: wrongFound,
+      foundJudgedAgainstACase: judged,
+      wrongFound,
       lookupSeconds: +(lookupMs / 1000).toFixed(1),
       abstractSeconds: +(absMs / 1000).toFixed(1),
       totalSeconds: +((lookupMs + absMs) / 1000).toFixed(1),
@@ -55,3 +68,8 @@ console.log(
     2,
   ),
 );
+// "0 wrong" must mean something: most Found rows have to have been judged, and none wrong.
+if (judged < Math.floor(dois.length * 0.8) || wrongFound > 0) {
+  console.error(`FAILED: ${judged} of ${dois.length} Found rows judged, ${wrongFound} wrong`);
+  process.exit(1);
+}

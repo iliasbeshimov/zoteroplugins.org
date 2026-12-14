@@ -14,13 +14,22 @@
  * This sends real hits to the live analytics property of the site's tag, so run it once per change.
  */
 import { type ChildProcess, spawn } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const DRY = process.env.SENTINEL_DRY === "1"; // consent denied: checks the driving without sending hits
 const BASE = process.argv[2] ?? "http://127.0.0.1:4871";
-const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+// Where Chrome is: CHROME in the environment, else the usual places on macOS and Linux.
+const CHROME =
+  [
+    process.env.CHROME,
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+  ].find((p) => p && existsSync(p)) ?? "";
 const PORT = 9400 + Math.floor(Math.random() * 400);
 const LOOKUP_HOSTS = ["api.crossref.org", "api.datacite.org", "api.openalex.org"];
 const GOOGLE =
@@ -39,6 +48,9 @@ const M = {
   abstract: `zqmx${rand()}abstract`,
   doi: `zqmx${rand()}doi`,
   csv: `zqmx${rand()}csv`,
+  // Text a click lands on that was made from input: a details field, a column's remove button.
+  edit: `zqmx${rand()}edit`,
+  column: `zqmx${rand()}column`,
 };
 // These two are looked up by design: the reference text and the DOI go to the lookup services.
 const LOOKED_UP: (keyof typeof M)[] = ["paste", "doi"];
@@ -267,6 +279,42 @@ async function main() {
   await waitFor(idle, "the DOI lookup", 60000);
   await sleep(2500);
 
+  // 5b. Clicks on elements made from input: the pasted reference shown in its row, a candidate's
+  // "This is it", Copy, the Edit details fields, and a column's remove button named after its heading.
+  await ev(
+    `(() => { const e = [...document.querySelectorAll("#mx-body .mx-cite")].find((x) => x.textContent.includes(${JSON.stringify(M.paste)})); if (e) e.click(); return !!e; })()`,
+  );
+  await ev(
+    `(() => { const b = [...document.querySelectorAll("#mx-body button")].find((x) => x.textContent === "Copy"); if (b) b.click(); return true; })()`,
+  );
+  await ev(
+    `(() => { const b = [...document.querySelectorAll("#mx-body button")].find((x) => x.textContent === "More"); b.click(); [...document.querySelectorAll("#mx-body button")].find((x) => x.textContent === "Edit details").click(); return true; })()`,
+  );
+  await sleep(300);
+  await typeIn(".mx-panel .mx-field:nth-child(3) textarea", `title ${M.edit}`);
+  await click(".mx-panel .mx-field:nth-child(3) textarea");
+  await ev(
+    `(() => { [...document.querySelectorAll(".mx-panel button")].find((x) => x.textContent === "Done").click(); return true; })()`,
+  );
+  await sleep(300);
+  await ev(
+    `(() => { const b = document.querySelector(".mx-cand button"); if (b) b.click(); return true; })()`,
+  );
+  await sleep(500);
+  await ev(
+    `(() => { const add = [...document.querySelectorAll("#mx-body th button")].find((x) => x.textContent === "Add a column"); add.click(); return true; })()`,
+  );
+  await sleep(200);
+  await ev(
+    `(() => { const i = [...document.querySelectorAll("#mx-body input.mx-colname")].pop(); i.value = ${JSON.stringify(M.column)}; i.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`,
+  );
+  // A second added column re-draws the headers, so the first one's remove button carries the new name.
+  await ev(
+    `(() => { [...document.querySelectorAll("#mx-body th button")].find((x) => x.textContent === "Add a column").click(); return true; })()`,
+  );
+  await sleep(200);
+  await click(`#mx-body button.mx-x[aria-label*="${M.column}"]`);
+
   // 6. Every export, with the extra columns box ticked for the RIS file.
   for (const f of ["xlsx", "csv", "copy", "dois"]) {
     await click(`button[data-export="${f}"]`);
@@ -373,6 +421,14 @@ async function main() {
       .map((q) => `${q.host} <- ${q.headers.Referer || q.headers.referer || "(none)"}`),
   );
   report.referers = [...referers].sort();
+  // No Referer on a lookup; only the page's origin, never its path, on a Google host.
+  for (const q of reqs) {
+    const ref = q.headers.Referer || q.headers.referer || "";
+    if (LOOKUP_HOSTS.includes(q.host) && ref)
+      fail.push(`a request to ${q.host} carried a Referer: ${ref}`);
+    if (GOOGLE.test(q.host) && ref && !/^https?:\/\/[^/]+\/?$/.test(ref))
+      fail.push(`a request to ${q.host} carried a Referer with a path: ${ref}`);
+  }
   report.dataLayerEntries = (dl as string[]).length;
   report.dataLayerMatrixEvents = (dl as string[]).filter((s: string) =>
     /matrix_(lookup|export)/.test(s),
