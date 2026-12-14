@@ -20,6 +20,9 @@
   window.addEventListener("load", () => {
     $("hold").addEventListener("change", paint);
     for (const r of picks()) r.addEventListener("change", paint);
+    // Atlas downloaded from a pack's page starts on that pack.
+    const from = picks().find((r) => r.value && r.value === answer.start);
+    if (from) from.checked = true;
     paint();
     $("done").addEventListener("click", () => {
       paint();

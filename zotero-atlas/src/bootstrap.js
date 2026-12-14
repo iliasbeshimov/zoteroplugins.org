@@ -156,6 +156,7 @@ let asked = false;
 let atlasWindow = null;
 let handoffPage = ""; // a plugin's slug to open once the first-run screen is answered
 let handoffNote = ""; // and the notice to show with it
+let handoffStart = ""; // a pack the Atlas file was downloaded for: the first-run screen starts on it
 let catalog = null; // { data, fetchedAt }
 let advisories = null; // { data, fetchedAt }
 let last = null; // the latest review(), for the windows and the Plugins window
@@ -2516,6 +2517,18 @@ function handoffSlugs(spec) {
 }
 
 /**
+ * From a plugin pack's page, zoteroplugins.org serves the Atlas file as "zotero-atlas+for-<pack>.xpi".
+ * The pack it names, if it's one of the first-run screen's packs, or "".
+ */
+function handoffPack(spec) {
+  for (const s of handoffSlugs(spec)) {
+    const pack = s.startsWith("for-") ? s.slice(4) : "";
+    if (START_PACKS.includes(pack)) return pack;
+  }
+  return "";
+}
+
+/**
  * What to do for the plugin the Atlas file was downloaded for: "install" (A+, A or B, a file
  * for this Zotero, not installed yet), "page" (anything else listed), or null (not listed).
  */
@@ -2537,6 +2550,15 @@ async function handoff() {
   const spec = me?.sourceURI?.spec || "";
   const slugs = handoffSlugs(spec);
   if (!slugs.length || pref(PREF.handoff) === spec) return;
+  // A pack's page: the first-run screen starts on that pack and Find plugins opens on it once
+  // the screen is answered; already set up, it opens right away. Nothing installs by itself.
+  const pack = handoffPack(spec);
+  if (pack) {
+    setPref(PREF.handoff, spec);
+    if (pref(PREF.updates) === "ask") handoffStart = pack;
+    else openWindow("find", pack);
+    return;
+  }
   // Offline: try again at the next start.
   const data = await fetchCatalog(false);
   if (!started) return;
@@ -2759,7 +2781,7 @@ function ask(window) {
   askTimer = null;
   if (pref(PREF.updates) !== "ask") return;
   // The recommended answer to start with; closing the screen keeps it.
-  const answer = { updates: "hold", start: "", done: false };
+  const answer = { updates: "hold", start: handoffStart, done: false };
   answer.wrappedJSObject = answer;
   try {
     (window || Zotero.getMainWindow()).openDialog(
@@ -2799,6 +2821,12 @@ function ask(window) {
     handoffPage = "";
     handoffNote = "";
     noticeOn(openWindow("find", "", slug), note);
+  } else if (handoffStart) {
+    // Atlas downloaded from a pack's page opens on the pack picked, or that pack, however the
+    // screen closed.
+    const pack = START_PACKS.includes(answer.start) ? answer.start : handoffStart;
+    handoffStart = "";
+    openWindow("find", pack);
   } else if (START_PACKS.includes(answer.start) && answer.done) openWindow("find", answer.start);
 }
 

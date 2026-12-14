@@ -235,6 +235,7 @@ function load(opts = {}) {
       openDialog: (url, name, features, args) => {
         if (String(url).includes("firstrun")) {
           t.firstRun = (t.firstRun ?? 0) + 1;
+          t.firstRunGiven = { ...args };
           if (opts.firstRunFails) throw new Error("no window");
           if (opts.firstRun) Object.assign(args, opts.firstRun);
           return {};
@@ -2705,6 +2706,92 @@ const run = async (name, fn) => {
     });
     assert.equal(t.installs.length, 1);
   });
+
+  await run(
+    "handoffPack: the pack an Atlas file was downloaded for, renamed copies too",
+    async () => {
+      const t = load();
+      const pack = (spec) => t.s.handoffPack(spec);
+      assert.equal(
+        pack("file:///Users/a/Downloads/zotero-atlas+for-phd-students.xpi"),
+        "phd-students",
+      );
+      assert.equal(pack("file:///C:/a/zotero-atlas%2Bfor-researchers%20(1).xpi"), "researchers");
+      assert.equal(pack("file:///tmp/zotero-atlas+for-undergraduates-1.xpi"), "undergraduates");
+      assert.equal(pack("file:///tmp/zotero-atlas+For-Masters-Students.xpi"), "masters-students");
+      for (const no of [
+        "",
+        null,
+        "file:///tmp/zotero-atlas+zoplicate.xpi",
+        "file:///tmp/zotero-atlas+for-cooks.xpi",
+        "file:///tmp/zotero-atlas+for-.xpi",
+        "file:///tmp/zotero-atlas+phd-students.xpi",
+        "file:///tmp/zotero-atlas.xpi",
+      ])
+        assert.equal(pack(no), "", String(no));
+    },
+  );
+
+  const PACK_FROM = "file:///Users/a/Downloads/zotero-atlas+for-phd-students.xpi";
+
+  await run(
+    "handoff: a new install from a pack's page starts the first-run screen on that pack, then opens it; nothing installs",
+    async () => {
+      const t = await handoffRun({ spec: PACK_FROM, plugins: [entry({ grade: "A" })] });
+      assert.equal(t.prefs["extensions.zotero-atlas.handoff"], PACK_FROM, "remembered");
+      assert.equal(t.opened, undefined, "waits for the first-run screen");
+      t.flush();
+      await settle(20);
+      assert.equal(t.firstRun, 1);
+      assert.equal(t.firstRunGiven.start, "phd-students", "the screen starts on the pack");
+      assert.match(t.opened[0], /atlas\.xhtml$/);
+      assert.equal(t.opened[3].tab, "find");
+      assert.equal(t.opened[3].pack, "phd-students");
+      assert.equal(t.opened[3].plugin, "");
+      assert.equal(t.installs.length, 0, "a pack never installs by itself");
+      assert.equal(
+        t.prefs["extensions.zotero-atlas.start"],
+        "phd-students",
+        "kept here, as a pick is",
+      );
+      const n = t.http.length;
+      await t.s.handoff();
+      assert.equal(t.http.length, n, "once per file, and the pack needs nothing fetched");
+    },
+  );
+
+  await run(
+    "handoff: from a pack's page, another pack picked opens that one; closed any way, the pack still opens",
+    async () => {
+      const other = await handoffRun({
+        spec: PACK_FROM,
+        plugins: [],
+        firstRun: { start: "researchers", done: true },
+      });
+      other.flush();
+      await settle(20);
+      assert.equal(other.opened[3].pack, "researchers");
+      assert.equal(other.prefs["extensions.zotero-atlas.start"], "researchers");
+      const closed = await handoffRun({
+        spec: PACK_FROM,
+        plugins: [],
+        firstRun: { start: "", done: false },
+      });
+      closed.flush();
+      await settle(20);
+      assert.equal(closed.opened[3].pack, "phd-students");
+    },
+  );
+
+  await run(
+    "handoff: from a pack's page with Atlas already set up, the pack opens right away",
+    async () => {
+      const t = await handoffRun({ spec: PACK_FROM, plugins: [], updates: "hold" });
+      assert.ok(!t.firstRun, "not asked");
+      assert.equal(t.opened[3].pack, "phd-students");
+      assert.equal(t.installs.length, 0);
+    },
+  );
 
   await run(
     "link: zotero://select/atlas/plugin/<slug> opens the plugin's page, ahead of Zotero's select; removed at shutdown",
