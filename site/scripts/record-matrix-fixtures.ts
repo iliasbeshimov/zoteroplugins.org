@@ -91,6 +91,7 @@ const net = {
 const cases = [
   ...(JSON.parse(readFileSync(new URL("cases.json", DIR), "utf8")) as { text: string }[]),
   ...(JSON.parse(readFileSync(new URL("cases-manual.json", DIR), "utf8")) as { text: string }[]),
+  ...(JSON.parse(readFileSync(new URL("cases-title.json", DIR), "utf8")) as { text: string }[]),
 ];
 const client = new Client(net);
 for (const c of cases) {

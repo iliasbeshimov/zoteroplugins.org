@@ -23,6 +23,7 @@ interface Case {
 const cases: Case[] = [
   ...JSON.parse(readFileSync(new URL("cases.json", DIR), "utf8")),
   ...JSON.parse(readFileSync(new URL("cases-manual.json", DIR), "utf8")),
+  ...JSON.parse(readFileSync(new URL("cases-title.json", DIR), "utf8")),
 ];
 
 /** The recorded answers, served as a browser's fetch would; an address that wasn't recorded is a network error. */
@@ -72,7 +73,23 @@ describe("the matcher on real reference lists", () => {
     expect(tally.error).toBe(0);
     // The set is the contract: a change that moves these counts is looked at, not waved through.
     expect(cases.filter((c) => c.list === "no-doi").length).toBeGreaterThanOrEqual(30);
-    expect(tally.found).toBeGreaterThan(95);
+    expect(tally.found).toBeGreaterThanOrEqual(85);
+  });
+
+  it("a title entered alone is never Found, and the paper is offered when it is in the results", async () => {
+    const client = new Client(recorded());
+    let offered = 0;
+    let withTruth = 0;
+    for (const c of cases.filter((x) => x.list === "title-only")) {
+      const out = await resolveEntry(classify(c.text), client);
+      expect(out.state, c.id).not.toBe("found");
+      if (c.truth) {
+        withTruth++;
+        if (out.candidates.some((r) => r.doi === c.truth || c.alt?.includes(r.doi))) offered++;
+      }
+    }
+    expect(withTruth).toBeGreaterThanOrEqual(10);
+    expect(offered).toBeGreaterThan(withTruth * 0.6);
   });
 
   it("R4's cases", async () => {
@@ -82,7 +99,10 @@ describe("the matcher on real reference lists", () => {
     expect((await get("r4-bare-doi")).state).toBe("found");
     expect((await get("r4-doi-url")).state).toBe("found");
     expect((await get("r4-arxiv")).state).toBe("found");
-    expect((await get("r4-title-only")).state).toBe("found");
+    // A title on its own is never taken on trust, but the paper is offered first.
+    const bare = await get("r4-title-only");
+    expect(bare.state).toBe("check");
+    expect(bare.candidates[0]?.doi).toBe("10.1191/1478088706qp063oa");
     expect((await get("r4-braun-apa")).state).toBe("found");
     expect((await get("r4-cyrillic")).state).toBe("found");
     expect((await get("r4-chinese")).state).toBe("found");
@@ -237,7 +257,7 @@ describe("the acceptance rule", () => {
       "found",
     );
   });
-  it("a title alone must equal the record's title", () => {
+  it("a title alone is only ever offered, never Found", () => {
     expect(
       judgeSearch("Using thematic analysis in psychology", "title", [
         R({
@@ -245,7 +265,7 @@ describe("the acceptance rule", () => {
           authors: [{ family: "Braun", given: "V" }],
         }),
       ]).state,
-    ).toBe("found");
+    ).toBe("check");
     expect(
       judgeSearch("Using thematic analysis", "title", [
         R({ title: "Using thematic analysis in psychology" }),
@@ -261,6 +281,7 @@ describe("the acceptance rule", () => {
     const rec = R({
       title: "Self-efficacy: toward a unifying theory of behavioral change",
       authors: [{ family: "Bandura", given: "A" }],
+      year: 1977,
     });
     expect(
       judgeIdentifierInRef(
@@ -271,6 +292,34 @@ describe("the acceptance rule", () => {
     expect(
       judgeIdentifierInRef("Braun V. Using thematic analysis in psychology. 2006. 10.1037/x", rec)
         .state,
+    ).toBe("check");
+  });
+  it("a DOI inside a reference also needs the first author and the year", () => {
+    const rec = R({
+      title: "Simulation in nursing education",
+      authors: [{ family: "Smith", given: "J" }],
+      year: 2015,
+    });
+    // The title words are all there, the author and year are someone else's.
+    expect(
+      judgeIdentifierInRef(
+        "Jones K. (2019). Simulation in nursing education. Nurse Education Today. 10.1/x",
+        rec,
+      ).state,
+    ).toBe("check");
+    expect(
+      judgeIdentifierInRef(
+        "Smith J. (2015). Simulation in nursing education. Nurse Education Today. 10.1/x",
+        rec,
+      ).state,
+    ).toBe("found");
+    // A one-word title is no evidence by itself.
+    const one = R({ title: "Introduction", authors: [{ family: "Lee", given: "A" }], year: 2020 });
+    expect(
+      judgeIdentifierInRef(
+        "Kim B. (2018). Chapter titles and an introduction to the field. 10.1/y",
+        one,
+      ).state,
     ).toBe("check");
   });
   it("Crossref records come out as plain text", () => {

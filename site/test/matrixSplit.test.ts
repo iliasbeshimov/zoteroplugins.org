@@ -130,3 +130,26 @@ describe("text helpers", () => {
     expect(words("Влияние цифровых технологий")).toEqual(["влияние", "цифровых", "технологии"]);
   });
 });
+
+describe("a blank line inside a list", () => {
+  const refs = [
+    "Bandura, A. (1977). Self-efficacy: toward a unifying theory of behavioral change. Psychological Review, 84(2), 191-215.",
+    "Braun, V., & Clarke, V. (2006). Using thematic analysis in psychology. Qualitative Research in Psychology, 3(2), 77-101.",
+    "Deci, E. L., & Ryan, R. M. (2000). The what and why of goal pursuits. Psychological Inquiry, 11(4), 227-268.",
+    "Kahneman, D. (2011). Thinking, fast and slow. Farrar, Straus and Giroux.",
+  ];
+  it("keeps one entry for each line after a heading and a blank line", () => {
+    const s = splitPaste(`References\n\n${refs.join("\n")}`);
+    expect(s.entries.map((e) => e.text)).toEqual(refs);
+  });
+  it("keeps one entry for each line when a blank line splits the list", () => {
+    const s = splitPaste(`${refs.slice(0, 2).join("\n")}\n\n${refs.slice(2).join("\n")}`);
+    expect(s.entries).toHaveLength(4);
+  });
+  it("still joins one reference wrapped over lines inside a block", () => {
+    const s = splitPaste(
+      `${refs[0]}\n\nBraun, V., & Clarke, V. (2006). Using thematic\nanalysis in psychology. Qualitative Research in Psychology, 3(2), 77-101.`,
+    );
+    expect(s.entries).toHaveLength(2);
+  });
+});

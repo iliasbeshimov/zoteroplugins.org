@@ -79,23 +79,43 @@ export function judgeIdentifier(rec: Rec): Verdict {
   return { state: "found", rec, candidates: [rec], why: "the identifier resolves" };
 }
 
-/** A DOI inside a full reference: it must agree with the reference's own words. */
-export function judgeIdentifierInRef(entry: string, rec: Rec): Verdict {
-  const t = new Set(words(matchText(entry)));
+/**
+ * Does this record fit a full reference? Its title is in the text (all of a short one, 80% of a long
+ * one), its first author is the one the reference leads with, and its year is the printed year or
+ * one off. The same test judges search results and a DOI that is inside a reference.
+ */
+function fitsReference(text: string, rec: Rec, textWords: Set<string>, years: number[]): boolean {
   const tw = words(rec.title);
-  if (tw.length && share(tw, t) >= 0.6) {
+  const s = share(tw, textWords);
+  // A very short title ("Introduction") is no evidence in words: it must be the reference's whole title.
+  const nt = normalize(rec.title);
+  // Where words aren't set apart by spaces (Chinese, Japanese), a run of six characters is a long title.
+  const long = tw.length >= 3 || (!/[a-z]/.test(nt) && nt.replace(/ /g, "").length >= 6);
+  const a = long ? s >= 0.8 : tw.length > 0 && normalize(titleGuess(text)) === nt;
+  // The record's first author must be the one the reference leads with, not just named in it.
+  const b = leadNames(rec).some((n) => leadsWith(text, n));
+  const c =
+    !years.length ||
+    (rec.year !== null && years.some((y) => Math.abs(y - (rec.year as number)) <= 1));
+  return a && b && c;
+}
+
+/** A DOI inside a full reference: it must agree with the reference's own words, author and year. */
+export function judgeIdentifierInRef(entry: string, rec: Rec): Verdict {
+  const text = matchText(entry);
+  if (fitsReference(text, rec, new Set(words(text)), yearsIn(text))) {
     return {
       state: "found",
       rec,
       candidates: [rec],
-      why: "the identifier resolves and its title is in the text",
+      why: "the identifier resolves and the reference's title, first author and year agree",
     };
   }
   return {
     state: "check",
     rec: null,
     candidates: [rec],
-    why: "the identifier resolves to a paper whose title isn't in the text; it may be mistyped",
+    why: "the identifier resolves to a paper the reference doesn't match; it may be mistyped",
   };
 }
 
@@ -121,19 +141,7 @@ export function judgeSearch(entry: string, kind: "ref" | "title", found: Rec[]):
     if (kind === "title") {
       passes = normalize(rec.title) === textNorm && tw.length >= 2;
     } else {
-      // A very short title ("Introduction") is no evidence in words: it must be the reference's whole title.
-      const nt = normalize(rec.title);
-      // Where words aren't set apart by spaces (Chinese, Japanese), a run of six characters is a long title.
-      const long = tw.length >= 3 || (!/[a-z]/.test(nt) && nt.replace(/ /g, "").length >= 6);
-      const a = long
-        ? s >= 0.8
-        : tw.length > 0 && normalize(titleGuess(text)) === normalize(rec.title);
-      // The record's first author must be the one the reference leads with, not just named in it.
-      const b = leadNames(rec).some((n) => leadsWith(text, n));
-      const c =
-        !years.length ||
-        (rec.year !== null && years.some((y) => Math.abs(y - (rec.year as number)) <= 1));
-      passes = a && b && c;
+      passes = fitsReference(text, rec, textWords, years);
     }
     return { rec, share: s, passes };
   });
@@ -146,6 +154,15 @@ export function judgeSearch(entry: string, kind: "ref" | "title", found: Rec[]):
     );
     if (groups.length === 1) {
       const g = groups[0];
+      // A title on its own never decides: a book, a review of it and a chapter of the same name all fit it.
+      if (kind === "title") {
+        return {
+          state: "check",
+          rec: null,
+          candidates: groups.slice(0, 3).map((x) => x.rec),
+          why: "only a title was given, which can't tell a paper from a review of it or a reprint; check it",
+        };
+      }
       // Reposts of one paper, none of them a published version, are not taken on trust.
       if (g.versions.every(preprint)) {
         return {

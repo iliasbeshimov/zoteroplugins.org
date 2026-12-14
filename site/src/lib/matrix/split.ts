@@ -114,12 +114,14 @@ export function splitPaste(input: string): Split {
   const labelled = lines.filter((l) => LABEL.test(l)).length;
   if (blocks.length > 1 && blocks.some((b) => b.includes("\n")) && labelled < 2) {
     // Blank-line separated: the lines inside a block belong to one reference.
-    raws = blocks.map((b) =>
-      b
+    raws = blocks.flatMap((b) => {
+      const ls = b
         .split("\n")
         .map((l) => l.trim())
-        .join(" "),
-    );
+        .filter((l) => l && !HEADING.test(l));
+      // A block of several lines that each start a reference is a list; otherwise it is one wrapped reference.
+      return ls.filter((l) => startsEntry(l)).length >= 2 ? joinWrapped(ls) : [ls.join(" ")];
+    });
   } else if (labelled >= 2) {
     // Numbered: a label starts an entry; lines without one continue it.
     raws = [];
