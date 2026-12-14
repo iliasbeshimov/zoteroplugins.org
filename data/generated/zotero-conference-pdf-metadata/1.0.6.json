@@ -1,0 +1,376 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-conference-pdf-metadata",
+ "repo": "whitemo0623/zotero-conference-pdf-metadata",
+ "version": "1.0.6",
+ "tag": "v1.0.6",
+ "releaseAuthor": "whiteMo0623",
+ "publishedAt": "2026-12-14T03:08:00Z",
+ "prerelease": false,
+ "asset": {
+  "name": "zotero-conference-pdf-metadata.xpi",
+  "url": "https://github.com/whiteMo0623/zotero-conference-pdf-metadata/releases/download/v1.0.6/zotero-conference-pdf-metadata.xpi",
+  "size": 24586,
+  "sha256": "549c08dcddd35427d451d533402ef682aa5e024ee34608bd7d35e55303878cc3",
+  "githubAssetId": 877562303,
+  "uploader": "whiteMo0623",
+  "uploadedAt": "2026-12-14T03:07:53Z",
+  "fetchedAt": "2026-12-14T03:42:39.579Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "conference-pdf-metadata@codex.local",
+  "name": "会议论文自动识别",
+  "version": "1.0.6",
+  "description": "识别新导入的会议论文 PDF，并从有明确关联的预印本补全正式出版信息。",
+  "updateUrl": "https://raw.githubusercontent.com/whiteMo0623/zotero-conference-pdf-metadata/main/updates.json",
+  "strictMinVersion": "10.0",
+  "strictMaxVersion": "10.0.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 22677,
+   "sha256": "03092b7b240389617700802ce801cc46416096c3af048fb10e943dc0671c0bd0"
+  },
+  {
+   "path": "LICENSE",
+   "size": 1100,
+   "sha256": "a43f03ab54d685ec5adb24d639409a53b9b024072df51f964f13ab07f05f2300"
+  },
+  {
+   "path": "manifest.json",
+   "size": 495,
+   "sha256": "7c849c2df0243ddf91f7e569f6ff0f0c0fd15cece3168e281cc889ab18881aa4"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.2",
+  "analyzedAt": "2026-12-14T03:42:39.579Z",
+  "input": {
+   "slug": "zotero-conference-pdf-metadata",
+   "version": "1.0.6",
+   "sha256": "549c08dcddd35427d451d533402ef682aa5e024ee34608bd7d35e55303878cc3"
+  },
+  "coverage": {
+   "filesTotal": 3,
+   "filesAnalyzed": 1,
+   "filesSkipped": [
+    {
+     "path": "LICENSE",
+     "reason": "not-code"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 22677,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "zotero-http",
+     "occurrences": 1,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 128,
+       "column": 27,
+       "snippet": "const response = await Zotero.HTTP.request('GET', url, {",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [
+    {
+     "host": "api.crossref.org",
+     "category": "scholarly-api",
+     "provider": "Crossref",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 2,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 145,
+       "column": 39,
+       "snippet": "const result = await requestMetadata(`https://api.crossref.org/works/${encodeURIComponent(doi)}`);",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 445,
+       "column": 39,
+       "snippet": "const result = await requestMetadata('https://api.crossref.org/works', {",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "api.datacite.org",
+     "category": "scholarly-api",
+     "provider": "DataCite",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 198,
+       "column": 41,
+       "snippet": "const result = await requestMetadata(`https://api.datacite.org/dois/${encodeURIComponent(preprint.doi)}`);",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "doi.org",
+     "category": "scholarly-api",
+     "provider": "DOI resolver",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 216,
+       "column": 15,
+       "snippet": "date, url: `https://doi.org/${doi}`,",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "proceedings.mlr.press",
+     "category": "unknown",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 2,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 24,
+       "column": 19,
+       "snippet": "const pmlrOrigin = 'https://proceedings.mlr.press';",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 363,
+       "column": 17,
+       "snippet": "const base = `${pmlrOrigin}/v${volume}/`;",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "sparql.dblp.org",
+     "category": "unknown",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 256,
+       "column": 43,
+       "snippet": "const response = await requestMetadata('https://sparql.dblp.org/sparql', { query }, 'application/sparql-results+json');",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.11"
+  },
+  "capabilities": [
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 9,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://raw.githubusercontent.com/whiteMo0623/zotero-conference-pdf-metadata/main/updates.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://raw.githubusercontent.com/whiteMo0623/zotero-conference-pdf-metadata/main/updates.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-14T03:42:39.579Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the whiteMo0623 account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-14T03:42:39.579Z",
+  "appliesTo": {
+   "slug": "zotero-conference-pdf-metadata",
+   "version": "1.0.6",
+   "sha256": "549c08dcddd35427d451d533402ef682aa5e024ee34608bd7d35e55303878cc3"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.2",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.11",
+   "currentZotero": "10.0.10",
+   "inputHash": "572f2fcc416c3307962ea380b36138e9ff6a17abc1a3569552e9394ff6af99c5"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers this version"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "unknown-endpoints",
+    "hosts": [
+     {
+      "category": "scholarly-api",
+      "hosts": [
+       "api.crossref.org",
+       "api.datacite.org",
+       "doi.org"
+      ],
+      "unconfirmed": [
+       "doi.org"
+      ]
+     },
+     {
+      "category": "unknown",
+      "hosts": [
+       "proceedings.mlr.press",
+       "sparql.dblp.org"
+      ]
+     }
+    ],
+    "concern": "medium",
+    "label": "Contacts servers we couldn't identify: proceedings.mlr.press and sparql.dblp.org",
+    "legalRisk": false,
+    "drivers": [
+     "DS-UNKNOWN"
+    ]
+   },
+   "capabilities": {
+    "badges": [],
+    "concern": "none",
+    "drivers": []
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-14T03:08:00Z",
+    "lastCommitAt": "2026-12-14T03:08:31Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "9.0.6",
+     "major": 9,
+     "status": "incompatible"
+    },
+    "next": {
+     "zoteroVersion": "11.0-dev.5+dac1ad489",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "blockedByZotero": null,
+    "label": "Works with Zotero 10",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "review-details",
+   "ruleId": "OV-REVIEW",
+   "drivers": [
+    "dataSharing"
+   ],
+   "reasons": [
+    "Contacts servers we couldn't identify: proceedings.mlr.press and sparql.dblp.org"
+   ]
+  }
+ }
+}
