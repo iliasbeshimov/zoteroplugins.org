@@ -423,8 +423,8 @@
  ],
  "analysis": {
   "schemaVersion": 1,
-  "analyzerVersion": "0.13.2",
-  "analyzedAt": "2026-12-11T00:14:38.918Z",
+  "analyzerVersion": "0.13.3",
+  "analyzedAt": "2026-12-14T20:53:15.235Z",
   "input": {
    "slug": "zotero-pdf-pair",
    "version": "1.0.1",
@@ -1537,7 +1537,7 @@
       "npx / pip / uv",
       "uv run"
      ],
-     "pinning": "unpinned"
+     "pinning": "locked"
     }
    },
    {
@@ -1612,18 +1612,18 @@
  "trustCard": {
   "schemaVersion": 1,
   "rulesVersion": "0.9.1-preview",
-  "computedAt": "2026-12-12T03:40:58.039Z",
+  "computedAt": "2026-12-14T20:53:15.235Z",
   "appliesTo": {
    "slug": "zotero-pdf-pair",
    "version": "1.0.1",
    "sha256": "59b5b373b793cd0c2976bb260594ac09e07cc9eca2be7e17d1cc7f3e0b9d2cc3"
   },
   "inputs": {
-   "analyzerVersion": "0.13.2",
+   "analyzerVersion": "0.13.3",
    "provenanceCheckerVersion": "lite-0.4",
    "hostsTableVersion": "2026.12.11",
    "currentZotero": "10.0.10",
-   "inputHash": "57eeba96e5786951ffc861f2207172b22ead85517a3fa15b52c77e39f88b5778"
+   "inputHash": "0177ad4ab7b4d55dd2c04a1318b6b89266bbbca7afac4e117ce369287787f22a"
   },
   "facets": {
    "sourceTransparency": {
@@ -1699,15 +1699,15 @@
    "capabilities": {
     "badges": [
      {
-      "id": "package-run",
-      "label": "Installs and runs npm or PyPI packages without a fixed version",
-      "concern": "high",
-      "detail": "Installs packages without a fixed version"
-     },
-     {
       "id": "native-code",
       "label": "Loads native code",
       "concern": "medium"
+     },
+     {
+      "id": "package-run",
+      "label": "Installs and runs software packages from npm or PyPI",
+      "concern": "medium",
+      "detail": "Installs a locked set of packages"
      },
      {
       "id": "process-launch",
@@ -1736,11 +1736,11 @@
       "concern": "low"
      }
     ],
-    "concern": "high",
+    "concern": "medium",
     "drivers": [
      "CAP-MINOR",
      "CAP-PROCESS",
-     "CAP-PACKAGE-UNPINNED",
+     "CAP-PACKAGE-RUN",
      "CAP-PROCESS"
     ]
    },
@@ -1780,13 +1780,15 @@
    }
   },
   "overall": {
-   "label": "high-concern",
-   "ruleId": "OV-HIGH",
+   "label": "review-details",
+   "ruleId": "OV-REVIEW",
    "drivers": [
     "capabilities"
    ],
    "reasons": [
-    "Installs and runs npm or PyPI packages without a fixed version"
+    "Loads native code",
+    "Installs and runs software packages from npm or PyPI",
+    "Launches programs on your computer"
    ]
   }
  }

@@ -1,0 +1,380 @@
+{
+ "schemaVersion": 1,
+ "slug": "retractionrisk-scanner-zotero",
+ "repo": "ertezheng/retractionrisk-scanner-zotero",
+ "version": "0.1.13",
+ "tag": "v0.1.13",
+ "releaseAuthor": "ErTeZheng",
+ "publishedAt": "2026-12-14T16:12:15Z",
+ "prerelease": false,
+ "asset": {
+  "name": "retractionrisk-zotero-0.1.13.xpi",
+  "url": "https://github.com/ErTeZheng/retractionrisk-scanner-zotero/releases/download/v0.1.13/retractionrisk-zotero-0.1.13.xpi",
+  "size": 11695,
+  "sha256": "8610dc71e2aaea04da5574cc1d256c9f60c54537632b817e8af27f976a1f912f",
+  "githubAssetId": 880526924,
+  "uploader": "ErTeZheng",
+  "uploadedAt": "2026-12-14T16:12:06Z",
+  "fetchedAt": "2026-12-14T20:53:15.235Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "zotero@retractionrisk.com",
+  "name": "RetractionRisk Scanner for Zotero (Preview)",
+  "version": "0.1.13",
+  "description": "Retraction status, PubPeer comments, and negative X/Bluesky mentions with links to RetractionRisk.",
+  "homepageUrl": "https://www.retractionrisk.com/",
+  "updateUrl": "https://www.retractionrisk.com/zotero/updates.json",
+  "strictMinVersion": "7.0",
+  "strictMaxVersion": "10.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 18173,
+   "sha256": "95dd130bb6854df6403461475a6c9c2d80b8a1e47354e1acc204419265d14b33"
+  },
+  {
+   "path": "manifest.json",
+   "size": 558,
+   "sha256": "a5b64217aa10f7287b124bc3cf481954f0ebfc62c8438a03e9412b3f92b2b8ea"
+  },
+  {
+   "path": "src/core.js",
+   "size": 13343,
+   "sha256": "6ecf5b1903465a6e5d5f67a367bc755f63ec7e5be4375b409f249029cdfd9cdf"
+  },
+  {
+   "path": "src/pubpeer_protocol.js",
+   "size": 2818,
+   "sha256": "27c68c3b41a84f8d37d884adf01ff68bc5c63e1e269a118e9ec0563c12689efd"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.3",
+  "analyzedAt": "2026-12-14T20:53:15.235Z",
+  "input": {
+   "slug": "retractionrisk-scanner-zotero",
+   "version": "0.1.13",
+   "sha256": "8610dc71e2aaea04da5574cc1d256c9f60c54537632b817e8af27f976a1f912f"
+  },
+  "coverage": {
+   "filesTotal": 4,
+   "filesAnalyzed": 3,
+   "filesSkipped": [
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 34334,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "zotero-http",
+     "occurrences": 2,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 107,
+       "column": 30,
+       "snippet": "const xhr = await Zotero.HTTP.request(\"POST\", url, {",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 115,
+       "column": 30,
+       "snippet": "const xhr = await Zotero.HTTP.request(\"GET\", `https://api.openalex.org/works/https://doi.org/${encodeURIComponent(doi)}`, {",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [
+    {
+     "host": "api.openalex.org",
+     "category": "scholarly-api",
+     "provider": "OpenAlex",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 115,
+       "column": 57,
+       "snippet": "const xhr = await Zotero.HTTP.request(\"GET\", `https://api.openalex.org/works/https://doi.org/${encodeURIComponent(doi)}`, {",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "pubpeer.com",
+     "category": "scholarly-api",
+     "provider": "PubPeer",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "src/core.js",
+       "line": 208,
+       "column": 56,
+       "snippet": "const response = await this.request(\"https://pubpeer.com/v3/publications?devkey=PubMedChrome\",",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "www.retractionrisk.com",
+     "category": "developer-server",
+     "provider": "Plugin developer (name match)",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 3,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "src/core.js",
+       "line": 6,
+       "column": 17,
+       "snippet": "const SITE = \"https://www.retractionrisk.com\";",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "src/core.js",
+       "line": 29,
+       "column": 28,
+       "snippet": "return normalized ? `${SITE}/?doi=${encodeURIComponent(normalized)}&autoOpen=true` : null;",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "src/core.js",
+       "line": 216,
+       "column": 48,
+       "snippet": "const data = await this.request(`${SITE}/api/search`, body, 60000);",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [
+    {
+     "pattern": "https://api.openalex.org/works/https://doi.org/<expr>",
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 115,
+       "column": 30,
+       "snippet": "const xhr = await Zotero.HTTP.request(\"GET\", `https://api.openalex.org/works/https://doi.org/${encodeURIComponent(doi)}`, {",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.11"
+  },
+  "capabilities": [
+   {
+    "id": "clipboard",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "codeKey": "8b5239fe6080",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 297,
+      "column": 12,
+      "snippet": "Zotero.Utilities.Internal.copyTextToClipboard(JSON.stringify(report, null, 2));",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "clipboard"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 11,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://www.retractionrisk.com/zotero/updates.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://www.retractionrisk.com/zotero/updates.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-14T20:53:15.235Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the ErTeZheng account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-14T20:53:15.235Z",
+  "appliesTo": {
+   "slug": "retractionrisk-scanner-zotero",
+   "version": "0.1.13",
+   "sha256": "8610dc71e2aaea04da5574cc1d256c9f60c54537632b817e8af27f976a1f912f"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.3",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.11",
+   "currentZotero": "10.0.10",
+   "inputHash": "c625cb8574051bb8a0a18170f30eb49c9ac2920873fcc7a28f6be3dc73bb1813"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "other-host",
+     "label": "Updates come from www.retractionrisk.com",
+     "check": "The update address has no version for Zotero 10"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "named-third-parties",
+    "hosts": [
+     {
+      "category": "scholarly-api",
+      "hosts": [
+       "api.openalex.org",
+       "pubpeer.com"
+      ],
+      "unconfirmed": [
+       "pubpeer.com"
+      ]
+     }
+    ],
+    "concern": "low",
+    "label": "Only contacts services we could identify",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NAMED"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "clipboard",
+      "label": "Uses the clipboard",
+      "concern": "low"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-14T16:12:15Z",
+    "lastCommitAt": "2026-12-14T16:12:01Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "9.0.6",
+     "major": 9,
+     "status": "compatible"
+    },
+    "next": {
+     "zoteroVersion": "11.0-dev.5+dac1ad489",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "blockedByZotero": null,
+    "label": "Works with Zotero 10",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "low-concern",
+   "ruleId": "OV-LOW",
+   "drivers": []
+  }
+ }
+}
