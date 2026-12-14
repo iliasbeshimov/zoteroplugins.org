@@ -10,7 +10,8 @@
  * Settings (user.js), under extensions.atlas-win-install.:
  *   io     folder shared with the script
  *   file   the Atlas file in Downloads, as the browser named it
- *   slug   the plugin page it came from
+ *   slug   the plugin page it came from, or for-<pack> for a plugin pack's page: Atlas should then
+ *          start its first-run screen on that pack, open the pack and install nothing
  *   over   an earlier Atlas file to install first (someone who has Atlas already gets the file)
  * Files in io:
  *   ready-<step>.json  written here when there's something to photograph
@@ -28,6 +29,7 @@ const setting = (k) => {
 const IO = setting("io");
 const FILE = setting("file");
 const SLUG = setting("slug") || "zoplicate";
+const PACK = SLUG.startsWith("for-") ? SLUG.slice(4) : "";
 const OVER = setting("over");
 // Only on ARM runners, where Windows can leave no Zotero window active (the Start menu takes the
 // foreground): there, the topmost or last active Zotero window counts, marked so.
@@ -124,6 +126,7 @@ async function step(name, data = {}) {
 
 /** What Atlas should do for this plugin on this Zotero, by its own rule (handoffPlan). */
 async function expectation() {
+  if (PACK) return { listed: false, install: false, pack: PACK, name: `the ${PACK} pack` };
   const xhr = await Zotero.HTTP.request("GET", CATALOG, { responseType: "json", timeout: 60000 });
   const entry = xhr.response?.plugins?.find((p) => p.slug === SLUG);
   if (!entry) return { listed: false, install: false };
@@ -191,6 +194,9 @@ async function run() {
     if (first) {
       await delay(2500);
       await step(name, { front: front() });
+      out[`${name}-start`] =
+        [...first.document.querySelectorAll('input[name="start"]')].find((r) => r.checked)?.value ??
+        null;
       const done = first.document.getElementById("done");
       if (done) done.click();
       else first.close();

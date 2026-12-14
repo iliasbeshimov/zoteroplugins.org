@@ -11,7 +11,9 @@ The screen is photographed at each step into <Out>\shots; summary.json has every
 
   pwsh sandbox/windows/install/run.ps1 -Zotero C:\zotero\zotero.exe -Out out
   -Xpi <file>   install this build instead, under the name the browser gave (a release candidate)
-  -Slug <slug>  the plugin page (default zoplicate; a C plugin's page shows its warning first)
+  -Slug <slug>  the plugin page (default zoplicate; a C plugin's page shows its warning first), or
+                for-<pack> for a plugin pack's page (with -Xpi and no browsers): Atlas starts its
+                first-run screen on the pack, opens it and installs nothing
   -Grade <g>    the grade this row needs the plugin to have (fails if the catalogue moved it)
   -Over <file>  an earlier Atlas to install and set up first: someone who has Atlas already
   -MustPass     exit 1 when a check fails
@@ -245,7 +247,12 @@ user_pref("extensions.atlas-win-install.loose-front", "$(if ($arm) { 'yes' })");
         ($n.x + $n.w) -ge ($o.x + $o.w - 120) -and ($n.y + $n.h) -ge ($o.y + $o.h - 160)
       Check "Zotero: the notice sits at the bottom-right of $(Split-Path $o.url -Leaf)" ([bool]$corner) "notice $($n | ConvertTo-Json -Compress); window $($o | ConvertTo-Json -Compress)"
     }
-    Check "Zotero: Atlas opened on $($x.name)" ([bool]($z.view.slug -eq $Slug)) "view = $($z.view | ConvertTo-Json -Compress)"
+    if ($x.pack) {
+      Check "Zotero: the first-run screen started on $($x.name)" ($z.'first-run-start' -eq $x.pack) "picked = $($z.'first-run-start')"
+      Check "Zotero: Atlas opened on $($x.name)" ([bool]($z.view.name -eq 'pack' -and $z.view.slug -eq $x.pack)) "view = $($z.view | ConvertTo-Json -Compress)"
+    } else {
+      Check "Zotero: Atlas opened on $($x.name)" ([bool]($z.view.slug -eq $Slug)) "view = $($z.view | ConvertTo-Json -Compress)"
+    }
     Check "Zotero: the Atlas window is in front$(if ($z.noticeGone) { ', after the notice closed' })" ([bool]($z.atlasInFront -and $z.noticeGone)) "in front: $($z.front); notice gone: $($z.noticeGone)"
     Check 'Zotero: Atlas remembers it handled this file (once per file)' ([bool]($z.handoffPref -and $z.handoffPref -eq $z.atlas.source)) "handoff = $($z.handoffPref)"
   }

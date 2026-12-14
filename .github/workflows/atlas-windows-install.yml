@@ -8,6 +8,9 @@ name: Zotero Atlas install path on Windows and Mac
 # Rows: Zotero 10 on x64 and on ARM; Zotero 7, where Zoplicate has no file (Atlas only opens it);
 # a C plugin (the dialog warns first; Atlas only opens it); and someone who has Atlas already,
 # 1.6.3 (before Atlas read the file name) or the release the site lists, then gets the file.
+# A plugin pack's file (zotero-atlas+for-<pack>.xpi, this commit) on Zotero 10, 7 and the current
+# beta: the first-run screen starts on the pack, then Atlas opens it and installs nothing. The beta
+# row may fail without failing the run.
 # On a Mac, Safari downloads it and Zotero installs it the same way (sandbox/mac/install/).
 # Weekly too, so an Edge, Chrome, Safari, Windows, macOS or Zotero update that breaks it shows up.
 on:
@@ -30,6 +33,7 @@ jobs:
     name: ${{ matrix.os }}, Zotero ${{ matrix.zotero }}, ${{ matrix.xpi }}, ${{ matrix.slug }}${{ matrix.over && format(' over Atlas {0}', matrix.over) || '' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
+    continue-on-error: ${{ matrix.zotero == 'beta' }}
     strategy:
       fail-fast: false
       matrix:
@@ -43,6 +47,9 @@ jobs:
           - { os: windows-2025, arch: x64, zotero: "10.0.10", xpi: this-commit, slug: zotero-if, grade: C, browsers: edge }
           - { os: windows-2025, arch: x64, zotero: "10.0.10", xpi: this-commit, slug: zoplicate, over: "1.6.3", browsers: none }
           - { os: windows-2025, arch: x64, zotero: "10.0.10", xpi: this-commit, slug: zoplicate, over: listed, browsers: none }
+          - { os: windows-2025, arch: x64, zotero: "10.0.10", xpi: this-commit, slug: for-phd-students, browsers: none }
+          - { os: windows-2025, arch: x64, zotero: "7.0.32", xpi: this-commit, slug: for-undergraduates, browsers: none }
+          - { os: windows-2025, arch: x64, zotero: beta, xpi: this-commit, slug: for-researchers, browsers: none }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -70,9 +77,18 @@ jobs:
           $files = "$env:RUNNER_TEMP\files"
           New-Item -ItemType Directory -Force $files | Out-Null
           $ua = "zoteroplugins.org atlas (+https://zoteroplugins.org)"
-          $zip = "Zotero-${{ matrix.zotero }}_win-${{ matrix.arch }}.zip"
+          $channel = 'release'
+          $version = '${{ matrix.zotero }}'
+          if ($version -eq 'beta') {
+            # The current beta, e.g. 11.0-beta.4+045d52044; "+" is %2B in its addresses.
+            $channel = 'beta'
+            $version = (curl.exe -sSfL -A $ua "https://www.zotero.org/download/client/version?channel=beta&platform=win-${{ matrix.arch }}").Trim()
+            if (-not $version) { throw "no beta version" }
+            "Zotero beta: $version" >> $env:GITHUB_STEP_SUMMARY
+          }
+          $zip = "Zotero-${version}_win-${{ matrix.arch }}.zip"
           $get = @{
-            $zip = "https://download.zotero.org/client/release/${{ matrix.zotero }}/$zip"
+            $zip = "https://download.zotero.org/client/$channel/$($version.Replace('+', '%2B'))/$zip"
             'zotero-atlas-1.6.3.xpi' = 'https://github.com/iliasbeshimov/zotero-atlas/releases/download/v1.6.3/zotero-atlas-1.6.3.xpi'
             "zotero-atlas-$env:LISTED.xpi" = $env:LISTED_URL
           }
