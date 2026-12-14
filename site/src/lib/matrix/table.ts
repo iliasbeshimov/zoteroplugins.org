@@ -38,6 +38,25 @@ export interface Row {
   notes: Record<string, string>;
   /** "Keep my text, no match": the whole pasted reference stands in as the title, so it stays out of a RIS. */
   kept?: boolean;
+  /** Why the state is "check" or "not found", in words for the visitor. */
+  why?: string;
+}
+
+/** The lookup's own reason, worded for the person reading the table. */
+export function visitorReason(why: string): string {
+  if (why.startsWith("only a title"))
+    return "A title alone can match a book and a review of it. Pick the right one.";
+  if (why.startsWith("more than one")) return "More than one paper fits. Pick the right one.";
+  if (why.startsWith("only preprints"))
+    return "Only preprints or reposts came back. Pick the version you mean.";
+  if (why.startsWith("the title fits"))
+    return "Close, but the author or year doesn't agree. Check it is the right paper.";
+  if (why.startsWith("the identifier resolves"))
+    return "That DOI belongs to a different paper than the reference describes. It may be mistyped.";
+  if (why.startsWith("nothing close")) return "Nothing close came back.";
+  if (why.startsWith("No record")) return "No record for this identifier in Crossref or DataCite.";
+  if (why.startsWith("Too little")) return "Too little text to search.";
+  return why;
 }
 
 export interface Column {
@@ -131,6 +150,7 @@ export function setRec(row: Row, rec: Rec, today: string, confirmed: boolean): v
   row.candidates = [];
   row.confirmed = confirmed;
   row.kept = false;
+  row.why = undefined;
   row.state = "found";
   row.fetched = today;
   const bib = bibFromRec(rec);
@@ -149,6 +169,7 @@ export function applyOutcome(row: Row, out: Outcome, today: string): void {
     return;
   }
   row.state = out.state;
+  row.why = visitorReason(out.why);
   row.rec = null;
   row.candidates = out.candidates;
   row.confirmed = false;
@@ -170,6 +191,7 @@ export function keepMine(row: Row): void {
   row.rec = null;
   row.candidates = [];
   row.state = "notfound";
+  row.why = undefined;
   row.confirmed = true;
   row.kept = true;
   if (!row.edited.title) {

@@ -527,6 +527,8 @@ export function mountMatrix(root: HTMLElement): void {
         h("span", { class: `mx-state mx-state-${r.state}` }, word),
       ),
     );
+    if (r.why && !r.confirmed && ["check", "notfound", "error"].includes(r.state))
+      box.append(h("span", { class: "mx-why" }, r.why));
     if (r.state === "check" && !r.candidates.length)
       box.append(h("span", { class: "mx-why" }, "No candidate to offer."));
     if (r.state === "check") for (const c of r.candidates) box.append(candidateCard(r, c));

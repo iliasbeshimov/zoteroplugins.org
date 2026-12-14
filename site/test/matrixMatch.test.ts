@@ -73,7 +73,7 @@ describe("the matcher on real reference lists", () => {
     expect(tally.error).toBe(0);
     // The set is the contract: a change that moves these counts is looked at, not waved through.
     expect(cases.filter((c) => c.list === "no-doi").length).toBeGreaterThanOrEqual(30);
-    expect(tally.found).toBeGreaterThanOrEqual(85);
+    expect(tally.found).toBeGreaterThanOrEqual(91);
   });
 
   it("a title entered alone is never Found, and the paper is offered when it is in the results", async () => {
@@ -90,6 +90,16 @@ describe("the matcher on real reference lists", () => {
     }
     expect(withTruth).toBeGreaterThanOrEqual(10);
     expect(offered).toBeGreaterThan(withTruth * 0.6);
+  });
+
+  it("the page's own example reference is Found, and nonsense is Not found", async () => {
+    const client = new Client(recorded());
+    const get = async (id: string) =>
+      resolveEntry(classify((cases.find((c) => c.id === id) as Case).text), client);
+    const bandura = await get("ph-bandura-apa");
+    expect(bandura.state).toBe("found");
+    if (bandura.state === "found") expect(bandura.rec.doi).toBe("10.1037/0033-295x.84.2.191");
+    expect((await get("ph-nonsense")).state).toBe("notfound");
   });
 
   it("R4's cases", async () => {

@@ -97,6 +97,7 @@ export function revive(x: unknown): Table | null {
               .filter((c): c is Rec => !!c)
           : [],
         kept: o.kept === true,
+        why: S(o.why, 200) || undefined,
         bib,
         edited,
         abstract: S(o.abstract, 20000),

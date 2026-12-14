@@ -30,6 +30,13 @@ const SKIP = new Set([
 const share = (titleWords: string[], text: Set<string>) =>
   titleWords.length ? titleWords.filter((w) => text.has(w)).length / titleWords.length : 0;
 
+/** Words that say nothing about which paper is meant; the loose "close" path ignores them. */
+const COMMON = new Set(
+  "the and for with from that this these those are was were not does did but its has have had how what why who when where which their there than then into about between among over under can could would should will may might one two".split(
+    " ",
+  ),
+);
+
 /** The words of an entry as it is compared: the printed label, DOIs and web addresses taken out. */
 export function matchText(entry: string): string {
   return stripLabel(entry)
@@ -123,6 +130,9 @@ interface Scored {
   rec: Rec;
   share: number;
   passes: boolean;
+  /** How many of the title's distinctive (not common) words the text has. */
+  shared: number;
+  distinct: number;
 }
 
 /** Judges what a search returned for a reference or a title. `kind` is "title" when no author or year was found. */
@@ -143,15 +153,23 @@ export function judgeSearch(entry: string, kind: "ref" | "title", found: Rec[]):
     } else {
       passes = fitsReference(text, rec, textWords, years);
     }
-    return { rec, share: s, passes };
+    const distinct = tw.filter((w) => !COMMON.has(w));
+    const shared = distinct.filter((w) => textWords.has(w)).length;
+    return { rec, share: s, passes, shared, distinct: distinct.length };
   });
 
   const passing = scored.filter((s) => s.passes);
   if (passing.length) {
-    const groups = fold(
+    let groups = fold(
       passing.map((p) => p.rec),
       years,
     );
+    // When several fit, the one whose whole title is printed in the reference is the paper meant
+    // ("Self-efficacy: toward a unifying theory..." against "Analysis of self-efficacy theory...").
+    if (groups.length > 1 && kind === "ref") {
+      const whole = groups.filter((g) => ` ${textNorm} `.includes(` ${normalize(g.rec.title)} `));
+      if (whole.length === 1) groups = whole;
+    }
     if (groups.length === 1) {
       const g = groups[0];
       // A title on its own never decides: a book, a review of it and a chapter of the same name all fit it.
@@ -186,7 +204,9 @@ export function judgeSearch(entry: string, kind: "ref" | "title", found: Rec[]):
       why: "more than one record fits",
     };
   }
-  const near = scored.filter((s) => s.share >= 0.5).sort((a, b) => b.share - a.share);
+  const near = scored
+    .filter((s) => s.share >= 0.5 && s.shared >= 2 && s.shared / s.distinct >= 0.7)
+    .sort((a, b) => b.share - a.share);
   if (near.length) {
     const groups = fold(
       near.map((n) => n.rec),
