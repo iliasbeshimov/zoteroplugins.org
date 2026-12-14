@@ -35,7 +35,7 @@ import { type LibraryEvidence, redactSecrets, SourceFile } from "./text.ts";
  * Static analysis of one .xpi. Deterministic for a given file and ANALYZER_VERSION: the same
  * bytes always produce the same document apart from `analyzedAt`.
  */
-export const ANALYZER_VERSION = "0.13.2";
+export const ANALYZER_VERSION = "0.13.3";
 /** The self-update detail saying it turns Zotero's automatic updates on for itself at startup. */
 export const FORCES_AUTO_UPDATE = "turns on its automatic updates at startup";
 
@@ -1026,6 +1026,8 @@ class Collector {
 
   /** Every plugin code file we read, for how well each library claim held up. */
   sources: SourceFile[] = [];
+  /** Addresses a file keeps only to hash; they count as addresses if another file names them. */
+  hashOnly: { name: string; file: SourceFile; urls: string[]; hit: Hit }[] = [];
 
   constructor(
     readonly table: HostTable,
@@ -3811,6 +3813,22 @@ function analyzeJs(
   const toolkitFile = new ToolkitFile(col.toolkit);
   // Arrays read only at constant indexes (`$Q[1].api`): entries never read are never used.
   const nameRefs = new Map<string, number>();
+  // For an address kept only to be hashed: every use of each name, as a variable or a property
+  // (the walk doesn't visit property names), its declarations, and the calls its reads feed.
+  const allRefs = new Map<string, number>();
+  const declRefs = new Map<string, number>();
+  const argReads = new Map<string, { callee: string; idx: number }[]>();
+  const noteUse = (name: string, anc: AstNode[]) => {
+    allRefs.set(name, (allRefs.get(name) ?? 0) + 1);
+    if (identRole(anc) === "decl") declRefs.set(name, (declRefs.get(name) ?? 0) + 1);
+    else {
+      const t = hashTarget(anc);
+      if (!t) return;
+      const list = argReads.get(name) ?? [];
+      if (list.length < 20) list.push(t);
+      argReads.set(name, list);
+    }
+  };
   const constIndexReads = new Map<string, Set<number>>();
   const constIndexCount = new Map<string, number>();
   const linkCalls: { arg: AstNode; fns: AstNode[] }[] = [];
@@ -3972,6 +3990,21 @@ function analyzeJs(
     const anc = ancestors as AstNode[];
     toolkitFile.visit(n, anc);
     if (serverFile) noteServer(n, anc);
+    // Property names, which the walk doesn't visit: `this.name` and `{ name: … }`.
+    if (
+      (n.type === "MemberExpression" ||
+        n.type === "Property" ||
+        n.type === "PropertyDefinition" ||
+        n.type === "MethodDefinition") &&
+      !n.computed
+    ) {
+      const id = node(n.type === "MemberExpression" ? n.property : n.key);
+      if (id?.type === "Identifier") {
+        anc.push(id);
+        noteUse(id.name as string, anc);
+        anc.pop();
+      }
+    }
     if (n.type === "Property" && node(n.value) && !n.computed) {
       const key = (node(n.key)?.name as string) ?? str(node(n.key)) ?? "";
       const value = node(n.value);
@@ -4356,6 +4389,7 @@ function analyzeJs(
       case "Identifier": {
         identifiers++;
         nameRefs.set(n.name as string, (nameRefs.get(n.name as string) ?? 0) + 1);
+        noteUse(n.name as string, anc);
         if (/^_0x[0-9a-f]{3,}$/i.test(n.name as string)) {
           hexIdentifiers++;
           if (firstHex < 0) firstHex = n.start;
@@ -6892,6 +6926,20 @@ function analyzeJs(
     uses.length > 0 &&
     (lit === null ||
       uses.some((u) => u === lit || (u !== null && u.start >= lit.start && u.end <= lit.end)));
+  const fnsNamed = (name: string) =>
+    [...fnNames].filter(([, v]) => v === name || v === `.${name}`).map(([k]) => k);
+  const hashedName = (name: string) => {
+    const reads = argReads.get(name) ?? [];
+    return (
+      reads.length > 0 &&
+      (allRefs.get(name) ?? 0) === (declRefs.get(name) ?? 0) + reads.length &&
+      reads.every((t) => {
+        if (isDigest(t)) return true;
+        const defs = fnsNamed(t.callee);
+        return defs.length === 1 && hashesParam(defs[0] as AstNode, t.idx);
+      })
+    );
+  };
   for (const lit of urlLiterals) {
     // An entry of an array read only at other constant indexes is never used.
     if (lit.array && lit.index !== undefined) {
@@ -6957,7 +7005,13 @@ function analyzeJs(
       : loose
         ? { loose }
         : undefined;
-    for (const u of lit.urls) col.url(u, hit(lit.offset), linked ? "link" : usage, req);
+    // An address kept only to be hashed (litfinch-zotero's file-name prefix from older versions)
+    // is an identifier, not a destination: every use of its name in this file declares it or goes
+    // into a digest, directly or through a function here that only hashes that argument. Whether
+    // another of the plugin's files names it waits until all are read (col.hashOnly).
+    if (usage === "unknown" && !linked && lit.binding && hashedName(lit.binding))
+      col.hashOnly.push({ name: lit.binding, file, urls: lit.urls, hit: hit(lit.offset) });
+    else for (const u of lit.urls) col.url(u, hit(lit.offset), linked ? "link" : usage, req);
     if (lit.binding && own(lit.offset) && col.namedUrls.size < 2000) {
       const named = col.namedUrls.get(lit.binding) ?? [];
       for (const u of lit.urls) if (named.length < 10 && !named.includes(u)) named.push(u);
@@ -7371,6 +7425,126 @@ function inDeadBranch(anc: AstNode[]): boolean {
     if (falsy && node(a.consequent) === child) return true;
   }
   return false;
+}
+
+/** Every node under `root` with the nodes above it (`anc` ends at the node). */
+function walkWithAncestors(
+  root: AstNode,
+  visit: (n: AstNode, anc: AstNode[]) => void,
+  anc: AstNode[] = [],
+): void {
+  anc.push(root);
+  visit(root, anc);
+  for (const [k, v] of Object.entries(root)) {
+    if (k === "type" || k === "start" || k === "end") continue;
+    for (const c of Array.isArray(v) ? v : [v]) {
+      const cn = node(c);
+      if (cn) walkWithAncestors(cn, visit, anc);
+    }
+  }
+  anc.pop();
+}
+
+/** A call's name, the last part of its callee: `digest` for `win.crypto.subtle.digest(…)`. */
+function calleeLast(call: AstNode): string {
+  const c = node(call.callee);
+  if (c?.type === "Identifier") return c.name as string;
+  if (c?.type === "MemberExpression" && !c.computed)
+    return (node(c.property)?.name as string) ?? "";
+  return "";
+}
+
+/**
+ * What an identifier at the end of `anc` is: the name a value is declared or set under (an object
+ * key, a class field, a variable, `this.x = …`), or a read of it.
+ */
+function identRole(anc: AstNode[]): "decl" | "read" {
+  const n = anc.at(-1);
+  const up = anc.at(-2);
+  if (!n || !up) return "read";
+  // `{ name }` hands the value on.
+  if (up.type === "Property" && up.shorthand) return "read";
+  if (
+    (up.type === "Property" ||
+      up.type === "PropertyDefinition" ||
+      up.type === "MethodDefinition") &&
+    node(up.key) === n &&
+    !up.computed
+  )
+    return "decl";
+  if (up.type === "VariableDeclarator" && node(up.id) === n) return "decl";
+  if (up.type === "MemberExpression" && node(up.property) === n && !up.computed) {
+    const top = anc.at(-3);
+    if (top?.type === "AssignmentExpression" && node(top.left) === up) return "decl";
+  }
+  return "read";
+}
+
+/**
+ * Where a read at the end of `anc` goes when it only feeds a call's argument: through `+`, a
+ * template literal and `encode(…)` (a TextEncoder), the call it ends in and the argument's
+ * position. Null when the value goes anywhere else (a method of it, a variable, a return).
+ */
+function hashTarget(anc: AstNode[]): { callee: string; idx: number } | null {
+  let i = anc.length - 1;
+  let cur = anc[i] as AstNode;
+  const first = anc[i - 1];
+  if (first?.type === "MemberExpression" && node(first.property) === cur && !first.computed) {
+    cur = first;
+    i--;
+  }
+  for (;;) {
+    const p = anc[i - 1];
+    if (!p) return null;
+    if ((p.type === "BinaryExpression" && p.operator === "+") || p.type === "TemplateLiteral") {
+      cur = p;
+      i--;
+      continue;
+    }
+    if ((p.type === "CallExpression" || p.type === "NewExpression") && node(p.callee) !== cur) {
+      const idx = nodes(p.arguments).indexOf(cur);
+      if (idx < 0) return null;
+      const last = calleeLast(p);
+      if (last === "encode") {
+        cur = p;
+        i--;
+        continue;
+      }
+      return { callee: last, idx };
+    }
+    return null;
+  }
+}
+
+/** Web Crypto's `digest(algorithm, data)`: the data argument is hashed. */
+const isDigest = (t: { callee: string; idx: number }) => t.callee === "digest" && t.idx === 1;
+
+/**
+ * Whether a function only hashes its parameter at `idx`: every read of it, and at least one, goes
+ * into a digest (litfinch-zotero's `hashPath(key)` hashes `key` into a file name). A name declared
+ * again inside the function, or a parameter that isn't a plain name, doesn't count.
+ */
+function hashesParam(fn: AstNode, idx: number): boolean {
+  const param = nodes(fn.params)[idx];
+  const body = node(fn.body);
+  if (param?.type !== "Identifier" || !body) return false;
+  const name = param.name as string;
+  let reads = 0;
+  let ok = true;
+  walkWithAncestors(body, (n, anc) => {
+    if (!ok || n.type !== "Identifier" || n.name !== name) return;
+    const up = anc.at(-2);
+    // `obj.key` names a property, not the parameter.
+    if (up?.type === "MemberExpression" && node(up.property) === n && !up.computed) return;
+    if (identRole(anc) === "decl") {
+      ok = false;
+      return;
+    }
+    const t = hashTarget(anc);
+    if (t && isDigest(t)) reads++;
+    else ok = false;
+  });
+  return ok && reads > 0;
 }
 
 function urlContext(anc: AstNode[]): {
@@ -8127,6 +8301,8 @@ interface InstallRead {
   noDeps: boolean;
   /** `--constraint` / `-c`: the files it names pin what the packages pull in. */
   constrained: boolean;
+  /** Installs nothing: `uv run --no-project python …` with no package named. */
+  nothing?: boolean;
 }
 
 /** What one package command installs, read from its words; null when no tool starts it. */
@@ -8148,6 +8324,9 @@ function readInstall(words: string[]): InstallRead | null {
     constrained: false,
   };
   let verb: string | null = RUNNER_TOOL.test(tool) && tool !== "pipx" ? "run" : null;
+  // `uv run --no-project`: no project environment. What `uv run` starts, read at its first word.
+  let noProject = false;
+  let target: string | null = null;
   for (; i < words.length; i++) {
     const w = words[i] as string;
     if (/^(&&?|\|\|?|;)$/.test(w)) break;
@@ -8172,6 +8351,7 @@ function readInstall(words: string[]): InstallRead | null {
       const value = () => inline ?? words[++i] ?? "";
       if (/^--(frozen|locked|require-hashes)$/.test(flag)) r.frozen = true;
       else if (flag === "--no-deps") r.noDeps = true;
+      else if (flag === "--no-project") noProject = true;
       const runner = RUNNER_TOOL.test(tool);
       if (SPEC_FLAG.has(flag) || (flag === "-p" && runner && tool !== "uvx")) r.specs.push(value());
       else if (REQ_FLAG.has(flag) || (flag === "-c" && (tool === "pip" || tool === "uv"))) {
@@ -8204,7 +8384,10 @@ function readInstall(words: string[]): InstallRead | null {
       if (!r.specs.length) r.specs.push(w);
       break;
     }
-    if (tool === "uv" && verb === "run") break;
+    if (tool === "uv" && verb === "run") {
+      target = w;
+      break;
+    }
     if (/^(install|i|add|create)$/.test(verb)) {
       // conda's interpreter isn't a package from npm or PyPI.
       if (!(tool === "conda" && /^python(=|$)/.test(w))) r.specs.push(w);
@@ -8214,6 +8397,22 @@ function readInstall(words: string[]): InstallRead | null {
   }
   r.tool = tool;
   if (tool === "python") return null;
+  // `uv run --no-project python …` with no package named (`--with`, `--with-requirements`) only
+  // finds or provides the interpreter and runs it: nothing is installed (zotero-pdf-pair starts its
+  // bundled bootstrap this way). A script run directly is left as before: its inline `# /// script`
+  // dependencies would still be installed.
+  if (
+    tool === "uv" &&
+    verb === "run" &&
+    noProject &&
+    !r.specs.length &&
+    !r.reqs &&
+    target !== null &&
+    toolOf(target) === "python"
+  ) {
+    r.nothing = true;
+    return r;
+  }
   // A project's dependencies: `uv sync`, `uv run` without `--with`, `npm ci`, `npm install` alone.
   if (
     (tool === "uv" && (verb === "sync" || (verb === "run" && !r.specs.length))) ||
@@ -8327,6 +8526,7 @@ function fullyPinned(text: string): boolean {
  * argument list with no package in it is a prefix other lists extend.
  */
 function runPin(col: Collector, r: InstallRead): Pin | null {
+  if (r.nothing) return null;
   // A project it ships with every dependency exact pins what it names (dependencies still float).
   const project = r.project ? shippedSpecs(col, r) : null;
   if (r.project)
@@ -11065,6 +11265,14 @@ export function analyzeXpi(input: AnalyzeInput): AnalyzeResult {
       }
       scanUnicode(col, file, htmlRanges);
     }
+  }
+
+  // An address one file keeps only to hash counts as an address after all if another of the
+  // plugin's files names it (a read there could send it anywhere).
+  for (const d of col.hashOnly) {
+    const named = new RegExp(`(^|[^\\w$])${d.name.replace(/\$/g, "\\$")}($|[^\\w$])`);
+    if (col.sources.some((f) => f !== d.file && named.test(f.text)))
+      for (const u of d.urls) col.url(u, d.hit, "unknown");
   }
 
   // zotero-plugin-toolkit's zotero:// bridges count when the build sets the toolkit up, and when

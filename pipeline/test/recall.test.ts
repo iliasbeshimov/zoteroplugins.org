@@ -2029,6 +2029,42 @@ describe("package installs and AI-written code (rating-facts sweep, 2026-09-26)"
     expect(pinning(users)).toMatchObject({ pinning: "unpinned", packages: ["pip"] });
   });
 
+  it("doesn't count `uv run --no-project python …` as an install (zotero-pdf-pair)", async () => {
+    const run = (args: string, extra: Record<string, string> = {}) =>
+      scanFiles({
+        "content/a.js": `const args = [${args}]; Subprocess.call({ command: uvPath, arguments: ["run", ...args] });`,
+        ...extra,
+      });
+    const bootstrap = `"--no-project", "--no-config", "--directory", dir, "--python", "3.12.13", "python", "-I", "-u", "managed_bootstrap.py"`;
+    // Only the interpreter: nothing installed, so no pinning from it (the run itself is still listed).
+    expect(pinning(await run(bootstrap))?.pinning).toBeUndefined();
+    // The installs it starts decide: hashes required makes them locked.
+    const locked = await scanFiles({
+      "content/a.js": `const args = [${bootstrap}]; Subprocess.call({ command: uvPath, arguments: ["run", ...args] });
+        Subprocess.call({ command: uvPath, arguments: ["pip", "install", "--require-hashes", "--no-deps", "-r", "requirements.txt"] });`,
+      "managed/requirements.txt": "httpx==0.27.0 --hash=sha256:00\n",
+    });
+    expect(pinning(locked)?.pinning).toBe("locked");
+    // Without the flag it's still a project's dependencies, and with no lock file, unpinned.
+    expect(pinning(await run(`"--python", "3.12.13", "python", "boot.py"`))?.pinning).toBe(
+      "unpinned",
+    );
+    // A package or a requirements file named on it is installed as before.
+    expect(
+      pinning(await run(`"--no-project", "--with", "httpx", "python", "boot.py"`))?.pinning,
+    ).toBe("unpinned");
+    expect(
+      pinning(await run(`"--no-project", "--with-requirements", "reqs.txt", "python", "boot.py"`))
+        ?.pinning,
+    ).toBe("unpinned");
+    // A script run directly may carry inline `# /// script` dependencies: unchanged.
+    expect(pinning(await run(`"--no-project", "boot.py"`))?.pinning).toBe("unpinned");
+    // The interpreter running pip still installs what pip names.
+    expect(
+      pinning(await run(`"--no-project", "python", "-m", "pip", "install", "requests"`))?.pinning,
+    ).toBe("unpinned");
+  });
+
   it("reads a shipped project's dependencies past an extra's brackets, and only the requirements files a command names (jadense-in-zotero)", async () => {
     const project = (deps: string) => ({
       "ocr/pyproject.toml": `[project]\nname = "ocr"\ndependencies = [${deps}]\n`,
@@ -3604,6 +3640,62 @@ def main():
 });
 
 describe("card details from the third precision check", () => {
+  it("doesn't take an address kept only to be hashed for a destination (litfinch-zotero)", async () => {
+    // A file name from older versions: the prefix and a key, hashed with SHA-256 in a helper.
+    const store = (extra: string) => `const Store = {
+        legacyStoragePrefix: "https://legacy.fixture-dev.org",
+        async hashPath(key) {
+          const digest = await win.crypto.subtle.digest("SHA-256", new win.TextEncoder().encode(key));
+          return PathUtils.join(dir, hex(digest) + ".json");
+        },
+        async legacyPath(session) { return this.hashPath(this.legacyStoragePrefix + session.key); },
+        ${extra}
+      };
+      fetch(Zotero.Prefs.get("extensions.x.baseURL") + "/api");`;
+    const hashed = await scanFiles({ "content/a.js": store("") });
+    expect(hostIn(hashed, "legacy.fixture-dev.org")).toBeUndefined();
+    // Hashed directly, in a template.
+    const direct = await scanFiles({
+      "content/a.js": `const SALT = "https://salt.fixture-dev.org/";
+        async function id(k) { return crypto.subtle.digest("SHA-256", new TextEncoder().encode(\`\${SALT}\${k}\`)); }`,
+    });
+    expect(hostIn(direct, "salt.fixture-dev.org")).toBeUndefined();
+    // Read anywhere else as well: still an address.
+    const fetched = await scanFiles({
+      "content/a.js": store(`async ping() { return fetch(this.legacyStoragePrefix + "/ping"); },`),
+    });
+    expect(hostIn(fetched, "legacy.fixture-dev.org")).toBeDefined();
+    const logged = await scanFiles({
+      "content/a.js": store(`show() { Zotero.debug(this.legacyStoragePrefix); },`),
+    });
+    expect(hostIn(logged, "legacy.fixture-dev.org")).toBeDefined();
+    // A helper that hashes its argument and also sends it.
+    const sends = await scanFiles({
+      "content/a.js": `const Store = {
+        prefix: "https://legacy.fixture-dev.org",
+        async hashPath(key) {
+          await fetch(key);
+          return win.crypto.subtle.digest("SHA-256", new win.TextEncoder().encode(key));
+        },
+        async legacyPath(s) { return this.hashPath(this.prefix + s.key); },
+      };`,
+    });
+    expect(hostIn(sends, "legacy.fixture-dev.org")).toBeDefined();
+    // Handed on in a shorthand property: still an address.
+    const handed = await scanFiles({
+      "content/a.js": `const SALT = "https://salt.fixture-dev.org/";
+        async function id(k) { return crypto.subtle.digest("SHA-256", new TextEncoder().encode(SALT + k)); }
+        setup({ SALT });`,
+    });
+    expect(hostIn(handed, "salt.fixture-dev.org")).toBeDefined();
+    // Named in another of the plugin's files: still an address.
+    const elsewhere = await scanFiles({
+      "content/a.js": store(""),
+      "content/b.js": `Zotero.debug(Store.legacyStoragePrefix);`,
+    });
+    expect(hostIn(elsewhere, "legacy.fixture-dev.org")).toBeDefined();
+  });
+
   it("doesn't take an XML namespace handed to a DOM …NS method for an address (zotero-validate)", async () => {
     const r = await scanFiles({
       "content/a.js": `const doi = entry.getElementsByTagNameNS("http://arxiv.fixture-ns.org/schemas/atom", "doi")[0];
