@@ -43,6 +43,13 @@ const M = {
 // These two are looked up by design: the reference text and the DOI go to the lookup services.
 const LOOKED_UP: (keyof typeof M)[] = ["paste", "doi"];
 
+type Reply = {
+  postData?: string;
+  root?: { nodeId: number };
+  nodeId?: number;
+  exceptionDetails?: unknown;
+  result?: { value?: unknown };
+};
 type Req = {
   url: string;
   host: string;
@@ -93,11 +100,18 @@ async function main() {
   await new Promise((r) => sock.addEventListener("open", r, { once: true }));
 
   let id = 0;
-  const pending = new Map<number, (v: unknown) => void>();
+  const pending = new Map<number, (v: Reply) => void>();
   const post = new Map<string, Req>();
   const byId = new Map<string, Req>();
   const send = (method: string, params: object = {}, sessionId?: string) =>
-    new Promise<any>((resolve) => {
+    new Promise<
+      Record<string, unknown> & {
+        postData?: string;
+        root?: { nodeId: number };
+        nodeId?: number;
+        result?: { value?: unknown; exceptionDetails?: unknown };
+      }
+    >((resolve) => {
       const n = ++id;
       pending.set(n, resolve);
       sock.send(JSON.stringify({ id: n, method, params, sessionId }));
@@ -280,7 +294,7 @@ async function main() {
     `﻿"Citation","Authors","Title","Source","Year","DOI","Abstract","Purpose"\r\n"Reopened, 2021","Reopened, A","A paper","A journal","2021","","","note ${M.csv}"\r\n`,
   );
   const doc = await send("DOM.getDocument", {});
-  const node = await send("DOM.querySelector", { nodeId: doc.root.nodeId, selector: "#mx-file" });
+  const node = await send("DOM.querySelector", { nodeId: doc.root?.nodeId, selector: "#mx-file" });
   await send("DOM.setFileInputFiles", { files: [csv], nodeId: node.nodeId });
   await sleep(1500);
   const seen = await ev(
@@ -320,7 +334,7 @@ async function main() {
     const hostsHit = [...new Set(hits.map((q) => q.host))];
     const allowed = LOOKED_UP.includes(name) ? LOOKUP_HOSTS : [];
     const bad = hostsHit.filter((h) => !allowed.includes(h));
-    (report as any)[`marker_${name}`] = {
+    report[`marker_${name}`] = {
       requests: hits.length,
       hosts: hostsHit,
       allowedHosts: allowed,
@@ -359,8 +373,10 @@ async function main() {
       .map((q) => `${q.host} <- ${q.headers.Referer || q.headers.referer || "(none)"}`),
   );
   report.referers = [...referers].sort();
-  report.dataLayerEntries = dl.length;
-  report.dataLayerMatrixEvents = dl.filter((s: string) => /matrix_(lookup|export)/.test(s));
+  report.dataLayerEntries = (dl as string[]).length;
+  report.dataLayerMatrixEvents = (dl as string[]).filter((s: string) =>
+    /matrix_(lookup|export)/.test(s),
+  );
 
   console.log(JSON.stringify(report, null, 2));
 }
