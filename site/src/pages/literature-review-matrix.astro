@@ -319,9 +319,8 @@ const graph = [
   }
   /* The tool is wide: it breaks out of the reading column on a computer. */
   .wide {
-    width: min(1560px, calc(100vw - 2 * var(--gutter)));
-    margin-left: 50%;
-    transform: translateX(-50%);
+    /* No transform here: it would make the toast's position:fixed relative to this box. */
+    margin-inline: calc(50% - min(780px, 50vw - var(--gutter)));
   }
   .tpl {
     list-style: none;
@@ -351,10 +350,12 @@ const graph = [
   #how h3 {
     margin: 12px 0 4px;
     font-size: 18px;
+    font-weight: 700;
     letter-spacing: -0.01em;
   }
   .steps {
-    padding-left: 22px;
+    list-style: decimal;
+    padding-left: 40px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -417,10 +418,12 @@ const graph = [
     resize: vertical;
   }
   .mx :global(.mx-cell) {
-    resize: vertical;
+    resize: none;
     min-height: 44px;
     field-sizing: content;
     min-width: 0;
+    border-color: var(--line);
+    overflow: hidden;
   }
   .mx :global(.mx-input) {
     min-height: 44px;
@@ -553,7 +556,29 @@ const graph = [
     border-color: var(--ink);
     color: var(--bg);
   }
+  progress::-webkit-progress-bar {
+    background: var(--line);
+  }
+  progress::-webkit-progress-value {
+    background: var(--accent);
+  }
+  progress::-moz-progress-bar {
+    background: var(--accent);
+  }
+  #mx-progress {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
   progress {
+    appearance: none;
+    border: 0;
+    height: 10px;
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--line);
+    accent-color: var(--accent);
     width: 220px;
     max-width: 100%;
     vertical-align: middle;
@@ -588,8 +613,13 @@ const graph = [
     padding: 8px;
     border-bottom: 1px solid var(--line);
     border-right: 1px solid var(--line);
-    min-width: 9rem;
-    max-width: 24rem;
+    width: 18rem;
+    min-width: 16rem;
+    max-width: 26rem;
+  }
+  .mx :global(.mx-table thead th) {
+    padding: 6px 8px;
+    vertical-align: middle;
   }
   .mx :global(.mx-table thead th) {
     position: sticky;
@@ -603,18 +633,113 @@ const graph = [
     left: 0;
     z-index: 1;
     background: var(--surface);
-    min-width: 13rem;
+    width: 19rem;
+    min-width: 19rem;
+    max-width: 19rem;
     box-shadow: 1px 0 0 var(--line-strong);
   }
   .mx :global(.mx-table thead .mx-sticky) {
     z-index: 3;
     background: var(--surface-2);
   }
-  .mx :global(.mx-userhead) {
-    display: table-cell;
+  .mx :global(.mx-headrow) {
+    display: flex;
+    align-items: center;
+    gap: 4px;
   }
-  .mx :global(.mx-userhead .mx-input) {
-    margin-bottom: 6px;
+  .mx :global(.mx-colname) {
+    flex: 1;
+    min-width: 0;
+    font: 650 14px var(--font-sans);
+    color: var(--ink);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 4px 6px;
+  }
+  .mx :global(.mx-colname:hover),
+  .mx :global(.mx-colname:focus) {
+    border-color: var(--line-strong);
+    background: var(--surface);
+  }
+  .mx :global(.mx-x) {
+    min-width: 32px;
+    min-height: 32px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--ink-3);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .mx :global(.mx-x:hover) {
+    color: var(--ser-fg);
+    background: var(--ser-bg);
+  }
+  .mx :global(.mx-addcol) {
+    width: 9rem;
+    min-width: 9rem;
+  }
+  .mx :global(.mx-paper) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    font-weight: 400;
+  }
+  .mx :global(.mx-cite) {
+    font-size: 15px;
+  }
+  .mx :global(.mx-title) {
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .mx :global(.mx-more) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+  }
+  .mx :global(.mx-more[hidden]) {
+    display: none;
+  }
+  .mx :global(.mx-holder) {
+    width: 100%;
+  }
+  .mx :global(.mx-field) {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-bottom: 8px;
+  }
+  .mx :global(.mx-field-l) {
+    font-size: 13px;
+    font-weight: 650;
+  }
+  .mx :global(.mx-skip) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .mx :global(.mx-skip:focus) {
+    position: static;
+    width: auto;
+    height: auto;
+    clip: auto;
+    min-height: 36px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font: 650 14px var(--font-sans);
   }
   .mx :global(.mx-abs-row td) {
     background: var(--code-bg);
@@ -738,13 +863,8 @@ const graph = [
     border-radius: var(--mx-r);
     background: var(--surface);
   }
-  .mx :global(.mx-card-cite) {
-    margin: 0;
+  .mx :global(.mx-card .mx-cite) {
     font-size: 17px;
-  }
-  .mx :global(.mx-card-title) {
-    margin: 0;
-    font-weight: 600;
   }
   .mx :global(.mx-card .mx-cell) {
     min-width: 0;
@@ -796,9 +916,7 @@ const graph = [
   }
   @media (max-width: 860px) {
     .wide {
-      width: 100%;
-      margin-left: 0;
-      transform: none;
+      margin-inline: 0;
     }
   }
 </style>

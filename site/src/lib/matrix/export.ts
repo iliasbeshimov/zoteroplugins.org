@@ -89,6 +89,7 @@ const TYPE: Record<string, string> = {
   "report-component": "RPRT",
   dissertation: "THES",
   "proceedings-article": "CONF",
+  dataset: "DATA",
 };
 export const risType = (type: string | undefined) => (type && TYPE[type]) || "GEN";
 
@@ -104,6 +105,12 @@ export function extraKey(name: string): string {
   const clean = oneLine(name.replace(/:/g, " ")).replace(/\s+/g, " ").trim() || "Column";
   return EXTRA_KEYS.has(normalizeExtraKey(clean)) ? `${clean} (matrix)` : clean;
 }
+
+/**
+ * Zotero strips tag-like text from Extra on import ("a<b>c" becomes "ac"): a space after a "<" that
+ * starts a letter, slash, "!" or "?" keeps it as text. "p < 0.05" and "n<30" are unchanged.
+ */
+export const extraValue = (v: string) => v.replace(/<(?=[A-Za-z/!?])/g, "< ");
 
 const authorsOf = (r: Row) =>
   r.bib.authors
@@ -133,7 +140,12 @@ export function risText(table: Table, opts: ExportOptions): Ris {
     tag("TY", risType(rec?.type));
     for (const a of authorsOf(r)) tag("AU", a);
     tag("TI", r.bib.title);
-    tag("T2", rec && !r.edited.source ? rec.container : r.bib.source);
+    // Where Zotero puts the container: T2 is the publication (or series, for a book); a conference's
+    // goes in C3 (Proceedings title); a thesis or dataset has none, and T2 would land in Extra.
+    const ty = risType(rec?.type);
+    const container = rec && !r.edited.source ? rec.container : r.bib.source;
+    if (ty === "CONF") tag("C3", container);
+    else if (ty !== "THES" && ty !== "DATA") tag("T2", container);
     tag("PY", r.bib.year);
     tag("VL", rec?.volume);
     tag("IS", rec?.issue);
@@ -160,7 +172,7 @@ export function risText(table: Table, opts: ExportOptions): Ris {
       );
     }
     if (opts.columnsInExtra)
-      for (const p of parts) tag("M2", `${extraKey(p.name)}: ${oneLine(p.v, " / ")}`);
+      for (const p of parts) tag("M2", `${extraKey(p.name)}: ${extraValue(oneLine(p.v, " / "))}`);
     out.push("ER  - ", "");
   }
   return { text: out.join("\r\n"), included: rows.length, left: table.rows.length - rows.length };

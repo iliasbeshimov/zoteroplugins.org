@@ -4,6 +4,7 @@ import {
   csvText,
   doiList,
   extraKey,
+  extraValue,
   filename,
   htmlTable,
   matrixCells,
@@ -242,9 +243,32 @@ describe("RIS", () => {
     const { text } = risText(sample(), { leaveOutAbstracts: true, columnsInExtra: true });
     const a = readRis(text)[0];
     expect(a.M2).toContain(
-      'Method: Thematic analysis, / six phases: "familiarise" & code <b>bold</b>',
+      'Method: Thematic analysis, / six phases: "familiarise" & code < b>bold< /b>',
     );
     expect(a.M2.every((l) => !l.includes("\n"))).toBe(true);
+  });
+
+  it("keeps tag-like text in Extra by spacing a '<' before a letter, slash, ! or ?", () => {
+    expect(extraValue("a<b>c")).toBe("a< b>c");
+    expect(extraValue("x<y")).toBe("x< y");
+    expect(extraValue("<!x; <?y; a<b>")).toBe("< !x; < ?y; a< b>");
+    expect(extraValue("</i>")).toBe("< /i>");
+    expect(extraValue("p < 0.05, <5, n<30")).toBe("p < 0.05, <5, n<30");
+  });
+
+  it("puts a conference's container in C3, and gives a thesis or dataset none; datasets are DATA", () => {
+    expect(risType("dataset")).toBe("DATA");
+    const t = sample();
+    for (const [type, tags] of [
+      ["proceedings-article", { C3: ["Qualitative Research in Psychology"], T2: undefined }],
+      ["dissertation", { C3: undefined, T2: undefined }],
+      ["dataset", { C3: undefined, T2: undefined }],
+    ] as const) {
+      if (t.rows[0].rec) t.rows[0].rec.type = type;
+      const a = readRis(risText(t, { leaveOutAbstracts: true, columnsInExtra: false }).text)[0];
+      expect(a.C3).toEqual(tags.C3);
+      expect(a.T2).toEqual(tags.T2);
+    }
   });
 
   it("names Zotero reads as fields get ' (matrix)'", () => {

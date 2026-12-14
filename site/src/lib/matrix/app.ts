@@ -427,40 +427,156 @@ export function mountMatrix(root: HTMLElement): void {
 
   const COL_LABEL = (name: string, r: Row) => `${name}, ${label(r)}`;
 
-  function stateCell(r: Row): HTMLElement {
-    const box = h("div", { class: "mx-state-box", "data-row": r.id });
+  /** Who, in a few words: the first three family names, then "et al.". */
+  function shortAuthors(r: Row): string {
+    const parts = r.bib.authors
+      .split(";")
+      .map((x) => x.trim())
+      .filter(Boolean);
+    if (!parts.length) return "";
+    const names = parts.slice(0, 3).map((x) => x.split(",")[0].trim());
+    return names.join(", ") + (parts.length > 3 ? " et al." : "");
+  }
+
+  const clip = (t: string) => (t.length > 120 ? `${t.slice(0, 117)}...` : t) || "Untitled";
+
+  const moreOpen = new Set<string>();
+
+  /**
+   * A paper as text, the same on a computer and a phone: citation, title, authors, source and
+   * year, DOI, the state, then the one action that fits the state, the abstract and "More".
+   */
+  function paperView(r: Row, abs: () => HTMLElement | null, skip?: HTMLElement): HTMLElement {
+    const box = h("div", { class: "mx-paper" });
+    const holder = h("div", { class: "mx-holder" });
     const word =
       r.confirmed && r.state === "found"
         ? "Found (you confirmed it)"
         : r.confirmed
           ? "Kept as you wrote it"
           : STATE_LABEL[r.state];
-    box.append(h("span", { class: `mx-state mx-state-${r.state}` }, word));
+    const meta = [
+      shortAuthors(r).replace(/\.$/, ""),
+      [r.bib.source, r.bib.year].filter(Boolean).join(" · "),
+    ]
+      .filter(Boolean)
+      .join(". ");
+    box.append(
+      h("strong", { class: "mx-cite" }, r.bib.citation || clip(r.input)),
+      r.bib.title ? h("span", { class: "mx-title" }, r.bib.title) : "",
+      h("span", { class: "mx-muted" }, meta),
+      doiCell(r),
+      h(
+        "div",
+        { class: "mx-badge-row" },
+        h("span", { class: `mx-state mx-state-${r.state}` }, word),
+      ),
+    );
     if (r.state === "check" && !r.candidates.length)
       box.append(h("span", { class: "mx-why" }, "No candidate to offer."));
+    if (r.state === "check") for (const c of r.candidates) box.append(candidateCard(r, c));
+
     const acts = h("div", { class: "mx-acts" });
     const add = (text: string, fn: () => void, extra = "") =>
       acts.append(
         h("button", { type: "button", class: `mx-btn mx-small ${extra}`, onclick: fn }, text),
       );
-    if (r.state === "found") add("Wrong paper?", () => openPicker(r, box));
-    if (r.state === "check") {
-      for (const c of r.candidates) box.append(candidateCard(r, c));
-    }
-    if (r.state === "notfound" || r.state === "check") add("Look again", () => openPicker(r, box));
+    if (r.state === "found") add("Wrong paper?", () => openPicker(r, holder));
+    if (r.state === "notfound") add("Look again", () => openPicker(r, holder));
     if (r.state === "error") add("Try again", () => retry(r));
     if (r.state === "pending") add("Continue", () => lookup([r]));
-    add("Paste a DOI", () => openDoiBox(r, box));
-    add("Keep my text, no match", () => {
+    acts.append(abstractToggle(r, abs));
+
+    const more = h("div", { class: "mx-more", role: "group", "aria-label": "More choices" });
+    more.hidden = !moreOpen.has(r.id);
+    const addMore = (text: string, fn: () => void, extra = "") =>
+      more.append(
+        h(
+          "button",
+          {
+            type: "button",
+            class: `mx-btn mx-small ${extra}`,
+            onclick: () => {
+              moreOpen.delete(r.id);
+              more.hidden = true;
+              toggle.setAttribute("aria-expanded", "false");
+              fn();
+            },
+          },
+          text,
+        ),
+      );
+    const toggle = h(
+      "button",
+      {
+        type: "button",
+        class: "mx-btn mx-small",
+        "aria-expanded": String(!more.hidden),
+        onclick: () => {
+          const on = more.hidden;
+          more.hidden = !on;
+          if (on) moreOpen.add(r.id);
+          else moreOpen.delete(r.id);
+          toggle.setAttribute("aria-expanded", String(on));
+        },
+      },
+      "More",
+    );
+    acts.append(toggle);
+    addMore("Edit details", () => openEdit(r, holder));
+    if (r.state === "check") addMore("Look again", () => openPicker(r, holder));
+    addMore("Paste a DOI", () => openDoiBox(r, holder));
+    addMore("Keep my text, no match", () => {
       snap();
       keepMine(r);
       updateRow(r);
       changed();
       toast("Kept your text for this row.", true);
     });
-    add("Delete row", () => deleteRow(r), "mx-danger");
-    box.append(acts);
+    addMore("Delete row", () => deleteRow(r), "mx-danger");
+    box.append(acts, more, holder);
+    if (skip) box.append(skip);
     return box;
+  }
+
+  /** Edit details: the record's fields as text boxes in a panel; typed-over fields are marked. */
+  function openEdit(r: Row, holder: HTMLElement) {
+    holder.querySelector(".mx-panel")?.remove();
+    const panel = h("div", {
+      class: "mx-panel",
+      role: "group",
+      "aria-label": "Edit details",
+      tabindex: "-1",
+    });
+    for (const k of BIB)
+      panel.append(
+        h(
+          "div",
+          { class: "mx-field" },
+          h("span", { class: "mx-field-l" }, BIB_LABEL[k]),
+          bibBox(r, k),
+        ),
+      );
+    panel.append(
+      h(
+        "div",
+        { class: "mx-acts" },
+        h(
+          "button",
+          {
+            type: "button",
+            class: "mx-btn mx-small mx-primary",
+            onclick: () => {
+              updateRow(r);
+              changed();
+            },
+          },
+          "Done",
+        ),
+      ),
+    );
+    holder.append(panel);
+    panel.focus();
   }
 
   function candidateCard(r: Row, c: NonNullable<Row["rec"]>): HTMLElement {
@@ -743,13 +859,10 @@ export function mountMatrix(root: HTMLElement): void {
     });
     const head = h("tr", {});
     head.append(h("th", { scope: "col", class: "mx-sticky" }, "Paper"));
-    for (const k of BIB.filter((x) => x !== "citation"))
-      head.append(h("th", { scope: "col" }, BIB_LABEL[k]));
-    head.append(h("th", { scope: "col" }, "State and choices"));
     for (const c of table.cols) {
       const name = h("input", {
         type: "text",
-        class: "mx-input mx-colname",
+        class: "mx-colname",
         "aria-label": "Column name",
         value: c.name,
       });
@@ -762,24 +875,29 @@ export function mountMatrix(root: HTMLElement): void {
         h(
           "th",
           { scope: "col", class: "mx-userhead" },
-          name,
           h(
-            "button",
-            {
-              type: "button",
-              class: "mx-btn mx-small",
-              "aria-label": `Remove the column ${c.name}`,
-              onclick: () => {
-                snap();
-                table.cols = table.cols.filter((x) => x !== c);
-                for (const r of table.rows) delete r.notes[c.id];
-                table.preset = "own";
-                renderAll();
-                changed();
-                toast(`Removed the column ${c.name}.`, true);
+            "div",
+            { class: "mx-headrow" },
+            name,
+            h(
+              "button",
+              {
+                type: "button",
+                class: "mx-x",
+                "aria-label": `Remove the column ${c.name}`,
+                title: "Remove this column",
+                onclick: () => {
+                  snap();
+                  table.cols = table.cols.filter((x) => x !== c);
+                  for (const r of table.rows) delete r.notes[c.id];
+                  table.preset = "own";
+                  renderAll();
+                  changed();
+                  toast(`Removed the column ${c.name}.`, true);
+                },
               },
-            },
-            "Remove",
+              "\u00d7",
+            ),
           ),
         ),
       );
@@ -787,7 +905,7 @@ export function mountMatrix(root: HTMLElement): void {
     head.append(
       h(
         "th",
-        { scope: "col" },
+        { scope: "col", class: "mx-addcol" },
         h(
           "button",
           {
@@ -823,17 +941,18 @@ export function mountMatrix(root: HTMLElement): void {
   /** A paper's two table rows: its cells, and the abstract's reading area under it. */
   function rowViews(r: Row, i: number): HTMLElement[] {
     const abs = h("tr", { class: "mx-abs-row", "data-abs": r.id });
-    const absCell = h("td", { colspan: String(BIB.length + 2 + table.cols.length) });
+    const absCell = h("td", { colspan: String(table.cols.length + 2) });
     abs.append(absCell);
     abs.hidden = !open.has(r.id);
     if (open.has(r.id)) absCell.append(abstractArea(r));
     const tr = h("tr", { "data-row": r.id });
     const first = h("th", { scope: "row", class: "mx-sticky" });
+    // Visually hidden until it has focus: a keyboard user can jump to the next paper's first box.
     const next = h(
       "button",
       {
         type: "button",
-        class: "mx-btn mx-small",
+        class: "mx-skip",
         "aria-label": `Next paper after ${label(r)}`,
         onclick: () => {
           const nextRow = body().querySelector<HTMLElement>(
@@ -844,40 +963,34 @@ export function mountMatrix(root: HTMLElement): void {
       },
       "Next paper",
     );
-    first.append(
-      bibBox(r, "citation", "mx-cite"),
-      h(
-        "div",
-        { class: "mx-badge-row" },
-        h("span", { class: `mx-state mx-state-${r.state}` }, STATE_LABEL[r.state]),
-      ),
-      h(
-        "div",
-        { class: "mx-acts" },
-        abstractToggle(r, () => abs.querySelector("td")),
-        next,
-      ),
-    );
+    first.append(paperView(r, () => abs.querySelector("td"), next));
     tr.append(first);
-    for (const k of BIB.filter((x) => x !== "citation"))
-      tr.append(h("td", {}, k === "doi" ? doiCell(r) : bibBox(r, k)));
-    tr.append(h("td", { class: "mx-statecell" }, stateCell(r)));
     for (const c of table.cols) tr.append(h("td", {}, noteBox(r, c.id, c.name)));
     tr.append(h("td", {}));
     return [tr, abs];
   }
 
+  /** Where the browser can't size a text box to its text (no field-sizing), do it by hand. */
+  const AUTOSIZE = typeof CSS !== "undefined" && CSS.supports?.("field-sizing", "content");
+  function grow(t: HTMLTextAreaElement) {
+    if (AUTOSIZE || !t.isConnected) return;
+    t.style.height = "auto";
+    t.style.height = `${t.scrollHeight + 2}px`;
+  }
+
   function noteBox(r: Row, id: string, name: string): HTMLElement {
     const t = h("textarea", {
       class: "mx-cell mx-note",
-      rows: 4,
+      rows: 3,
       "aria-label": COL_LABEL(name, r),
     });
     t.value = r.notes[id] ?? "";
     t.addEventListener("input", () => {
       r.notes[id] = t.value;
+      grow(t);
       changed();
     });
+    requestAnimationFrame(() => grow(t));
     return t;
   }
 
@@ -893,20 +1006,7 @@ export function mountMatrix(root: HTMLElement): void {
     if (open.has(r.id)) abs.append(abstractArea(r));
     const c = h("article", { class: "mx-card", role: "listitem", "data-row": r.id });
     c.append(
-      h("h3", { class: "mx-card-cite" }, r.bib.citation || "Untitled"),
-      h("p", { class: "mx-card-title" }, r.bib.title),
-      h(
-        "p",
-        { class: "mx-muted" },
-        [r.bib.authors, r.bib.source, r.bib.year].filter(Boolean).join(" · "),
-      ),
-      doiCell(r),
-      stateCell(r),
-      h(
-        "div",
-        { class: "mx-acts" },
-        abstractToggle(r, () => abs),
-      ),
+      paperView(r, () => abs),
       abs,
     );
     for (const col of table.cols) {
