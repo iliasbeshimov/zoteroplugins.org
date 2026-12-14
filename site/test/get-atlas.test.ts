@@ -51,6 +51,20 @@ describe("Atlas download named for a plugin", () => {
     expect(SLUG.test("zotero-legal-translators")).toBe(true);
   });
 
+  it("serves it as zotero-atlas+for-<pack>.xpi for a plugin pack; 404 for a pack that isn't one", async () => {
+    vi.stubGlobal("fetch", async () => new Response(XPI));
+    const r = await get("for-phd-students");
+    expect(r.status).toBe(200);
+    expect(r.headers.get("content-disposition")).toBe(
+      'attachment; filename="zotero-atlas+for-phd-students.xpi"',
+    );
+    expect(new Uint8Array(await r.arrayBuffer())).toEqual(XPI);
+    for (const s of ["for-undergraduates", "for-masters-students", "for-researchers"])
+      expect((await get(s)).status, s).toBe(200);
+    for (const s of ["for-cooks", "for-", "for-phd-students-1"])
+      expect((await get(s)).status, s).toBe(404);
+  });
+
   it("502, never a file, when GitHub's file doesn't match or can't be fetched", async () => {
     vi.stubGlobal("fetch", async () => new Response(new Uint8Array([1, 2, 3])));
     expect((await get("zoplicate")).status).toBe(502);

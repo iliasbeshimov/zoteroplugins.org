@@ -4,6 +4,7 @@
  * from, so once Atlas is in it knows which plugin you came for: it installs it (A+, A or B) or
  * opens its page. Only the name changes: the bytes are Atlas's own release from GitHub, served
  * only when they match the SHA-256 in /data/atlas-file.json. A slug with no plugin page is a 404.
+ * "for-<pack>" names a plugin pack (/for/<pack>): from 1.9.0 Atlas opens that pack instead.
  */
 
 interface Env {
@@ -16,6 +17,8 @@ interface Ctx {
 }
 
 export const SLUG = /^[a-z0-9][a-z0-9._-]{0,99}$/;
+/** The packs Atlas knows (START_PACKS in zotero-atlas/src/bootstrap.js). */
+export const PACK_SLUGS = ["undergraduates", "masters-students", "phd-students", "researchers"];
 
 const text = (body: string, status: number) =>
   new Response(body, {
@@ -32,8 +35,11 @@ export async function onRequestGet({ request, env, params }: Ctx): Promise<Respo
   ).toLowerCase();
   if (!SLUG.test(slug) || slug === "zotero-atlas") return text("Not found", 404);
   const origin = new URL(request.url).origin;
-  const page = await env.ASSETS.fetch(`${origin}/p/${slug}.json`);
-  if (!page.ok) return text("Not found", 404);
+  const pack = slug.startsWith("for-") && PACK_SLUGS.includes(slug.slice(4));
+  if (!pack) {
+    const page = await env.ASSETS.fetch(`${origin}/p/${slug}.json`);
+    if (!page.ok) return text("Not found", 404);
+  }
   const file = (await (await env.ASSETS.fetch(`${origin}/data/atlas-file.json`)).json()) as {
     url?: string | null;
     sha256?: string | null;
