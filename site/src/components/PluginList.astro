@@ -21,6 +21,8 @@ interface Props {
   compare?: boolean;
 }
 const { plugins, currentMajor, search = false, compare = false } = Astro.props;
+/** Needs in a visitor's words, offered under the search box; a press searches for one. */
+const EXAMPLES = ["my PDFs have random file names", "I lose track of which papers I have read"];
 const noEnCount = plugins.filter((p) => p.docsOnly).length;
 // Each grade's count with no filters on, so the buttons don't change width when the script fills
 // them in (which moved the cards below them once the page had painted).
@@ -44,6 +46,14 @@ const versions: [string, string][] = [
 ---
 
 <div class="plist" data-plugin-list data-compare={compare ? "1" : undefined}>
+  {/* Before the first paint: a page opened with a search (?q=) must not show the whole unsorted list while the search runs. The script at the end clears the mark with the results. */}
+  {
+    search && (
+      <script is:inline>
+        if (new URLSearchParams(location.search).get("q")?.trim()) document.currentScript.parentElement.dataset.pending = "1";
+      </script>
+    )
+  }
   {
     search && (
       <div class="searchbar">
@@ -62,6 +72,22 @@ const versions: [string, string][] = [
           </select>
         </label>
       </div>
+    )
+  }
+  {
+    search && (
+      <p class="askhint">
+        Say it in your own words, for example{" "}
+        {EXAMPLES.map((e, i) => (
+          <>
+            {i > 0 && " or "}
+            <button type="button" class="linkish" data-example data-track="search_example">
+              {e}
+            </button>
+          </>
+        ))}
+        .
+      </p>
     )
   }
   <div role="group" aria-label="Filters" class="bar">
@@ -99,7 +125,11 @@ const versions: [string, string][] = [
     Showing plugins whose file says <strong data-declares-what></strong>. <a href="/zotero-11" data-declares-more>What this means</a> · <button type="button" class="linkish" data-declares-clear>Show all</button>
   </p>
   <div class="rule-head counthead">
-    <span class="count" aria-live="polite"><span data-count>{plugins.length}</span> plugins</span>
+    <span class="count" aria-live="polite">
+      <span class="n"><span data-count>{plugins.length}</span> plugins</span>
+      <span class="searching">Searching…</span>
+      <span class="closer" data-closer hidden>Reading what each plugin does…</span>
+    </span>
     <label class="field">
       <span class="fl">Sort by</span>
       <select data-sort data-track="sort">
@@ -154,6 +184,7 @@ const versions: [string, string][] = [
 </div>
 
 <script>
+  import { cleanQuery, type Match, mergeHits, wantsMatch } from "../lib/match.ts";
   import { createIndex, search as runSearch, type SearchDoc, type SearchIndex } from "../lib/search.ts";
 
   const PAGE = 40;
@@ -227,23 +258,78 @@ const versions: [string, string][] = [
         })
         .catch(() => {
           loading = null; // the next keystroke tries again
+          if (root.dataset.pending) {
+            // No index: show the list as it is rather than "Searching…" for ever.
+            delete root.dataset.pending;
+          }
         });
       return loading;
     };
 
+    // A described need ("my PDFs have random file names") is also put to /api/match, which reads
+    // every plugin's summary; its picks then lead the keyword hits (lib/match.ts). One answer is
+    // kept per query for the visit. Any failure leaves the keyword results as they are.
+    const closer = root.querySelector<HTMLElement>("[data-closer]")!;
+    const matched = new Map<string, Match[] | null>();
+    let matchTimer = 0;
+    let asking = "";
+    async function askMatch(q: string) {
+      if (matched.has(q) || asking === q) return;
+      asking = q;
+      closer.hidden = false;
+      let found: Match[] | null = null;
+      try {
+        const r = await fetch("/api/match", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ q }),
+          signal: AbortSignal.timeout(4000),
+        });
+        const out = (await r.json()) as { status?: string; matches?: Match[] };
+        if (out.status === "ok" && Array.isArray(out.matches)) found = out.matches;
+      } catch {}
+      matched.set(q, found);
+      if (asking === q) {
+        asking = "";
+        closer.hidden = true;
+      }
+      if (cleanQuery(qInput?.value) === q) render();
+    }
+    /** Asks once typing has paused (at once for a page opened with ?q=); never for an automated browser. */
+    function wantMatch(q: string, keywordHits: number, wait: number) {
+      clearTimeout(matchTimer);
+      const cq = cleanQuery(q);
+      if (navigator.webdriver || matched.has(cq) || !wantsMatch(cq, keywordHits)) return false;
+      if (wait) matchTimer = window.setTimeout(() => void askMatch(cq), wait);
+      else void askMatch(cq);
+      return true;
+    }
+    // A page opened with ?q= waits for the model's answer, so the results appear once, in their
+    // final order. Only when the visitor came from a search box on this site: a link from
+    // elsewhere, or a crawler, gets the keyword results and asks nothing.
+    let firstQuery = qInput && document.referrer.startsWith(`${location.origin}/`) ? cleanQuery(qInput.value) : "";
+
     function render() {
       const q = qInput?.value.trim() ?? "";
-      // null: no query, every card is a hit. undefined: the index is still loading.
-      let hits: Map<string, number> | null | undefined = null;
+      // null: no query, every card is a hit.
+      let hits: Map<string, number> | null = null;
       if (q) {
-        if (index) {
-          const found = runSearch(index, q);
-          hits = found ? new Map(found.map((h) => [h.slug, h.score])) : null;
-        } else {
+        if (!index) {
+          // Still loading: leave the list as it is (hidden behind "Searching…" on a page opened
+          // with ?q=) rather than emptying it for a moment.
           void loadIndex();
-          hits = undefined;
+          return;
         }
-      }
+        const found = runSearch(index, q);
+        const cq = cleanQuery(q);
+        if (firstQuery === cq && !matched.has(cq) && wantMatch(q, found?.length ?? 0, 0)) return;
+        firstQuery = "";
+        const picks = matched.get(cq);
+        const merged = picks?.length ? mergeHits(found, picks) : found;
+        hits = merged ? new Map(merged.map((h) => [h.slug, h.score])) : null;
+        if (!matched.has(cq)) wantMatch(q, found?.length ?? 0, 700);
+      } else clearTimeout(matchTimer);
+      delete root.dataset.pending;
       const job = jobSel?.value ?? "";
       const zv = zSel.value;
       if (zv) root.dataset.zv = zv;
@@ -257,7 +343,6 @@ const versions: [string, string][] = [
         if (on.has("local") && d.local !== "1") continue;
         if (on.has("hidenoen") && d.noen === "1") continue;
         if (job && !(d.jobs ?? "").split(" ").includes(job)) continue;
-        if (hits === undefined) continue;
         const s = hits ? hits.get(d.slug ?? "") : 1;
         if (s !== undefined) pre.push([c, s]);
       }
@@ -286,11 +371,11 @@ const versions: [string, string][] = [
         container.appendChild(c);
         c.hidden = i >= limit;
       });
-      countEl.textContent = hits === undefined ? "…" : String(shown.length);
-      none.hidden = shown.length > 0 || hits === undefined;
+      countEl.textContent = String(shown.length);
+      none.hidden = shown.length > 0;
       more.hidden = shown.length <= limit;
       more.textContent = `Show more (${shown.length - limit} left)`;
-      if (hits !== undefined) reportSearch(shown.length);
+      reportSearch(shown.length);
     }
 
     // Once typing pauses, tell the click counts (lib/clicks.ts) what was searched and how many
@@ -345,6 +430,13 @@ const versions: [string, string][] = [
         render();
       });
     qInput?.addEventListener("focus", () => void loadIndex(), { once: true });
+    for (const b of root.querySelectorAll<HTMLButtonElement>("[data-example]"))
+      b.addEventListener("click", () => {
+        if (!qInput) return;
+        qInput.value = b.textContent?.trim() ?? "";
+        qInput.dispatchEvent(new Event("input", { bubbles: true }));
+        qInput.focus();
+      });
     // A new search ranks by match; refining one keeps the sort the viewer picked.
     let hadQuery = byMatch;
     qInput?.addEventListener("input", () => {
@@ -674,6 +766,41 @@ const versions: [string, string][] = [
   .count {
     font-size: 15px;
     font-weight: 650;
+  }
+  .count .closer {
+    margin-left: 10px;
+    font-weight: 400;
+    color: var(--ink-3);
+  }
+  /* A page opened with ?q=: one quiet "Searching…" until the results are ready. */
+  .count .searching,
+  .plist[data-pending] .count .n,
+  .plist[data-pending] .count .closer,
+  .plist[data-pending] .cards,
+  .plist[data-pending] .more {
+    display: none;
+  }
+  .plist[data-pending] .count .searching {
+    display: inline;
+  }
+  .plist[data-pending] {
+    min-height: 100vh;
+  }
+  .askhint {
+    margin: -8px 2px 0;
+    font-size: 14px;
+    color: var(--ink-3);
+  }
+  .askhint .linkish {
+    all: unset;
+    cursor: pointer;
+    color: var(--ink-2, var(--ink));
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .askhint .linkish:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
   }
   .cards {
     display: flex;
