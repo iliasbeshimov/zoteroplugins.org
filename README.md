@@ -54,7 +54,7 @@ Some of the most downloaded Zotero plugins are graded C. Each card shows the evi
 | [Awesome GPT](https://zoteroplugins.org/p/zotero-gpt) | 629k | it runs encrypted code we can't read, and 2 more findings |
 | [Zotero IF](https://zoteroplugins.org/p/zotero-if) | 607k | its code is obfuscated: deliberately scrambled, so we couldn't check all of it |
 | [AI Paper Chat](https://zoteroplugins.org/p/paper-chat-for-zotero) | 409k | updates itself outside Zotero's updater |
-| [Garden](https://zoteroplugins.org/p/garden-for-zotero) | 310k | it installs other add-ons |
+| [Garden](https://zoteroplugins.org/p/garden-for-zotero) | 311k | it installs other add-ons |
 | [Doc2X AI文档翻译解析插件](https://zoteroplugins.org/p/doc2xzoteroplugin9) | 209k | its code is obfuscated: deliberately scrambled, so we couldn't check all of it |
 | [Nutstore](https://zoteroplugins.org/p/zotero-plugin-nutstore) | 160k | its code is obfuscated in a bundled package (\@nutstore/sso-js), not in the plugin's own code |
 
