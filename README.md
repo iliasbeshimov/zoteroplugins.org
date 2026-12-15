@@ -28,7 +28,7 @@ needs from you and where it sends your data, with the evidence one click away.</
 <!-- Between the census: markers, `pnpm atlas profile` rewrites the text every night: edit
      pipeline/src/profile/readme.ts, not the text. -->
 <!-- census:numbers -->
-Counted by the census on 14 December 2026. This section is rewritten every night.
+Counted by the census on 15 December 2026. This section is rewritten every night.
 
 - **2,337** Zotero plugins tracked on GitHub
 - **1,889** listed in the catalogue
@@ -55,7 +55,7 @@ Some of the most downloaded Zotero plugins are graded C. Each card shows the evi
 | [Zotero IF](https://zoteroplugins.org/p/zotero-if) | 607k | its code is obfuscated: deliberately scrambled, so we couldn't check all of it |
 | [AI Paper Chat](https://zoteroplugins.org/p/paper-chat-for-zotero) | 407k | updates itself outside Zotero's updater |
 | [Garden](https://zoteroplugins.org/p/garden-for-zotero) | 309k | it installs other add-ons |
-| [Doc2X AI文档翻译解析插件](https://zoteroplugins.org/p/doc2xzoteroplugin9) | 208k | its code is obfuscated: deliberately scrambled, so we couldn't check all of it |
+| [Doc2X AI文档翻译解析插件](https://zoteroplugins.org/p/doc2xzoteroplugin9) | 209k | its code is obfuscated: deliberately scrambled, so we couldn't check all of it |
 | [Nutstore](https://zoteroplugins.org/p/zotero-plugin-nutstore) | 160k | its code is obfuscated in a bundled package (\@nutstore/sso-js), not in the plugin's own code |
 
 [All 96 plugins graded C](https://zoteroplugins.org/browse?grade=C)
