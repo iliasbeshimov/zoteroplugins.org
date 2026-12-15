@@ -16,7 +16,7 @@ needs from you and where it sends your data, with the evidence one click away.</
 </p>
 
 <p align="center">
-  <!-- census:badge --><a href="https://zoteroplugins.org/state-of-zotero-plugins"><img src="https://img.shields.io/badge/plugins%20tracked-2%2C337-5b3fc4" alt="2,337 plugins tracked"></a><!-- /census:badge -->
+  <!-- census:badge --><a href="https://zoteroplugins.org/state-of-zotero-plugins"><img src="https://img.shields.io/badge/plugins%20tracked-2%2C338-5b3fc4" alt="2,338 plugins tracked"></a><!-- /census:badge -->
   <a href="LICENSE"><img src="https://img.shields.io/badge/code-MIT-777" alt="Code: MIT"></a>
   <a href="data/LICENSE"><img src="https://img.shields.io/badge/data-CC%20BY%204.0-2f6fdb" alt="Data: CC BY 4.0"></a>
 </p>
@@ -30,15 +30,15 @@ needs from you and where it sends your data, with the evidence one click away.</
 <!-- census:numbers -->
 Counted by the census on 15 December 2026. This section is rewritten every night.
 
-- **2,337** Zotero plugins tracked on GitHub
-- **1,889** listed in the catalogue
-- **553** installed in a live Zotero and watched: 526 did just what they said
+- **2,338** Zotero plugins tracked on GitHub
+- **1,890** listed in the catalogue
+- **551** installed in a live Zotero and watched: 524 did just what they said
 
 | Grade | Means | Plugins | Share |
 | :---: | --- | ---: | ---: |
 | [**A+**](https://zoteroplugins.org/browse?grade=A%2B) | Recommended, tested in Zotero | 169 | 9% |
-| [**A**](https://zoteroplugins.org/browse?grade=A) | Recommended | 847 | 45% |
-| [**B**](https://zoteroplugins.org/browse?grade=B) | Use with care | 751 | 40% |
+| [**A**](https://zoteroplugins.org/browse?grade=A) | Recommended | 851 | 45% |
+| [**B**](https://zoteroplugins.org/browse?grade=B) | Use with care | 748 | 40% |
 | [**C**](https://zoteroplugins.org/browse?grade=C) | Not recommended | 96 | 5% |
 | [**–**](https://zoteroplugins.org/browse?grade=%E2%80%93) | Not graded yet | 26 | 1% |
 
@@ -53,8 +53,8 @@ Some of the most downloaded Zotero plugins are graded C. Each card shows the evi
 | [llm-for-zotero](https://zoteroplugins.org/p/llm-for-zotero) | 1.1M | its AI agent can run commands and code on your computer; by default its JavaScript runs without asking you |
 | [Awesome GPT](https://zoteroplugins.org/p/zotero-gpt) | 629k | it runs encrypted code we can't read, and 2 more findings |
 | [Zotero IF](https://zoteroplugins.org/p/zotero-if) | 607k | its code is obfuscated: deliberately scrambled, so we couldn't check all of it |
-| [AI Paper Chat](https://zoteroplugins.org/p/paper-chat-for-zotero) | 407k | updates itself outside Zotero's updater |
-| [Garden](https://zoteroplugins.org/p/garden-for-zotero) | 309k | it installs other add-ons |
+| [AI Paper Chat](https://zoteroplugins.org/p/paper-chat-for-zotero) | 409k | updates itself outside Zotero's updater |
+| [Garden](https://zoteroplugins.org/p/garden-for-zotero) | 310k | it installs other add-ons |
 | [Doc2X AI文档翻译解析插件](https://zoteroplugins.org/p/doc2xzoteroplugin9) | 209k | its code is obfuscated: deliberately scrambled, so we couldn't check all of it |
 | [Nutstore](https://zoteroplugins.org/p/zotero-plugin-nutstore) | 160k | its code is obfuscated in a bundled package (\@nutstore/sso-js), not in the plugin's own code |
 
