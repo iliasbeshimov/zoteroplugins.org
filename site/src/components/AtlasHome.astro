@@ -2,73 +2,94 @@
 import { bySlug } from "../lib/atlas.ts";
 import { atlasLink } from "../lib/links.ts";
 import AtlasIcon from "./AtlasIcon.astro";
+import GradeTag from "./GradeTag.astro";
 
 /**
  * The home page's section about Zotero Atlas, our plugin. It sits after "Most used": a visitor has
- * just seen the grades of plugins they probably have, and Atlas is how to see theirs and keep them
- * checked. It leads with the risk a plugin poses to the library and what Atlas does about it (a
- * backup before plugins install or update), says plainly that it's ours, and gives its own grade from its card.
+ * just seen the grades of plugins they probably have. One line names the risk a plugin poses to the
+ * library and what Atlas does first (a backup); six tiles then show everything Atlas does, one verb
+ * each, with a small picture of the Atlas screen it happens on. The pictures are decorative
+ * (aria-hidden): each tile's words carry its meaning. Grades shown in them come from the catalogue.
  */
-const own = bySlug()["zotero-atlas"];
-const points: [string, string][] = [
-  [
-    "Put your library back in one click.",
-    "Before a plugin installs or updates, and once a day, Atlas saves your items, notes, highlights, PDFs, plugins and their settings. Restoring puts them back as they were.",
-  ],
-  [
-    "Know if a plugin you have turns up with a security problem.",
-    "Atlas checks our list of known security problems every hour, and puts a warning above your library if one of yours is on it.",
-  ],
-  [
-    "Updates graded lower wait for you.",
-    "Zotero installs plugin updates by itself, unseen. With Atlas, an update to a plugin listed here installs once we've checked it, usually within a day; one graded lower waits for you to choose, and you can usually go back to the version you had.",
-  ],
-  ["See your plugins' grades, and install in one click.", "Each grade appears next to the plugin in Zotero's own Plugins window, and Atlas installs the exact file we checked."],
-];
+const all = bySlug();
+const own = all["zotero-atlas"];
+const pick = (slug: string) => all[slug];
+const found = pick("zoplicate");
+const checked = pick("zotero-format-metadata");
 ---
 
 <section class="atlas-home" aria-labelledby="atlas-h" data-atlas-pitch>
   <div class="in">
-    <div class="txt">
-      <span class="eyebrow"><AtlasIcon size={26} /> Zotero Atlas · free, from us</span>
-      <h2 id="atlas-h">Your library, backed up<br />before plugins install or update.</h2>
-      <p class="lede">
-        Zotero Atlas, our free plugin, looks after the plugins you have, from inside Zotero. Backups stay on your
-        computer, or in a folder you pick, such as Google Drive. Atlas itself never uploads your library anywhere.
-      </p>
-      <ul>
-        {
-          points.map(([b, t]) => (
-            <li>
-              <span class="tick" aria-hidden="true" />
-              <span>
-                <strong>{b}</strong> {t}
-              </span>
-            </li>
-          ))
-        }
-      </ul>
-      <div class="acts">
-        <a href={atlasLink("home-section")} class="go">Get Zotero Atlas, free <span aria-hidden="true">→</span></a>
-        <a href={`${atlasLink("home-section")}#backups`} class="more">How backups work</a>
-      </div>
-      <p class="fine">
-        For Zotero 7 to 11 on Mac, Windows and Linux. It never sends your library, notes or files: only your list of
-        plugins, which one click in its About tab turns off.
-        {own && <> Made by us and graded by the same rules: <a href={`/p/${own.slug}`}>Zotero Plugins grade {own.grade}</a>.</>}
-      </p>
+    <span class="eyebrow"><AtlasIcon size={26} /> Zotero Atlas · free, from us</span>
+    <h2 id="atlas-h">One bad plugin can cost you years of notes. <span class="soft">Atlas backs up your library first.</span></h2>
+    <ul class="tiles">
+      <li>
+        <div class="vis" aria-hidden="true">
+          <div class="search">merge duplicates</div>
+          {found && <div class="card row">{found.name}<GradeTag grade={found.grade} size="xs" /></div>}
+        </div>
+        <span class="verb">Find</span>
+        <h3>Ask for the job, get the plugin.</h3>
+        <p>Search for what you need. See only plugins that work with your Zotero.</p>
+      </li>
+      <li>
+        <div class="vis" aria-hidden="true">
+          {checked && (
+            <div class="card">
+              <div class="row">{checked.name}<GradeTag grade={checked.grade} size="xs" /></div>
+              <div class="row note">Every code check came out low.</div>
+            </div>
+          )}
+        </div>
+        <span class="verb">Check</span>
+        <h3>Know what it does before you install.</h3>
+        <p>We read the code of every release. Its grade shows right in Zotero.</p>
+      </li>
+      <li>
+        <div class="vis" aria-hidden="true">
+          <div class="card">
+            <div class="row"><b>Before a plugin update</b><span class="rb">Restore…</span></div>
+            <div class="row note">Today 8:02 · daily<span class="rb">Restore…</span></div>
+          </div>
+        </div>
+        <span class="verb">Back up</span>
+        <h3>Undo any plugin.</h3>
+        <p>Your items, notes, PDFs and settings, saved first. One click puts them back.</p>
+      </li>
+      <li>
+        <div class="vis" aria-hidden="true">
+          <div class="pill warn"><b>A plugin you have</b> has a known security problem. <u>What to do</u></div>
+        </div>
+        <span class="verb">Warn</span>
+        <h3>Hear if one turns bad.</h3>
+        <p>Atlas checks every hour and puts a warning above your library.</p>
+      </li>
+      <li>
+        <div class="vis" aria-hidden="true">
+          <div class="pill wait"><b>Update 2.4.0</b> is graded lower. Waiting for you.<br /><u>Go back to 2.3.1</u></div>
+        </div>
+        <span class="verb">Update</span>
+        <h3>Risky updates wait.</h3>
+        <p>An update we grade lower waits for you, and you can go back a version.</p>
+      </li>
+      <li>
+        <div class="vis" aria-hidden="true">
+          <div class="pill ok"><b>Your plugins</b> and their settings, ready to install on this computer</div>
+        </div>
+        <span class="verb">Move</span>
+        <h3>Same plugins on a new computer.</h3>
+        <p>Save your list, open it there, and Atlas installs the files we checked.</p>
+      </li>
+    </ul>
+    <div class="acts">
+      <a href={atlasLink("home-section")} class="go">Get Zotero Atlas, free <span aria-hidden="true">→</span></a>
+      <a href={`${atlasLink("home-section")}#backups`} class="more">How backups work</a>
     </div>
-    <figure>
-      <img
-        src="/atlas/backups-tab.png"
-        width="1442"
-        height="726"
-        loading="lazy"
-        decoding="async"
-        alt="Zotero Atlas's Backups tab: your library is backed up, kept in ~/Zotero Atlas Backups. Two restore points, each with a Restore button: today 8:29 AM, before updating ZotMoov 1.2.32 → 1.2.34, and today 8:27 AM, the first full backup."
-      />
-      <figcaption>In Zotero Atlas: a restore point from just before a plugin updated</figcaption>
-    </figure>
+    <p class="fine">
+      For Zotero 7 to 11 on Mac, Windows and Linux. Atlas never uploads your library, notes or files: it sends only your
+      list of plugins, which one click in its About tab turns off.
+      {own && <> Made by us and graded by the same rules: <a href={`/p/${own.slug}`}>Zotero Plugins grade {own.grade}</a>.</>}
+    </p>
   </div>
 </section>
 
@@ -86,16 +107,9 @@ const points: [string, string][] = [
     margin: 0 auto;
     box-sizing: border-box;
     padding: 56px var(--gutter);
-    display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-    gap: 56px;
-    align-items: center;
-  }
-  .txt {
     display: flex;
     flex-direction: column;
     gap: 18px;
-    min-width: 0;
   }
   .eyebrow {
     display: inline-flex;
@@ -111,54 +125,130 @@ const points: [string, string][] = [
   }
   h2 {
     margin: 0;
-    font-size: 40px;
-    line-height: 1.08;
+    max-width: 18em;
+    font-size: 44px;
+    line-height: 1.06;
     letter-spacing: -0.03em;
     font-weight: 780;
     text-wrap: balance;
   }
-  .lede {
-    margin: 0;
-    font-size: 18px;
-    line-height: 1.45;
-    max-width: 38em;
+  .soft {
+    color: var(--atlas-ink-2);
   }
-  ul {
+  .tiles {
     list-style: none;
-    margin: 0;
+    margin: 18px 0 8px;
     padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .tiles li {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
+    padding: 18px;
+    border: 1px solid var(--atlas-line);
+    border-radius: 16px;
+    background: color-mix(in oklab, var(--atlas-ink) 3%, var(--atlas-bg));
   }
-  li {
-    display: flex;
-    gap: 12px;
-    font-size: 16px;
+  .verb {
+    font-size: 12px;
+    font-weight: 750;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: color-mix(in oklab, #c4412b 78%, var(--atlas-ink));
+  }
+  h3 {
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    font-weight: 760;
+  }
+  .tiles p {
+    margin: 0;
+    font-size: 15px;
     line-height: 1.45;
+    color: var(--atlas-ink-2);
   }
-  li strong {
-    font-weight: 700;
+  /* The pictures: small pieces of Atlas's own (light) screens, light in dark mode too. */
+  .vis {
+    height: 104px;
+    margin-bottom: 6px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.35;
+    color: #1c1917;
+    /* Atlas's screens are light: keep the light-mode grade colours in dark mode too. */
+    --g-ap: oklch(0.38 0.08 170);
+    --g-ap-on: oklch(0.99 0 0);
+    --g-a: oklch(0.5 0.11 160);
+    --g-a-on: oklch(0.99 0 0);
+    --g-b: oklch(0.8 0.14 85);
+    --g-b-on: oklch(0.25 0.03 80);
+    --g-c: oklch(0.52 0.19 28);
+    --g-c-on: oklch(0.99 0 0);
   }
-  .tick {
+  .card {
+    background: #fff;
+    border: 1px solid #e7e5e4;
+    border-radius: 10px;
+    box-shadow: 0 8px 20px -12px rgb(28 25 23 / 0.3);
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 12px;
+  }
+  .row + .row {
+    border-top: 1px solid #f0efed;
+  }
+  .note {
+    color: #78716c;
+  }
+  .rb {
     flex: none;
-    width: 20px;
-    height: 20px;
-    margin-top: 2px;
-    border-radius: 50%;
-    background: var(--atlas-btn);
-    position: relative;
+    border: 1px solid #c7c5c2;
+    border-radius: 5px;
+    padding: 2px 8px;
+    background: #f5f5f4;
+    font-size: 12px;
   }
-  .tick::after {
-    content: "";
-    position: absolute;
-    left: 7px;
-    top: 4px;
-    width: 4px;
-    height: 8px;
-    border: solid var(--atlas-btn-ink);
-    border-width: 0 2px 2px 0;
-    transform: rotate(45deg);
+  .search {
+    background: #fff;
+    border: 1px solid #d6d3d1;
+    border-radius: 999px;
+    padding: 8px 14px;
+  }
+  .search::before {
+    content: "⌕ ";
+    color: #78716c;
+  }
+  .pill {
+    border-radius: 10px;
+    padding: 10px 12px;
+    border: 1px solid;
+  }
+  .warn {
+    background: #fdecea;
+    border-color: #f3b8ae;
+    color: #8a2414;
+  }
+  .wait {
+    background: #fff7e6;
+    border-color: #f0d49a;
+    color: #7a5212;
+  }
+  .ok {
+    background: #eaf6ee;
+    border-color: #b9dcc5;
+    color: #1f5a37;
   }
   .acts {
     display: flex;
@@ -196,54 +286,33 @@ const points: [string, string][] = [
     font-size: 13.5px;
     line-height: 1.5;
     color: var(--atlas-ink-2);
-    max-width: 44em;
+    max-width: 52em;
   }
   .fine a {
     color: inherit;
     font-weight: 600;
-  }
-  figure {
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    min-width: 0;
-  }
-  img {
-    display: block;
-    width: 100%;
-    height: auto;
-    border-radius: 14px;
-    border: 1px solid var(--atlas-line);
-    box-shadow: 0 18px 40px -18px rgb(28 25 23 / 0.35);
-    background: #fff;
-  }
-  figcaption {
-    font-size: 13px;
-    color: var(--atlas-ink-2);
-    text-align: center;
   }
   @media (max-width: 960px) {
     .atlas-home {
       margin-top: 40px;
     }
     .in {
-      grid-template-columns: 1fr;
-      gap: 28px;
       padding-top: 36px;
       padding-bottom: 36px;
     }
     h2 {
       font-size: 30px;
     }
-    .lede {
-      font-size: 16.5px;
+    .tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    li {
-      font-size: 15px;
+  }
+  @media (max-width: 600px) {
+    .tiles {
+      grid-template-columns: 1fr;
     }
-    figure {
-      max-width: 520px;
+    .vis {
+      height: auto;
     }
   }
 </style>
