@@ -43,6 +43,23 @@ interface CachedFeed {
 const MAX_MANIFEST_BYTES = 2 * 1024 * 1024;
 
 /**
+ * GitHub serves a release file from a signed, short-lived address (release-assets or objects
+ * .githubusercontent.com, with the signature in the query). Only the host and path say where the
+ * file lives; the signature changes on every request and must not reach published data.
+ */
+export function unsigned(url: string): string {
+  try {
+    const u = new URL(url);
+    if (!/^(?:release-assets|objects)\.githubusercontent\.com$/.test(u.hostname) || !u.search)
+      return url;
+    u.search = "";
+    return u.toString();
+  } catch {
+    return url;
+  }
+}
+
+/**
  * GET with ETag / Last-Modified revalidation. A 304, or a failed request with something cached,
  * serves the cached copy.
  */
@@ -62,7 +79,7 @@ export async function fetchUpdateText(
   const fromCache = (c: CachedFeed) => ({
     status: c.status,
     text: c.text,
-    finalUrl: c.finalUrl ?? url,
+    finalUrl: unsigned(c.finalUrl ?? url),
     modifiedAt: isoTime(c.lastModified),
   });
   const headers: Record<string, string> = { "user-agent": userAgent, accept: "application/json" };
@@ -91,9 +108,14 @@ export async function fetchUpdateText(
     lastModified,
     status: res.status,
     text,
-    finalUrl: res.url || url,
+    finalUrl: unsigned(res.url || url),
   });
-  return { status: res.status, text, finalUrl: res.url || url, modifiedAt: isoTime(lastModified) };
+  return {
+    status: res.status,
+    text,
+    finalUrl: unsigned(res.url || url),
+    modifiedAt: isoTime(lastModified),
+  };
 }
 
 /** The update address's file as we last fetched it, without a request (offline rebuilds). */
