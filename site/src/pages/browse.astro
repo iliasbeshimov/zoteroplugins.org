@@ -9,10 +9,11 @@ import { clip, pageTitle } from "../lib/meta.ts";
 const plugins = shownPlugins();
 ---
 
-<Base title={pageTitle(`All ${plugins.length.toLocaleString("en-GB")} Zotero plugins, checked and graded`)} description={clip(`Search all ${plugins.length.toLocaleString("en-GB")} Zotero plugins by what you want them to do, and filter by your Zotero version, API keys, documentation language and grade.`)}>
+<Base title={pageTitle(`All ${plugins.length.toLocaleString("en-GB")} Zotero plugins, checked and graded`)} description={clip(`Search all ${plugins.length.toLocaleString("en-GB")} Zotero plugins (also called add-ons or extensions) by what they do; filter by Zotero version, API keys, docs language and grade.`)}>
   <SiteHeader active="browse" />
   <main class="wrap">
     <h1>Find a Zotero plugin for the job</h1>
+    <p class="sub">Zotero plugins, also called add-ons or extensions, each graded from a check of its code.</p>
     <PluginList plugins={plugins} currentMajor={CURRENT_ZOTERO_MAJOR()} search />
   </main>
   <SiteFooter />
@@ -33,6 +34,12 @@ const plugins = shownPlugins();
     line-height: 1.05;
     letter-spacing: -0.035em;
     font-weight: 760;
+  }
+  .sub {
+    margin: -12px 0 0;
+    font-size: 17px;
+    line-height: 1.45;
+    color: var(--ink-2);
   }
   @media (max-width: 720px) {
     .wrap {
