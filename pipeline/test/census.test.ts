@@ -339,8 +339,10 @@ describe("helpers", () => {
     const doc = JSON.parse(
       await readFile(new URL("../../data/advisories.json", import.meta.url), "utf8"),
     );
+    // The live file may have no open advisory (they move to `past` when lifted): borrow one either way.
+    const { liftedAt: _lifted, ...sample } = doc.advisories[0] ?? doc.past[0];
     doc.advisories = [
-      { ...doc.advisories[0], freeze: [{ repo: "dev/hijacked", after: "2026-12-02T21:04:11Z" }] },
+      { ...sample, freeze: [{ repo: "dev/hijacked", after: "2026-12-02T21:04:11Z" }] },
     ];
     const file = join(await mkdtemp(join(tmpdir(), "freeze-")), "advisories.json");
     await writeFile(file, JSON.stringify(doc));
