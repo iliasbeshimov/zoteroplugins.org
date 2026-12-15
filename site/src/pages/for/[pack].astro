@@ -2,10 +2,10 @@
 import GradeTag from "../../components/GradeTag.astro";
 import PluginIcon from "../../components/PluginIcon.astro";
 import Guide from "../../layouts/Guide.astro";
-import { allPlugins, bySlug, CURRENT_ZOTERO_MAJOR, capFirst, fmtDate, type Plugin } from "../../lib/atlas.ts";
+import { allPlugins, CURRENT_ZOTERO_MAJOR, capFirst, fmtDate, type Plugin } from "../../lib/atlas.ts";
 import { breadcrumb, itemList, modifiedAt, PUBLISHER } from "../../lib/guides.ts";
 import { mailto, SITE } from "../../lib/links.ts";
-import { countWord, type Pack, PACKS, packPath, packPdf, packPdfName, packTitle, resolvePack } from "../../lib/packs.ts";
+import { atlasPackFile, atlasPackHref, atlasPackReady, countWord, type Pack, PACKS, packPath, packPdf, packPdfName, packTitle, resolvePack } from "../../lib/packs.ts";
 
 /**
  * One plugin pack: a task per row, the plugin for it and why this reader wants it. Printed (or
@@ -36,13 +36,8 @@ const meta = (p: Plugin) =>
     .join(" · ");
 const suggest = mailto(`Plugin packs: ${pack.name}`);
 const host = SITE.replace(/^https:\/\//, "");
-/**
- * Atlas named for this pack (functions/get/zotero-atlas/[slug].ts): the release we checked, saved
- * as zotero-atlas+for-<pack>.xpi. From 1.9.0 Atlas reads that name and opens this pack, so the box
- * shows once the catalogue lists 1.9.0 or later. On screen only, never in print or the PDF.
- */
-const [atlasMaj = 0, atlasMin = 0] = (bySlug()["zotero-atlas"]?.version ?? "").split(".").map(Number);
-const atlasPack = atlasMaj > 1 || (atlasMaj === 1 && atlasMin >= 9);
+/** Atlas named for this pack: on screen only, never in print or the PDF. */
+const atlasPack = atlasPackReady();
 
 const graph = [
   {
@@ -86,7 +81,7 @@ const graph = [
         <p>
           Zotero Atlas, our free plugin, opens this pack inside Zotero, so each plugin installs in one click: the release we checked. It backs up your library on your computer first, in case anything goes wrong.
         </p>
-        <a class="btn btn-dark" href={`/get/zotero-atlas/for-${pack.slug}`} download={`zotero-atlas+for-${pack.slug}.xpi`}>
+        <a class="btn btn-dark" href={atlasPackHref(pack)} download={atlasPackFile(pack)}>
           Get Zotero Atlas for this pack
         </a>
         <p class="how">In Zotero, open Tools → Plugins and drag the file in. Atlas opens this pack once it's installed.</p>

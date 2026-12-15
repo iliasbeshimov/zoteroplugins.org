@@ -5,7 +5,7 @@ import Guide from "../../layouts/Guide.astro";
 import { CURRENT_ZOTERO_MAJOR } from "../../lib/atlas.ts";
 import { breadcrumb, modifiedAt, PUBLISHER } from "../../lib/guides.ts";
 import { mailto, SITE } from "../../lib/links.ts";
-import { countWord, PACKS, packPath, packPdf, packPdfName, packTitle, resolvePack } from "../../lib/packs.ts";
+import { atlasPackFile, atlasPackHref, atlasPackReady, countWord, PACKS, packPath, packPdf, packPdfName, packTitle, resolvePack } from "../../lib/packs.ts";
 
 /** The plugin packs: one card per kind of reader, each naming its plugins and linking its PDF. */
 const path = "/for";
@@ -14,6 +14,8 @@ const cur = CURRENT_ZOTERO_MAJOR();
 const packs = PACKS.map((pack) => ({ pack, picks: resolvePack(pack) }));
 const description = `Five or six Zotero plugins for each stage of academic work: undergraduates, master's students, PhD students, and researchers and faculty. Each plugin is graded B or better after a check of its code and works with Zotero ${cur}.`;
 const suggest = mailto("Plugin packs: a suggestion");
+/** Each card installs its whole pack through Zotero Atlas once the catalogue lists Atlas 1.9.0. */
+const atlasPack = atlasPackReady();
 
 const graph = [
   {
@@ -38,6 +40,14 @@ const graph = [
     </p>
   </Fragment>
 
+  {
+    atlasPack && (
+      <p class="atlas-how">
+        <strong>Install a whole pack in one go.</strong> The Install button downloads Zotero Atlas, our free plugin. In Zotero, open Tools → Plugins and drag the file in: Atlas opens the pack, backs up your library on your computer, then installs the plugins you tick, each the release we checked.
+      </p>
+    )
+  }
+
   <ul class="packs">
     {
       packs.map(({ pack, picks }) => (
@@ -61,9 +71,20 @@ const graph = [
             ))}
           </ol>
           <div class="acts">
-            <a class="btn btn-dark" href={packPath(pack)}>
-              See the {countWord(picks.length)} plugins
-            </a>
+            {atlasPack ? (
+              <>
+                <a class="btn btn-dark" href={atlasPackHref(pack)} download={atlasPackFile(pack)}>
+                  Install all {countWord(picks.length)}
+                </a>
+                <a class="btn" href={packPath(pack)}>
+                  See the plugins
+                </a>
+              </>
+            ) : (
+              <a class="btn btn-dark" href={packPath(pack)}>
+                See the {countWord(picks.length)} plugins
+              </a>
+            )}
             <a class="btn" href={packPdf(pack)} download={packPdfName(pack)}>
               PDF
             </a>
@@ -89,6 +110,20 @@ const graph = [
 </Guide>
 
 <style>
+  .atlas-how {
+    max-width: 860px;
+    margin: 0 0 20px;
+    padding: 14px 18px;
+    background: var(--surface-2);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    font-size: 15.5px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .atlas-how strong {
+    color: var(--ink);
+  }
   .packs {
     margin: 0;
     padding: 0;

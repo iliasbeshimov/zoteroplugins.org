@@ -58,3 +58,15 @@ export const packPath = (pack: Pack) => `/for/${pack.slug}`;
 export const packPdf = (pack: Pack) => `/for/${pack.slug}.pdf`;
 /** The file name a downloaded PDF is saved under. */
 export const packPdfName = (pack: Pack) => `zotero-plugins-for-${pack.slug}.pdf`;
+
+/**
+ * Atlas named for a pack (functions/get/zotero-atlas/[slug].ts): the release we checked, saved as
+ * zotero-atlas+for-<pack>.xpi. From 1.9.0 Atlas reads that name and opens the pack, where its
+ * plugins install together, so the links show once the catalogue lists 1.9.0 or later.
+ */
+export function atlasPackReady(): boolean {
+  const [maj = 0, min = 0] = (bySlug()["zotero-atlas"]?.version ?? "").split(".").map(Number);
+  return maj > 1 || (maj === 1 && min >= 9);
+}
+export const atlasPackHref = (pack: Pack) => `/get/zotero-atlas/for-${pack.slug}`;
+export const atlasPackFile = (pack: Pack) => `zotero-atlas+for-${pack.slug}.xpi`;
