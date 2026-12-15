@@ -7,8 +7,8 @@
  * "Our picks": plugins we chose by hand, each with a picture from its own README
  * (site/public/shots/<slug>.jpg, at most 1200px wide). Picked for a grade of A or A+, a release
  * that works with the current Zotero, and a screenshot that shows what it does. Nobody pays to be
- * here. The site shows the first three that still qualify; Zotero Atlas shows the first three the
- * reader hasn't installed, so the list is longer than three. A pick whose plugin stops being
+ * here. The order turns every week (weekPicks): the site shows the first three that still qualify,
+ * Zotero Atlas the first three the reader hasn't installed. A pick whose plugin stops being
  * listed or stops working drops out until it's replaced. A pick made by the people who run this
  * site is marked `ours` and always shows a "Made by us" label; it has to qualify the same way.
  */
@@ -103,10 +103,92 @@ export const PICKS: Pick[] = [
     h: 567,
     alt: "A references window from Semantic Scholar listing a paper's cited works, each with an Add button, and an abstract",
   },
+  {
+    slug: "notero",
+    shot: "/shots/notero.jpg",
+    w: 734,
+    h: 459,
+    alt: "A Zotero item beside the Notion database Notero syncs it into, with a Syncing items to Notion progress note",
+  },
+  {
+    slug: "scite-zotero-plugin",
+    shot: "/shots/scite-zotero-plugin.jpg",
+    w: 960,
+    h: 600,
+    alt: "Item list columns counting the citations that support, contrast or mention each paper, and Scite's section in the item pane",
+  },
+  {
+    slug: "zotero-excalidraw",
+    shot: "/shots/zotero-excalidraw.jpg",
+    w: 960,
+    h: 600,
+    alt: "An Excalidraw whiteboard open in a Zotero tab, with a quote card from a paper on the board and the notes beside it",
+  },
+  {
+    slug: "zotero-reading-list",
+    shot: "/shots/zotero-reading-list.jpg",
+    w: 746,
+    h: 466,
+    alt: "An item list with a Read Status column (New, In Progress, Read, Not Reading) and the right-click menu to set it",
+  },
+  {
+    slug: "zotero-better-notes",
+    shot: "/shots/zotero-better-notes.jpg",
+    w: 960,
+    h: 600,
+    alt: "Better Notes' note editor in light and dark, with a mind-map picture, headings, a formula and links to other notes",
+  },
+  {
+    slug: "zotero-pdf2zh",
+    shot: "/shots/zotero-pdf2zh.jpg",
+    w: 883,
+    h: 552,
+    alt: "A paper open in Zotero's reader beside its translation, page for page, with the figures and layout kept",
+  },
+  {
+    slug: "zotero-better-authors",
+    shot: "/shots/zotero-better-authors.jpg",
+    w: 546,
+    h: 341,
+    alt: "Item list columns showing each paper's last author and a short authors list",
+  },
+  {
+    slug: "zotero-google-scholar-citation-count",
+    shot: "/shots/zotero-google-scholar-citation-count.jpg",
+    w: 610,
+    h: 381,
+    alt: "An item's right-click menu with Update Google Scholar citation count, beside the item list",
+  },
+  {
+    slug: "zotero-cita",
+    shot: "/shots/zotero-cita.jpg",
+    w: 960,
+    h: 600,
+    alt: "Cita's local citation network: the papers in a collection listed beside a graph of who cites whom",
+  },
 ];
 
 /** Grades a pick may have. */
 export const PICK_GRADES = new Set(["A+", "A"]);
+
+const WEEK = 7 * 86_400_000;
+/** Monday 5 January 1970, 00:00 UTC: weeks start on Monday. */
+const FIRST_MONDAY = 4 * 86_400_000;
+
+/**
+ * This week's order of the picks: ours first, then the rest turned by two places each week
+ * (weeks start on Monday, UTC), so the site's three cards show two new plugins every week and
+ * Zotero Atlas, which shows the first three the reader hasn't installed, follows the same order.
+ * A pick that doesn't qualify is skipped where it's shown, so the next one in the order fills in.
+ */
+export function weekPicks<T extends Pick>(picks: T[], asOf: number): T[] {
+  const ours = picks.filter((k) => k.ours);
+  const rest = picks.filter((k) => !k.ours);
+  if (!rest.length) return ours;
+  const week = Math.floor((asOf - FIRST_MONDAY) / WEEK);
+  const turn = (((week * 2) % rest.length) + rest.length) % rest.length;
+  return [...ours, ...rest.slice(turn), ...rest.slice(0, turn)];
+}
 
 /** Growth over the last days of the census history: new GitHub stars and new downloads. */
 export interface Growth {

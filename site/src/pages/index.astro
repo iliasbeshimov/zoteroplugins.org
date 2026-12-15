@@ -15,7 +15,7 @@ import { JOBS, NEW_DAYS, newest, UPDATED_DAYS, updated } from "@atlas/schema";
 import { atlasLink } from "../lib/links.ts";
 import { siteLd } from "../lib/meta.ts";
 import { countWord, PACKS, packPath, resolvePack } from "../lib/packs.ts";
-import { PICK_GRADES, PICKS } from "../lib/picks.ts";
+import { PICK_GRADES, PICKS, weekPicks } from "../lib/picks.ts";
 import { USE_TIP } from "../lib/usage.ts";
 
 const plugins = shownPlugins();
@@ -43,9 +43,10 @@ const nextTip = {
 // New: repositories created in the last 90 days of the census, B or better, most used first.
 const asOf = Math.max(...plugins.map((p) => Date.parse(p.checkedAt)));
 const fresh = newest(plugins, asOf, 6);
-// Our picks: chosen by hand, each with a screenshot from its README (lib/picks.ts).
+// Our picks: chosen by hand, each with a screenshot from its README, in this week's order
+// (lib/picks.ts).
 const bySlug = new Map(plugins.map((p) => [p.slug, p]));
-const picks = PICKS.flatMap((k) => {
+const picks = weekPicks(PICKS, asOf).flatMap((k) => {
   const plugin = bySlug.get(k.slug);
   return plugin?.currentOk && PICK_GRADES.has(plugin.grade) ? [{ ...k, plugin }] : [];
 }).slice(0, 3);

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { shownPlugins } from "../src/lib/atlas.ts";
-import { PICK_GRADES, PICKS } from "../src/lib/picks.ts";
+import { PICK_GRADES, PICKS, weekPicks } from "../src/lib/picks.ts";
 
 /** Width and height from a JPEG's start-of-frame marker. */
 function jpegSize(file: string): [number, number] {
@@ -37,5 +37,26 @@ describe("our picks", () => {
       return p?.currentOk && PICK_GRADES.has(p.grade);
     });
     expect(ok.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("turns every week: ours first, two new plugins beside it, the same all week", () => {
+    const day = 86_400_000;
+    const mon = Date.UTC(2026, 11, 14);
+    const a = weekPicks(PICKS, mon);
+    expect(a[0]?.ours).toBe(true);
+    expect(weekPicks(PICKS, mon + 6 * day + day - 1).map((k) => k.slug)).toEqual(
+      a.map((k) => k.slug),
+    );
+    const b = weekPicks(PICKS, mon + 7 * day);
+    expect(new Set(b.map((k) => k.slug))).toEqual(new Set(PICKS.map((k) => k.slug)));
+    expect(b.slice(1, 3).some((k) => a.slice(1, 3).some((j) => j.slug === k.slug))).toBe(false);
+  });
+
+  it("has enough picks that qualify today for weeks without repeating", () => {
+    const ok = PICKS.filter((k) => {
+      const p = bySlug.get(k.slug);
+      return !k.ours && p?.currentOk && PICK_GRADES.has(p.grade);
+    });
+    expect(ok.length).toBeGreaterThanOrEqual(12);
   });
 });

@@ -21,6 +21,7 @@ import {
   RISING_DAYS,
   rising,
   type ShelfPlugin,
+  weekPicks,
 } from "@atlas/schema";
 import { loadGrowth, loadUsage } from "@atlas/schema/usage";
 import { compareVersions } from "../census/compat.ts";
@@ -297,14 +298,16 @@ export function buildShelves(
   });
   const keep = (slugs: string[]) => slugs.filter((s) => listed.has(s));
   return {
-    picks: PICKS.filter((k) => listed.has(k.slug)).map((k) => ({
-      slug: k.slug,
-      shot: k.shot.replace(/^\//, ""),
-      w: k.w,
-      h: k.h,
-      alt: k.alt,
-      ...(k.ours ? { ours: true as const } : {}),
-    })),
+    picks: weekPicks(PICKS, Date.parse(generatedAt))
+      .filter((k) => listed.has(k.slug))
+      .map((k) => ({
+        slug: k.slug,
+        shot: k.shot.replace(/^\//, ""),
+        w: k.w,
+        h: k.h,
+        alt: k.alt,
+        ...(k.ours ? { ours: true as const } : {}),
+      })),
     rising: rising(candidates, src.growth ?? new Map(), new Set(), SHELF_LENGTH).map((r) => ({
       slug: r.plugin.slug,
       stars: r.stars,
