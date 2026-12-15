@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildBody, CHUNK, onRequestPost } from "../functions/api/match.ts";
+import { judgeBody, onRequestPost, SHORTLIST, wordsBody } from "../functions/api/match.ts";
 import { cleanQuery, mergeHits, wantsMatch } from "../src/lib/match.ts";
+import { stem } from "../src/lib/search.ts";
+import { buildMatchIndex, shortlist } from "../src/lib/shortlist.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -59,15 +61,65 @@ describe("folding the model's picks into the keyword hits", () => {
   });
 });
 
-const docs = Array.from({ length: CHUNK + 10 }, (_, i) => ({
-  slug: `p${i}`,
-  name: `Plugin ${i}`,
-  desc: `Description ${i}`,
-  does: i === 3 ? "" : `Does thing ${i}.`,
-}));
+const doc = (slug: string, does: string, ask: string) => ({
+  slug,
+  name: slug,
+  desc: `${slug} for Zotero`,
+  does,
+  jobs: "",
+  ask,
+});
+// Six renamers, six translators and filler, so "rename" and "translate" are feature words.
+const catalogue = [
+  ...Array.from({ length: 6 }, (_, i) =>
+    doc(
+      `renamer${i}`,
+      "Renames attachment files from metadata.",
+      "rename pdf files; tidy filenames",
+    ),
+  ),
+  ...Array.from({ length: 6 }, (_, i) =>
+    doc(`translator${i}`, "Translates the selected text.", "translate papers; bilingual reading"),
+  ),
+  ...Array.from({ length: SHORTLIST + 20 }, (_, i) =>
+    doc(`filler${i}`, `Does thing ${i} with notes.`, `thing ${i}`),
+  ),
+  { ...doc("bare", "", "nothing"), desc: "Only a description" },
+];
+const index = buildMatchIndex(catalogue);
+
+describe("the shortlist", () => {
+  it("keeps feature words that are neither rare nor everywhere, as people write them", () => {
+    const words = index.words.map(([w]) => w);
+    expect(words).toContain("rename");
+    expect(words).toContain("translate");
+    expect(words).not.toContain("nothing");
+    expect(index.docs.find((d) => d.slug === "bare")).toEqual({
+      slug: "bare",
+      name: "bare",
+      text: "Only a description",
+    });
+  });
+  it("ranks plugins by the visitor's words and by the words the model picked", () => {
+    const own = shortlist(index, "rename my files", [], 6).map((i) => index.docs[i].slug);
+    expect(own.every((s) => s.startsWith("renamer"))).toBe(true);
+    // No word in common with the translators: only the model's pick finds them.
+    expect(shortlist(index, "understand another language", [], 6)).toEqual([]);
+    const picked = shortlist(
+      index,
+      "understand another language",
+      [[stem("translation") as string, 0.9]],
+      6,
+    );
+    expect(picked.map((i) => index.docs[i].slug).every((s) => s.startsWith("translator"))).toBe(
+      true,
+    );
+  });
+});
+
 const env = (over: Record<string, unknown> = {}) => ({
   TYPESAFE_API_KEY: "k",
-  ASSETS: { fetch: async () => Response.json(docs) },
+  ASSETS: { fetch: async () => Response.json(index) },
   ...over,
 });
 const post = (
@@ -84,20 +136,35 @@ const post = (
     env: e as never,
   });
 
-/** Stands in for the model: answers every question with `p`, and records the requests. */
-function mockModel(p: (slug: string) => number, fail = 0) {
-  const sent: { need: string; slugs: string[]; auth: string | null }[] = [];
+/**
+ * Stands in for the model: scores each feature word with `word` and each plugin with `plugin`,
+ * and records the requests. `fail` names the question ("words" or "plugins") that errors.
+ */
+function mockModel(word: (w: string) => number, plugin: (slug: string) => number, fail = "") {
+  const sent: { kind: string; need: string; keys: string[]; auth: string | null }[] = [];
   vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
     const body = JSON.parse(String(init.body));
+    const kind = body.state.plugins ? "plugins" : "words";
+    const keys = Object.keys(body.questions);
     sent.push({
+      kind,
       need: body.state.need,
-      slugs: Object.keys(body.questions),
+      keys,
       auth: new Headers(init.headers).get("authorization"),
     });
-    if (sent.length <= fail) return new Response("no", { status: 500 });
+    if (kind === fail) return new Response("no", { status: 500 });
     return Response.json({
       answers: Object.fromEntries(
-        Object.keys(body.questions).map((s) => [s, { type: "noul", noul: p(s) }]),
+        keys.map((k) => [
+          k,
+          {
+            type: "noul",
+            noul:
+              kind === "words"
+                ? word(body.questions[k].instructions.replace(/[?"]/g, ""))
+                : plugin(k),
+          },
+        ]),
       ),
     });
   });
@@ -105,36 +172,58 @@ function mockModel(p: (slug: string) => number, fail = 0) {
 }
 
 describe("the match function", () => {
-  it("asks about every plugin in batches and returns the ones the model is at least half sure of", async () => {
-    const sent = mockModel((s) => (s === "p7" ? 0.954 : s === `p${CHUNK + 2}` ? 0.61 : 0.2));
-    const r = await post("  my PDFs have\nrandom file names ");
+  it("asks for the feature words, then about the shortlisted plugins only", async () => {
+    const sent = mockModel(
+      (w) => (w === "translate" ? 0.9 : 0.05),
+      (s) => (s === "translator2" ? 0.954 : s === "translator4" ? 0.61 : 0.2),
+    );
+    const r = await post("  understand another\nlanguage ");
     expect(r.status).toBe(200);
     expect(await r.json()).toEqual({
       status: "ok",
       matches: [
-        ["p7", 0.95],
-        [`p${CHUNK + 2}`, 0.61],
+        ["translator2", 0.95],
+        ["translator4", 0.61],
       ],
       partial: false,
     });
-    expect(sent).toHaveLength(2);
-    expect(sent[0].need).toBe("my PDFs have random file names");
+    expect(sent.map((x) => x.kind)).toEqual(["words", "plugins"]);
+    expect(sent[0].need).toBe("understand another language");
     expect(sent[0].auth).toBe("Bearer k");
-    expect(sent.flatMap((x) => x.slugs)).toHaveLength(docs.length);
+    expect(sent[0].keys).toHaveLength(index.words.length);
+    expect(sent[1].keys.sort()).toEqual(Array.from({ length: 6 }, (_, i) => `translator${i}`));
   });
 
-  it("sends the summary, or the start of the description when there is none", () => {
-    const body = buildBody("need", [docs[2], docs[3]]);
-    expect(body.state.plugins.p2).toEqual({
-      name: "Plugin 2",
-      does: "Does thing 2.",
-      description: "Description 2",
+  it("never reads more than the shortlist", async () => {
+    const sent = mockModel(
+      () => 0.05,
+      () => 0.2,
+    );
+    await post("something to do with my notes");
+    expect(sent[1].keys).toHaveLength(SHORTLIST);
+  });
+
+  it("sends the summary, and the start of the description beside it", () => {
+    const body = judgeBody("need", [
+      index.docs[0],
+      index.docs.find((d) => d.slug === "bare") as never,
+    ]);
+    expect(body.state.plugins.renamer0).toEqual({
+      name: "renamer0",
+      does: "Renames attachment files from metadata.",
+      description: "renamer0 for Zotero",
     });
-    expect(body.state.plugins.p3).toEqual({ name: "Plugin 3", does: "Description 3" });
+    expect(body.state.plugins.bare).toEqual({ name: "bare", does: "Only a description" });
+    expect(wordsBody("need", [["rename", "renam"]]).questions).toEqual({
+      w0: { type: "noul", instructions: '"rename"?' },
+    });
   });
 
   it("refuses other origins, short or oversized queries, and is off without the key", async () => {
-    mockModel(() => 0.9);
+    mockModel(
+      () => 0.9,
+      () => 0.9,
+    );
     expect((await post("my PDFs have random names", env(), "https://evil.example")).status).toBe(
       403,
     );
@@ -147,26 +236,40 @@ describe("the match function", () => {
     expect(await off.json()).toEqual({ status: "off" });
   });
 
-  it("returns what it has when a batch fails, marked partial, and an error when most fail", async () => {
-    mockModel(() => 0.9, 1);
-    const partial = await post("my PDFs have random names");
-    expect(((await partial.json()) as { partial: boolean }).partial).toBe(true);
-    mockModel(() => 0.9, 2);
-    expect((await post("my PDFs have random names")).status).toBe(502);
+  it("falls back to the visitor's own words when the word question fails, and errors when the plugin question does", async () => {
+    mockModel(
+      () => 0.9,
+      (s) => (s === "renamer1" ? 0.9 : 0.1),
+      "words",
+    );
+    const partial = await post("rename my pdf files");
+    expect(await partial.json()).toEqual({
+      status: "ok",
+      matches: [["renamer1", 0.9]],
+      partial: true,
+    });
+    mockModel(
+      () => 0.9,
+      () => 0.9,
+      "plugins",
+    );
+    expect((await post("rename my pdf files")).status).toBe(502);
   });
 
   it("stops asking the model once the day's allowance is used", async () => {
-    const sent = mockModel(() => 0.9);
+    const sent = mockModel(
+      () => 0.1,
+      () => 0.9,
+    );
     const store = new Map<string, string>();
     const kv = {
       get: async (k: string) => store.get(k) ?? null,
       put: async (k: string, v: string) => void store.set(k, v),
     };
     const e = env({ MATCH_KV: kv, MATCH_DAILY_CAP: "2" });
-    expect((await post("first need in words", e)).status).toBe(200);
-    expect((await post("second need in words", e)).status).toBe(200);
-    const third = await post("third need in words", e);
-    expect(third.status).toBe(429);
+    expect((await post("rename my files please", e)).status).toBe(200);
+    expect((await post("translate my papers please", e)).status).toBe(200);
+    expect((await post("third need in words", e)).status).toBe(429);
     expect(sent).toHaveLength(4);
   });
 });

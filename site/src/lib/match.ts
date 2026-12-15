@@ -2,8 +2,8 @@ import { type Hit, stem, tokenize } from "./search.ts";
 
 /**
  * The second half of the browse page's search: for a described need ("my PDFs have random file
- * names"), /api/match asks a decision model which plugins would do it, reading every plugin's
- * summary. Its answer is folded into the keyword hits (lib/search.ts): the plugins it picked lead,
+ * names"), /api/match asks a decision model which plugins would do it, reading the summaries of
+ * the plugins closest to it (lib/shortlist.ts). Its answer is folded into the keyword hits (lib/search.ts): the plugins it picked lead,
  * the keyword hits follow. This module is the part both the page and the tests can run.
  */
 

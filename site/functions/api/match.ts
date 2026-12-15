@@ -1,18 +1,23 @@
 /**
  * POST /api/match: which plugins would do what a visitor described in the browse page's search
- * box. It sends the typed words and every listed plugin's name and summary (search.json) to
- * TypeSafe's decision model, which answers one yes/no question per plugin with a probability,
- * and returns the plugins it is at least half sure of. The page folds them into its keyword
- * results (src/lib/match.ts). Only the typed words are sent: no IP address, no cookie, nothing
- * else about the visitor.
+ * box. Two questions to TypeSafe's decision model, which answers with probabilities, not text:
  *
+ *  1. Which feature words ("translation", "rename", "duplicate") describe a plugin that would
+ *     meet the need? The words it picks, with the visitor's own, choose the SHORTLIST plugins
+ *     most worth reading (src/lib/shortlist.ts, from /match-index.json).
+ *  2. For each of those: would installing it give the user what they asked for? Those it is at
+ *     least half sure of are returned, and the page folds them into its keyword results
+ *     (src/lib/match.ts).
+ *
+ * Only the typed words are sent: no IP address, no cookie, nothing else about the visitor.
  * Answers are cached for a day per query. Limits: the page's own origin only, MAX_CHARS, and a
- * daily number of model questions when the MATCH_KV namespace is bound (MATCH_DAILY_CAP).
+ * daily number of searches when the MATCH_KV namespace is bound (MATCH_DAILY_CAP).
  * Secret: TYPESAFE_API_KEY. Without it the function answers "off" and the page keeps its
  * keyword results, as it does on any error here.
  */
 
 import { cleanQuery, MAX_CHARS, type Match, MIN_CHARS } from "../../src/lib/match.ts";
+import { type MatchIndex, shortlist } from "../../src/lib/shortlist.ts";
 
 interface KV {
   get(key: string): Promise<string | null>;
@@ -26,27 +31,29 @@ interface Env {
   ASSETS?: { fetch(input: Request | string | URL): Promise<Response> };
 }
 
-interface Doc {
-  slug: string;
-  name: string;
-  desc: string;
-  does: string;
-}
+type Doc = MatchIndex["docs"][number];
 
 const ENDPOINT = "https://api.typesafe.ai/v1/systemone";
-/** Plugins per request: the model's input limit sits between 200 and 400 of these. */
-export const CHUNK = 150;
-/** A request slower than this is dropped; the answer is then partial and isn't cached. */
-const CHUNK_MS = 2500;
+/** Plugins the model reads, in one request: its input limit sits between 200 and 400 of them. */
+export const SHORTLIST = 180;
+/** Feature words that count towards the shortlist: the model's surest, above WORD_FLOOR. */
+const WORDS_KEPT = 12;
+const WORD_FLOOR = 0.3;
+const WORDS_MS = 2000;
+const JUDGE_MS = 3500;
 export const FLOOR = 0.5;
 export const MAX_MATCHES = 40;
 const DAILY_CAP = 400;
-const CACHE_VERSION = "1";
+const CACHE_VERSION = "2";
 
 const ABOUT =
   "Zotero is a desktop reference manager. Plugins are add-ons installed into it. `need` is what a " +
   "Zotero user typed into a plugin directory's search box: a question, a wish or a problem. Each " +
   "entry in `plugins` describes one plugin in its own words.";
+const ABOUT_WORDS =
+  "Zotero is a desktop reference manager; plugins add features to it. `need` is what a user typed " +
+  "into a plugin directory's search box. Each question names one word; answer whether a plugin " +
+  "that gives the user what `need` asks for would be described with that word.";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -54,19 +61,40 @@ const json = (body: unknown, status = 200) =>
     headers: { "content-type": "application/json", "cache-control": "no-store" },
   });
 
-/** What the model reads about one plugin: its name, its summary, and the start of its own description. */
-export function pluginText(d: Doc) {
-  const t: Record<string, string> = { name: d.name, does: d.does || d.desc.slice(0, 300) };
-  if (d.does && d.desc) t.description = d.desc.slice(0, 200);
-  return t;
+async function model(
+  body: unknown,
+  key: string,
+  ms: number,
+): Promise<Record<string, { noul?: unknown }> | null> {
+  try {
+    const r = await fetch(ENDPOINT, {
+      method: "POST",
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(ms),
+    });
+    if (!r.ok) return null;
+    return ((await r.json()) as { answers?: Record<string, { noul?: unknown }> }).answers ?? null;
+  } catch {
+    return null;
+  }
 }
 
-/** One request: the need, a batch of plugins, and one yes/no question for each. */
-export function buildBody(need: string, docs: Doc[]) {
+/** Question 1: one yes/no per feature word. */
+export function wordsBody(need: string, words: MatchIndex["words"]) {
+  const questions: Record<string, unknown> = {};
+  words.forEach(([word], i) => {
+    questions[`w${i}`] = { type: "noul", instructions: `"${word}"?` };
+  });
+  return { model: "jev-latest", state: { about: ABOUT_WORDS, need }, questions };
+}
+
+/** Question 2: the need, the shortlisted plugins, and one yes/no for each. */
+export function judgeBody(need: string, docs: Doc[]) {
   const plugins: Record<string, unknown> = {};
   const questions: Record<string, unknown> = {};
   for (const d of docs) {
-    plugins[d.slug] = pluginText(d);
+    plugins[d.slug] = { name: d.name, does: d.text, ...(d.more ? { description: d.more } : {}) };
     questions[d.slug] = {
       type: "noul",
       instructions: `Would installing \`plugins.${d.slug}\` give the user what \`need\` asks for, or most of it?`,
@@ -79,42 +107,20 @@ export function buildBody(need: string, docs: Doc[]) {
   return { model: "jev-latest", state: { about: ABOUT, need, plugins }, questions };
 }
 
-async function ask(need: string, docs: Doc[], key: string): Promise<Match[] | null> {
-  try {
-    const r = await fetch(ENDPOINT, {
-      method: "POST",
-      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-      body: JSON.stringify(buildBody(need, docs)),
-      signal: AbortSignal.timeout(CHUNK_MS),
-    });
-    if (!r.ok) return null;
-    const out = (await r.json()) as { answers?: Record<string, { noul?: unknown }> };
-    if (!out.answers) return null;
-    const found: Match[] = [];
-    for (const d of docs) {
-      const p = out.answers[d.slug]?.noul;
-      if (typeof p === "number" && p >= FLOOR) found.push([d.slug, Math.round(p * 100) / 100]);
-    }
-    return found;
-  } catch {
-    return null;
-  }
-}
-
-// The catalogue as the model sees it, kept between requests on the same isolate.
-let docsAt = 0;
-let docs: Doc[] = [];
-async function loadDocs(request: Request, env: Env): Promise<Doc[]> {
-  if (docs.length && Date.now() - docsAt < 10 * 60_000) return docs;
-  const url = new URL("/search.json", request.url);
+// The index, kept between requests on the same isolate.
+let indexAt = 0;
+let index: MatchIndex | null = null;
+async function loadIndex(request: Request, env: Env): Promise<MatchIndex> {
+  if (index && Date.now() - indexAt < 10 * 60_000) return index;
+  const url = new URL("/match-index.json", request.url);
   const r = await (env.ASSETS ? env.ASSETS.fetch(url) : fetch(url));
-  if (!r.ok) throw new Error("no catalogue");
-  docs = ((await r.json()) as Doc[]).filter((d) => d.slug && (d.does || d.desc));
-  docsAt = Date.now();
-  return docs;
+  if (!r.ok) throw new Error("no index");
+  index = (await r.json()) as MatchIndex;
+  indexAt = Date.now();
+  return index;
 }
 
-/** Counts today's model questions; false once the day's allowance is used. Not exact: good enough for a ceiling. */
+/** Counts today's searches put to the model; false once the day's allowance is used. Not exact: good enough for a ceiling. */
 async function underCap(env: Env): Promise<boolean> {
   if (!env.MATCH_KV) return true;
   const cap = Number(env.MATCH_DAILY_CAP) || DAILY_CAP;
@@ -142,7 +148,8 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
     return json({ status: "invalid" }, 400);
   const q = cleanQuery(body.q);
   if (q.length < MIN_CHARS) return json({ status: "invalid" }, 400);
-  if (!env.TYPESAFE_API_KEY) return json({ status: "off" }, 503);
+  const key = env.TYPESAFE_API_KEY;
+  if (!key) return json({ status: "off" }, 503);
 
   const cacheKey = new Request(
     `${new URL(request.url).origin}/api/match/cached?v=${CACHE_VERSION}&q=${encodeURIComponent(q.toLowerCase())}`,
@@ -154,24 +161,37 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   } catch {}
 
   if (!(await underCap(env))) return json({ status: "busy" }, 429);
-  let all: Doc[];
+  let ix: MatchIndex;
   try {
-    all = await loadDocs(request, env);
+    ix = await loadIndex(request, env);
   } catch {
     return json({ status: "error" }, 502);
   }
-  const parts: Doc[][] = [];
-  for (let i = 0; i < all.length; i += CHUNK) parts.push(all.slice(i, i + CHUNK));
-  const key = env.TYPESAFE_API_KEY;
-  const answers = await Promise.all(parts.map((p) => ask(q, p, key)));
-  const failed = answers.filter((a) => a === null).length;
-  if (failed > parts.length / 2) return json({ status: "error" }, 502);
-  const matches = answers
-    .flatMap((a) => a ?? [])
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, MAX_MATCHES);
-  const result = { status: "ok", matches, partial: failed > 0 };
-  if (!failed)
+
+  // 1. The feature words. If this fails, the visitor's own words still make a shortlist.
+  const said = await model(wordsBody(q, ix.words), key, WORDS_MS);
+  const picked: [string, number][] = [];
+  if (said)
+    ix.words.forEach(([, s], i) => {
+      const p = said[`w${i}`]?.noul;
+      if (typeof p === "number" && p >= WORD_FLOOR) picked.push([s, p]);
+    });
+  picked.sort((a, b) => b[1] - a[1]).splice(WORDS_KEPT);
+
+  // 2. The plugins worth reading.
+  const docs = shortlist(ix, q, picked, SHORTLIST).map((i) => ix.docs[i]);
+  const matches: Match[] = [];
+  if (docs.length) {
+    const answers = await model(judgeBody(q, docs), key, JUDGE_MS);
+    if (!answers) return json({ status: "error" }, 502);
+    for (const d of docs) {
+      const p = answers[d.slug]?.noul;
+      if (typeof p === "number" && p >= FLOOR) matches.push([d.slug, Math.round(p * 100) / 100]);
+    }
+    matches.sort((a, b) => b[1] - a[1]).splice(MAX_MATCHES);
+  }
+  const result = { status: "ok", matches, partial: !said };
+  if (said)
     try {
       await cache?.put(
         cacheKey,
