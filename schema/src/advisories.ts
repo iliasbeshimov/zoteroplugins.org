@@ -87,6 +87,17 @@ export const AdvisoryCheck = z.discriminatedUnion("type", [
   z
     .object({ type: z.literal("repo-tag-gone"), repo: RepoKey, tag: z.string().min(1) })
     .describe("Done when the repository has neither that tag nor a release for it"),
+  z
+    .object({
+      type: z.literal("image-tags-clean"),
+      image: z.string().regex(/^ghcr\.io\/[a-z0-9._-]+\/[a-z0-9._/-]+$/),
+      tags: z.array(z.string().min(1)).min(1),
+      bad: z.array(z.string().regex(/^sha256:[0-9a-f]{64}$/)).min(1),
+    })
+    .describe(
+      "Done when each of the container image's tags is gone or points at none of the bad builds " +
+        "(digests), say rebuilt from clean code",
+    ),
 ]);
 
 export const AdvisoryStep = z.object({

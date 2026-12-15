@@ -23,7 +23,7 @@ from datetime import timedelta
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import decide  # noqa: E402
-from checks import OSV, SafeDep, file_lacks, in_ranges, keyword_issues, stack, tag_commit, tag_gone  # noqa: E402
+from checks import OSV, SafeDep, file_lacks, image_tags_clean, in_ranges, keyword_issues, stack, tag_commit, tag_gone  # noqa: E402
 from common import PUBLIC_LOG, Net, die_quietly, iso, norm, parse_ts, say, utcnow  # noqa: E402
 from ranges import satisfies, vkey  # noqa: E402
 from registry import Registry, newest, recent_versions  # noqa: E402
@@ -259,6 +259,8 @@ def repo_checker(net):
         if k not in seen:  # once a run, however often the rules are applied
             if c["type"] == "repo-file-lacks":
                 seen[k] = file_lacks(net, c["repo"], c["ref"], c["path"], c["pattern"])
+            elif c["type"] == "image-tags-clean":
+                seen[k] = image_tags_clean(c["image"], c["tags"], c["bad"])
             else:
                 seen[k] = tag_gone(net, c["repo"], c["tag"])
         return seen[k]
@@ -363,7 +365,8 @@ CHECK_FIELDS = {"registry-version-gone": {"ecosystem", "package", "version"},
                 "registry-newer-clean": {"ecosystem", "package", "after"},
                 "bad-versions-out": {"ecosystem", "package", "versions"},
                 "newest-clean": {"ecosystem", "package"}, "quiet-period": {"hours"},
-                "repo-file-lacks": {"repo", "ref", "path", "pattern"}, "repo-tag-gone": {"repo", "tag"}}
+                "repo-file-lacks": {"repo", "ref", "path", "pattern"}, "repo-tag-gone": {"repo", "tag"},
+                "image-tags-clean": {"image", "tags", "bad"}}
 
 
 def validate(doc):

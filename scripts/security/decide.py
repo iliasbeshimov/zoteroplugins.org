@@ -436,7 +436,7 @@ def step_done(check, ev, adv, now, repo_check, repos=()):
         if now - last >= timedelta(hours=check["hours"]):
             return True, f"no new sign since {iso(last)}"
         return False, f"last sign {iso(last)}"
-    if t in ("repo-file-lacks", "repo-tag-gone"):
+    if t in ("repo-file-lacks", "repo-tag-gone", "image-tags-clean"):
         return repo_check(check)
     return None, f"unknown check {t}"
 

@@ -421,6 +421,42 @@
                             "tag"
                           ],
                           "description": "Done when the repository has neither that tag nor a release for it"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "image-tags-clean"
+                            },
+                            "image": {
+                              "type": "string",
+                              "pattern": "^ghcr\\.io\\/[a-z0-9._-]+\\/[a-z0-9._/-]+$"
+                            },
+                            "tags": {
+                              "minItems": 1,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "bad": {
+                              "minItems": 1,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "^sha256:[0-9a-f]{64}$"
+                              }
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "image",
+                            "tags",
+                            "bad"
+                          ],
+                          "description": "Done when each of the container image's tags is gone or points at none of the bad builds (digests), say rebuilt from clean code"
                         }
                       ]
                     },
@@ -905,6 +941,42 @@
                             "tag"
                           ],
                           "description": "Done when the repository has neither that tag nor a release for it"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "image-tags-clean"
+                            },
+                            "image": {
+                              "type": "string",
+                              "pattern": "^ghcr\\.io\\/[a-z0-9._-]+\\/[a-z0-9._/-]+$"
+                            },
+                            "tags": {
+                              "minItems": 1,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "bad": {
+                              "minItems": 1,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "^sha256:[0-9a-f]{64}$"
+                              }
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "image",
+                            "tags",
+                            "bad"
+                          ],
+                          "description": "Done when each of the container image's tags is gone or points at none of the bad builds (digests), say rebuilt from clean code"
                         }
                       ]
                     },

@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import common, decide, watch  # noqa: E402
+import checks, common, decide, watch  # noqa: E402
 from decide import Evidence, Usage  # noqa: E402
 from ranges import npm_satisfies, pypi_satisfies, split_requirement  # noqa: E402
 from registry import Registry  # noqa: E402
@@ -520,6 +520,45 @@ class Lifecycle(unittest.TestCase):
         self.assertEqual(pulled["text"], "PyPI doesn't serve zotero-mcp-server 0.18.1 or 0.18.2, or a fixed version is named")
         self.assertIsNotNone(pulled["doneAt"])
         self.assertFalse(decide.migrate_steps(doc))
+        self.assertEqual(watch.validate(doc), [])
+
+
+class ImageTags(unittest.TestCase):
+    BAD = "sha256:" + "a" * 64
+    CLEAN = "sha256:" + "b" * 64
+
+    def fetch(self, tags):
+        """A ghcr.io that answers each tag with its digest, None = gone, 0 = unreachable."""
+        def f(url, headers, method="GET"):
+            if "/token?" in url:
+                return 200, {}, b'{"token": "t"}'
+            tag = url.rsplit("/", 1)[1]
+            d = tags.get(tag)
+            if d == 0:
+                return 0, {}, b""
+            if d is None:
+                return 404, {}, b""
+            return 200, {"docker-content-digest": d}, b""
+        return f
+
+    def check(self, tags):
+        return checks.image_tags_clean("ghcr.io/dev/pkg", list(tags), [self.BAD], self.fetch(tags))
+
+    def test_waits_while_a_tag_serves_a_bad_build(self):
+        done, why = self.check({"1.0": self.BAD, "1.0.1": None})
+        self.assertIs(done, False)
+        self.assertIn("1.0", why)
+
+    def test_done_when_the_tags_are_gone_or_rebuilt(self):
+        self.assertIs(self.check({"1.0": self.CLEAN, "1.0.1": None})[0], True)
+
+    def test_unknown_when_the_registry_does_not_answer(self):
+        self.assertIsNone(self.check({"1.0": 0, "1.0.1": None})[0])
+
+    def test_step_done_asks_the_repo_checker(self):
+        c = {"type": "image-tags-clean", "image": "ghcr.io/dev/pkg", "tags": ["1.0"], "bad": [self.BAD]}
+        self.assertEqual(decide.step_done(c, None, {}, NOW, lambda check: (True, "asked"))[0], True)
+        doc = watch.read_json(os.path.join(ROOT, "data", "advisories.json"))
         self.assertEqual(watch.validate(doc), [])
 
 

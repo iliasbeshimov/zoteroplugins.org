@@ -4,7 +4,7 @@ SafeDep's results are licensed for internal use: they reach only private issues,
 log, a commit, the Actions cache or an alert's text. A `not_found` (never analysed) is not clean.
 """
 
-import os, re, threading
+import json, os, re, threading
 from concurrent.futures import ThreadPoolExecutor
 
 from common import parse_ts
@@ -205,6 +205,54 @@ def tag_gone(net, repo, tag):
     if s1 not in (200, 404) or s2 not in (200, 404):
         return None, f"GitHub didn't answer for {repo}"
     return False, f"{repo} still has " + " and ".join(x for x, s in (("the tag", s1), ("the release", s2)) if s == 200)
+
+
+IMAGE_ACCEPT = ", ".join(("application/vnd.oci.image.index.v1+json",
+                          "application/vnd.docker.distribution.manifest.list.v2+json",
+                          "application/vnd.oci.image.manifest.v1+json",
+                          "application/vnd.docker.distribution.manifest.v2+json"))
+
+
+def image_digest(image, tag, fetch=None):
+    """(status, digest) of a public ghcr.io image tag: 404 when the tag is gone, 0 when unreachable."""
+    import urllib.error, urllib.request
+    from common import UA
+
+    def default_fetch(url, headers, method="GET"):
+        req = urllib.request.Request(url, headers={"user-agent": UA, **headers}, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.status, r.headers, r.read()
+        except urllib.error.HTTPError as e:
+            return e.code, e.headers, b""
+        except (urllib.error.URLError, TimeoutError, OSError):
+            return 0, {}, b""
+
+    fetch = fetch or default_fetch
+    path = image.removeprefix("ghcr.io/")
+    st, _, body = fetch(f"https://ghcr.io/token?scope=repository:{path}:pull", {})
+    if st != 200:
+        return 0, None
+    token = json.loads(body or b"{}").get("token")
+    st, headers, _ = fetch(f"https://ghcr.io/v2/{path}/manifests/{tag}",
+                           {"authorization": f"Bearer {token}", "accept": IMAGE_ACCEPT}, "HEAD")
+    return st, (headers.get("docker-content-digest") if st == 200 else None)
+
+
+def image_tags_clean(image, tags, bad, fetch=None):
+    """True when each tag is gone or points at none of the bad digests (rebuilt from clean code)."""
+    left = []
+    for tag in tags:
+        st, digest = image_digest(image, tag, fetch)
+        if st == 404:
+            continue
+        if st != 200 or not digest:
+            return None, f"{image} didn't answer for {tag}"
+        if digest in bad:
+            left.append(tag)
+    if left:
+        return False, f"{image} still serves the hacked build under {', '.join(left)}"
+    return True, f"{image} no longer serves a hacked build under {', '.join(tags)}"
 
 
 # ---------- our own stack (public repositories) ----------
