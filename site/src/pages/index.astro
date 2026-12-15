@@ -56,12 +56,23 @@ const shown = new Set([...picks.map((k) => k.slug), ...used.map((p) => p.slug)])
 const updates = updated(plugins, asOf, shown, 6);
 const gradeTip = (p: Plugin) => `${p.gradeLong}, because ${p.because}.`;
 // Written about us. The link's utm_ parameters tell the article's site the visit came from here.
-const press = {
-  name: "Citation Styler",
-  quote: "No advertising, no paid listings, and nobody can buy a better rating.",
-  url: "https://citationstyler.com/en/knowledge/zotero-plugins-atlas-the-directory-that-rates-plugins/",
-};
-const pressLink = `${press.url}?utm_source=zoteroplugins.org&utm_medium=referral&utm_campaign=as-seen-on`;
+const press = [
+  {
+    name: "Citation Styler",
+    logo: "citation-styler",
+    quote: "No advertising, no paid listings, and nobody can buy a better rating.",
+    url: "https://citationstyler.com/en/knowledge/zotero-plugins-atlas-the-directory-that-rates-plugins/",
+  },
+  {
+    name: "Hypotheses",
+    logo: "hypotheses",
+    quote: "Open and particularly well documented.",
+    url: "https://zotero.hypotheses.org/6527",
+  },
+].map((p) => ({
+  ...p,
+  link: `${p.url}?utm_source=zoteroplugins.org&utm_medium=referral&utm_campaign=as-seen-on`,
+}));
 // Plugin packs: the friendliest way in for a student or researcher new to plugins.
 const packs = PACKS.map((pack) => ({ pack, picks: resolvePack(pack) }));
 ---
@@ -114,12 +125,18 @@ const packs = PACKS.map((pack) => ({ pack, picks: resolvePack(pack) }));
   </div>
 
   <aside class="press" aria-label="In the press">
-    <a class="who" href={pressLink}>
-      <span class="lab">As seen on</span>
-      <span class="logo" role="img" aria-label={press.name}></span>
-    </a>
-    <q cite={press.url}>{press.quote}</q>
-    <a class="read" href={pressLink}>Read the article</a>
+    <span class="lab">As seen on</span>
+    <div class="quotes">
+      {press.map((p) => (
+        <figure>
+          <q cite={p.url}>{p.quote}</q>
+          <figcaption>
+            <a class={`logo ${p.logo}`} href={p.link} aria-label={p.name}></a>
+            <a class="read" href={p.link}>Read the article</a>
+          </figcaption>
+        </figure>
+      ))}
+    </div>
   </aside>
 
   <svg aria-hidden="true" width="0" height="0" style="position:absolute">
@@ -518,40 +535,57 @@ const packs = PACKS.map((pack) => ({ pack, picks: resolvePack(pack) }));
     background: var(--surface);
     border-top: 1px solid var(--line);
     border-bottom: 1px solid var(--line);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 14px 36px;
-  }
-  .who {
-    display: inline-flex;
-    align-items: center;
-    gap: 14px;
-    text-decoration: none;
   }
   .lab {
+    display: block;
+    margin-bottom: 14px;
     font-size: 15px;
     color: var(--ink-3);
   }
-  /* The publisher's logo is white; used as a mask it takes the text colour in both themes. */
-  .logo {
-    display: block;
-    width: 149px;
-    height: 40px;
-    background: var(--ink-2);
-    -webkit-mask: url("/press/citation-styler.png") center / contain no-repeat;
-    mask: url("/press/citation-styler.png") center / contain no-repeat;
+  .quotes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px 48px;
   }
-  .who:hover .logo {
-    background: var(--ink);
+  .press figure {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
   }
   .press q {
-    flex: 1 1 360px;
-    min-width: 0;
-    font-size: 21px;
+    font-size: 20px;
     line-height: 1.35;
     font-style: italic;
     color: var(--ink);
+  }
+  /* Logo and link sit on one line at the bottom, so both columns line up. */
+  .press figcaption {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    height: 40px;
+  }
+  /* Publisher logos used as masks take the text colour in both themes. */
+  .logo {
+    flex: none;
+    width: 149px;
+    height: 40px;
+    background: var(--ink-2);
+    -webkit-mask: left center / contain no-repeat;
+    mask: left center / contain no-repeat;
+  }
+  .logo.citation-styler {
+    -webkit-mask-image: url("/press/citation-styler.png");
+    mask-image: url("/press/citation-styler.png");
+  }
+  .logo.hypotheses {
+    -webkit-mask-image: url("/press/hypotheses.svg");
+    mask-image: url("/press/hypotheses.svg");
+  }
+  .logo:hover {
+    background: var(--ink);
   }
   .read {
     font-size: 16px;
@@ -898,8 +932,10 @@ const packs = PACKS.map((pack) => ({ pack, picks: resolvePack(pack) }));
     .search input {
       font-size: 17px;
     }
+    .quotes {
+      grid-template-columns: 1fr;
+    }
     .press q {
-      flex-basis: 100%;
       font-size: 18px;
     }
     .tries {
