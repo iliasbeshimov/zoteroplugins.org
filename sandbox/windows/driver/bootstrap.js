@@ -373,6 +373,8 @@ async function run() {
   // and Undo bring it back; Remove, Done, then closing the window (Ctrl+W) deletes it.
   const btn = (root, text) =>
     [...(root?.querySelectorAll("button") || [])].find((b) => b.textContent === text) || null;
+  // The bin from 1.10.0; "Remove…" in words before it.
+  const bin = (root) => root?.querySelector(".bin") || btn(root, "Remove…");
   const mine = async () => {
     const w = A.openWindow("mine");
     await waitFor(() => w.document?.querySelector("#all .prow"), 30000);
@@ -392,7 +394,7 @@ async function run() {
     m.w.close();
     return;
   }
-  btn(m.row, "Remove…")?.click();
+  bin(m.row)?.click();
   await waitFor(() => sheetIn(m.w), 5000);
   await check(
     "remove-escape",
@@ -404,7 +406,7 @@ async function run() {
     }),
   );
   m = await mine();
-  btn(m.row, "Remove…")?.click();
+  bin(m.row)?.click();
   await waitFor(() => sheetIn(m.w), 5000);
   btn(sheetIn(m.w), "Remove")?.click();
   await delay(1500);
@@ -416,7 +418,7 @@ async function run() {
   m.w.close();
   await delay(1000);
   m = await mine();
-  btn(m.row, "Remove…")?.click();
+  bin(m.row)?.click();
   await waitFor(() => sheetIn(m.w), 5000);
   btn(sheetIn(m.w), "Remove")?.click();
   await delay(1500);

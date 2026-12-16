@@ -262,7 +262,8 @@ window.ZoteroAtlasFind = (ctx) => {
 
   /**
    * The install button for one plugin, in whichever state applies: Installed, Update to X,
-   * Install (never the blue one for a C), Not for this Zotero, Not checked yet.
+   * Install (never the blue one for a C), Not for this Zotero, Not checked yet. On the page of a
+   * plugin you have: the bin and the on/off switch, under Update when there's one.
    */
   function action(e, { big = false, compact = false } = {}) {
     const wrap = el("div", big ? "act big" : "act");
@@ -271,6 +272,8 @@ window.ZoteroAtlasFind = (ctx) => {
     const b = el("button", "ibtn", "Install");
     b.type = "button";
     let note = "";
+    // A plugin's own page: the bin and the switch instead of a button that does nothing.
+    const controls = big && have ? ctx.controls(have) : null;
     if (have?.same) {
       b.textContent = have.addon.enabled ? "Installed" : "Turned off";
       b.disabled = true;
@@ -304,6 +307,12 @@ window.ZoteroAtlasFind = (ctx) => {
           await ctx.refreshInstalled();
         }),
       );
+    }
+    if (controls) {
+      if (!have.same) wrap.append(b);
+      const on = have.addon.removing ? "Removed" : have.addon.enabled ? "On" : "Turned off";
+      wrap.append(controls, el("span", "note", have.same || !note ? on : `${on} · ${note}`));
+      return wrap;
     }
     if (big) note = note || (b.disabled ? "" : `The file we checked · for Zotero ${major}`);
     wrap.append(b);

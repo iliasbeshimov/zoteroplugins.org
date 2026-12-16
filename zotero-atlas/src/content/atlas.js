@@ -43,6 +43,47 @@
     });
     return b;
   };
+  /** A switch: on or off, saved as it's flipped. `fn(on)` returning false puts it back. */
+  const toggle = (label, on, fn) => {
+    const s = el("input", "sw");
+    s.type = "checkbox";
+    s.setAttribute("role", "switch");
+    if (label) s.setAttribute("aria-label", label);
+    s.checked = on;
+    s.addEventListener("change", async () => {
+      const want = s.checked;
+      let ok = false;
+      try {
+        ok = (await fn(want)) !== false;
+      } catch (e) {
+        Zotero.logError(e);
+      }
+      if (!ok && s.checked === want) s.checked = !want;
+    });
+    return s;
+  };
+  /** The bin: says "Remove…" beside it when pointed at or focused. */
+  const bin = (label, fn) => {
+    const b = button("", "bin", fn);
+    b.setAttribute("aria-label", label);
+    const NS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 16 16");
+    svg.setAttribute("aria-hidden", "true");
+    const p = document.createElementNS(NS, "path");
+    p.setAttribute("d", "M2.5 4h11M6 4V2.5h4V4M4 4l.6 9.5h6.8L12 4M6.6 6.7v4.2M9.4 6.7v4.2");
+    svg.append(p);
+    b.append(svg);
+    return b;
+  };
+  /** The lists are drawn again after every change: put the keyboard back where it was. */
+  const focusKey = () => document.activeElement?.dataset?.focus || "";
+  const refocus = (key) => {
+    if (!key || focusKey() === key) return;
+    [...document.querySelectorAll("[data-focus]")]
+      .find((x) => x.dataset.focus === key && x.getClientRects().length)
+      ?.focus({ preventScroll: true });
+  };
   const num = (n) =>
     n === null || n === undefined
       ? ""
@@ -411,17 +452,36 @@
     return s;
   }
 
-  /** Turn off or on, and Remove…, at the end of a plugin's line in All your plugins. */
+  /** Why Zotero itself keeps a plugin off, when it does. */
+  const whyOff = (i) =>
+    i.alerts.some((a) => a.flag === "blocked")
+      ? "Zotero blocked it."
+      : `Zotero turned it off: ${i.addon.version} isn't for Zotero ${zv}.`;
+
+  /** The bin and the on/off switch, at the end of a plugin's line and on its own page. Once it's
+   * removed, Undo instead. */
   function rowActions(i) {
     const a = i.addon;
     const box = el("span", "pacts");
-    if (a.removing) box.append(button("Undo", "linkish", () => A.decide.undoRemove(a.id)));
-    else {
-      if (a.enabled && a.canOff)
-        box.append(button("Turn off", "linkish", () => A.decide.off(a.id)));
-      else if (!a.enabled && !a.appDisabled && a.canOn)
-        box.append(button("Turn on", "linkish", () => A.decide.on(a.id)));
-      if (a.canRemove) box.append(button("Remove…", "linkish", (b) => removeSheet(i, b)));
+    const name = nameOf(i);
+    if (a.removing) {
+      const undo = button("Undo", "linkish", () => A.decide.undoRemove(a.id));
+      undo.dataset.focus = `bin:${a.id}`;
+      box.append(undo);
+    } else {
+      if (a.canRemove) {
+        const b = bin(`Remove ${name}…`, (x) => removeSheet(i, x));
+        b.dataset.focus = `bin:${a.id}`;
+        box.append(b);
+      }
+      const can = a.enabled ? a.canOff : a.canOn && !a.appDisabled;
+      const s = toggle(name, a.enabled, (on) => (on ? A.decide.on(a.id) : A.decide.off(a.id)));
+      s.dataset.focus = `sw:${a.id}`;
+      if (!can) {
+        s.disabled = true;
+        if (a.appDisabled) s.title = whyOff(i);
+      }
+      box.append(s);
     }
     return box.childNodes.length ? box : null;
   }
@@ -447,6 +507,7 @@
       back.remove();
       closeRemove = null;
       if (opener?.isConnected) opener.focus();
+      else refocus(`bin:${id}`);
       if (removed) status(`Removed ${name}.`);
     };
     closeRemove = close;
@@ -644,6 +705,9 @@
         const acts = rowActions(i);
         if (acts) top.append(acts);
         r.append(top);
+        // A listed plugin's alerts already say it.
+        if (i.addon.appDisabled && !i.addon.removing && !i.alerts.length)
+          r.append(el("div", "pline", whyOff(i)));
         const quiet = i.alerts.filter((a) => a.level === "info" && !isUpdate(a));
         for (const a of quiet) r.append(el("div", "pline", a.text));
         if (!i.entry) {
@@ -696,18 +760,35 @@
       gone.append(s);
     }
 
+    // Holding updates, here as well as in About.
+    const hold = A.updates.choice() === "hold";
+    const set = $("mine-hold");
+    set.textContent = "";
+    const row = el("label", "setrow");
+    const words = el("span", "");
+    const title = el("span", "share-t", "Hold plugin updates until they're checked");
+    words.append(
+      title,
+      el(
+        "span",
+        "share-d",
+        hold
+          ? "An update we've checked that isn't graded lower installs as usual. Anything else waits here for you."
+          : "Off: Zotero installs plugin updates by itself, without looking at what changed.",
+      ),
+    );
+    const sw = toggle(title.textContent, hold, (on) => A.updates.set(on ? "hold" : "off"));
+    sw.dataset.focus = "hold";
+    row.append(words, sw);
+    set.append(row);
+
     const foot = $("mine-foot");
     foot.textContent = "";
-    const hold = A.updates.choice() === "hold";
     foot.append(
-      el("span", "", `Updates: ${hold ? "held until they're checked" : "left to Zotero"} · `),
-      button(hold ? "Stop holding" : "Hold them", "linkish", () =>
-        A.updates.set(hold ? "off" : "hold"),
-      ),
       el(
         "span",
         "",
-        ` · Checked against Zotero's blocklist and our list of known security problems${rv?.fetchedAt ? `, ${ago(Math.max(rv.fetchedAt, rv.advisoriesAt || 0))}` : ""} · Sharing your plugin list: ${A.usage.choice() === "yes" ? "on" : "off"} · `,
+        `Checked against Zotero's blocklist and our list of known security problems${rv?.fetchedAt ? `, ${ago(Math.max(rv.fetchedAt, rv.advisoriesAt || 0))}` : ""} · Sharing your plugin list: ${A.usage.choice() === "yes" ? "on" : "off"} · `,
       ),
       button("Change", "linkish", () => showTab("about")),
     );
@@ -827,8 +908,10 @@
   function show() {
     rv = A.last() || rv;
     byId = new Map((rv?.items || []).filter((i) => i.entry).map((i) => [i.addon.id, i]));
+    const key = focusKey();
     renderMine();
     renderFind();
+    refocus(key);
     if (tab === "mine") A.ack();
   }
 
@@ -900,6 +983,7 @@
       status,
       getData: () => data,
       installedFor,
+      controls: rowActions,
       refreshInstalled,
       alert: (msg) => Zotero.alert(window, "Zotero Atlas", msg),
     });
@@ -951,15 +1035,18 @@
     window.setTimeout(() => A.keepOnScreen(window));
     A.closeOnEscape(window, (ev) => {
       const t = ev.target;
+      const writing = t?.localName === "textarea" && t.value.trim() !== "";
+      // The remove sheet, on whichever tab: Escape is Cancel, or Done once removed (Undo stays).
+      const sheet = closeRemove;
+      if (sheet) {
+        if (!writing) sheet();
+        return true;
+      }
       // In Find plugins, Escape closes the install sheet, empties the search box or goes back
       // before it closes the window; it never throws away a review being written.
       if (tab === "find" && find?.escape(ev)) return true;
       if (tab === "backups" && backups?.escape()) return true;
-      const writing = t?.localName === "textarea" && t.value.trim() !== "";
-      // The remove sheet: Escape is Cancel, or Done once removed (Undo stays); not the window.
-      const sheet = closeRemove;
-      if (sheet && !writing) sheet();
-      return Boolean(sheet) || writing;
+      return writing;
     });
     const args = window.arguments?.[0]?.wrappedJSObject ?? window.arguments?.[0];
     showTab(args?.tab || "find");

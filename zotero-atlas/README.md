@@ -94,8 +94,8 @@ found in each plugin's code before you install it, and warns you if one you have
   plugins" for you to update anyway or keep your version. Plugins the catalogue doesn't list are
   never held: we can't check them. Holding uses Zotero's own install listeners and changes no
   Zotero setting, so removing the plugin gives Zotero back its own updates.
-- **Turn plugins off and on, or remove them.** Each plugin in "All your plugins" has Turn off
-  (or Turn on) and Remove…. Remove asks first, and offers to turn it off instead: some plugins
+- **Turn plugins off and on, or remove them.** Each plugin in "All your plugins" has an
+  on/off switch and a bin, and so does its page in Find plugins. The bin asks first, and offers to turn it off instead: some plugins
   delete their settings as soon as they're removed, and Undo doesn't bring those back. Then
   Zotero stops the plugin at once and deletes it when you close the Atlas window, with Undo
   until then, the way Zotero's own Plugins window does. It also asks, if you'd like, how the
@@ -143,19 +143,19 @@ graded there like any other.
 **It never sends your library, notes, files, Zotero account, email or anything that identifies
 you.**
 
-<p align="center"><img src="docs/readme/about-sharing.png" width="640" alt="The bottom of About in Zotero Atlas: what is never sent, and the Share my plugin list box with exactly what it sends"></p>
+<p align="center"><img src="docs/readme/about-sharing.png" width="640" alt="The bottom of About in Zotero Atlas: what is never sent, and the Share my plugin list switch with exactly what it sends"></p>
 
-Sharing isn't asked when you install it: **Share my plugin list** starts ticked. The box is at the
+Sharing isn't asked when you install it: **Share my plugin list** starts on. The switch is at the
 bottom of **About** in the Zotero Atlas window, and in Zotero's settings under Zotero Atlas. While
-it's ticked, the plugin sends one thing: the list of plugins installed in this Zotero, with their
+it's on, the plugin sends one thing: the list of plugins installed in this Zotero, with their
 versions and whether each is turned on, under a random ID created on this computer, together with
 your Zotero version, operating system and this plugin's version. That goes to zoteroatlas.com
 shortly after you install it, when the list changes, and once a week. We use the totals to see
-which plugins people actually use, and we don't publish them. Untick the box and nothing more is
+which plugins people actually use, and we don't publish them. Turn it off and nothing more is
 sent: the plugin asks the server to delete the record, and works just the same. Removing Zotero
 Atlas deletes this record. We keep only a count of removals by day, version and how long it was
 installed. If you chose
-**Don't send** in an earlier version, that choice stays. "Exactly what's sent", under the box,
+**Don't send** in an earlier version, that choice stays. "Exactly what's sent", under it,
 shows the exact message. The server's code is in [server/](server/); it stores nothing from the
 request but those fields, no IP address.
 
@@ -163,7 +163,7 @@ request but those fields, no IP address.
 rate, your stars and review, your Zotero version and operating system, this plugin's version, and
 a scrambled ID for this Zotero, so rating again replaces your rating. The ID is a slow hash of a
 random key Zotero makes for its database; the key itself is never sent, and nothing is stored on
-your computer for it. While **Share my plugin list** is ticked, the rating also carries that list's
+your computer for it. While **Share my plugin list** is on, the rating also carries that list's
 random ID, so the rating can say how long you had the plugin. Reviews are public, shown as
 "Zotero Atlas user" with your Zotero version; links are removed. We never store your IP address:
 for ratings, the server keeps a scrambled code made from it for 30 days to catch fake reviews,

@@ -19,7 +19,7 @@
  *   known about it waits in "Your plugins", and comes back with the dot when you turn it on.
  * - it shows each plugin's grade in Tools → Plugins, marks the plugins it can't check, and after
  *   an update lets you go back to the version you had (the file we analysed).
- * - it turns plugins off and on, and removes them: "Remove…" asks first, then Zotero stops the
+ * - it turns plugins off and on, and removes them: the bin asks first, then Zotero stops the
  *   plugin at once (and runs its uninstall, which may delete its settings) and deletes it when
  *   the Atlas window closes, with Undo until then: Zotero's own Plugins window does the same.
  *   Nothing is sent about it.

@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8"/>
   <title>Zotero Atlas</title>
-  <link rel="stylesheet" href="chrome://zotero-atlas/content/atlas.css?v=1.9.0"/>
+  <link rel="stylesheet" href="chrome://zotero-atlas/content/atlas.css?v=1.10.0"/>
   <script src="chrome://zotero/content/include.js"></script>
   <script src="chrome://zotero-atlas/content/findlib.js"></script>
   <script src="chrome://zotero-atlas/content/find.js"></script>
@@ -47,6 +47,7 @@
       <div id="updates"/>
       <div id="all"/>
       <div id="gone"/>
+      <div class="box" id="mine-hold"/>
       <p class="fineprint" id="mine-foot"/>
     </div>
   </section>
@@ -63,12 +64,16 @@
         <p class="mnote">Each change a plugin makes to your library, with what it was before. Noted on this computer only, for 30 days. A plugin that deletes something for good, or changes many items at once, gets a warning in Zotero's window.</p>
         <div id="bk-activity" class="box bk-list"/>
       </div>
+      <div class="box">
+        <label class="setrow" id="bk-on-row"><span><span class="share-t" id="bk-on-t">Make restore points</span><span class="share-d">Before any plugin installs or updates, once a day, and when you click Back up now.</span></span><input id="bk-onoff" class="sw" type="checkbox" role="switch" aria-labelledby="bk-on-t"/></label>
+        <label class="setrow" id="bk-act-row"><span><span class="share-t" id="bk-act-t">Note what plugins change</span><span class="share-d">On this computer only, for 30 days.</span></span><input id="bk-act-onoff" class="sw" type="checkbox" role="switch" aria-labelledby="bk-act-t"/></label>
+      </div>
       <div class="block bk-info">
         <div class="box"><h3>What's in each one</h3><p class="mnote">Items, notes, highlights, PDFs (also ones kept outside the Zotero folder), plugins and their settings, styles.</p></div>
         <div class="box"><h3>When Zotero Atlas makes one</h3><p class="mnote">Before any plugin installs or updates, once a day, and when you click Back up now.</p></div>
         <div class="box"><h3>What's never saved</h3><p class="mnote">API keys and passwords. Restoring leaves them as they are now.</p></div>
       </div>
-      <p class="fineprint">Keeps 30 days, at most 10 restore points. A file that hasn't changed is stored once, however many restore points include it. Backups stay if you remove Zotero Atlas. · <a href="#" id="bk-new">New computer? Restore from a backup folder…</a> · <a href="#" id="bk-onoff">Turn restore points off</a> · <a href="#" id="bk-act-onoff">Stop noting what plugins change</a></p>
+      <p class="fineprint">Keeps 30 days, at most 10 restore points. A file that hasn't changed is stored once, however many restore points include it. Backups stay if you remove Zotero Atlas. · <a href="#" id="bk-new">New computer? Restore from a backup folder…</a></p>
     </div>
   </section>
   <section id="move" hidden="hidden">
@@ -126,9 +131,9 @@
         <h2 class="h">Plugin updates</h2>
         <div class="box share">
           <label class="share-opt">
-            <input id="hold" type="checkbox"/>
+            <input id="hold" class="sw" type="checkbox" role="switch" aria-labelledby="hold-t"/>
             <span>
-              <span class="share-t">Hold plugin updates until they're checked</span>
+              <span class="share-t" id="hold-t">Hold plugin updates until they're checked</span>
               <span class="share-d">Zotero installs plugin updates by itself without looking at what changed. With this on, an update we've checked that isn't graded lower installs as usual, usually within a day. Anything else waits for you in Your plugins. Plugins zoteroplugins.org doesn't list are never held. Holding changes no Zotero setting, so removing Zotero Atlas gives Zotero back its own updates.</span>
             </span>
           </label>
@@ -139,16 +144,16 @@
         <div class="box share">
           <p class="never">Zotero Atlas never sends your library, notes, files, Zotero account, email or anything that identifies you.</p>
           <label class="share-opt">
-            <input id="share" type="checkbox"/>
+            <input id="share" class="sw" type="checkbox" role="switch" aria-labelledby="share-t"/>
             <span>
-              <span class="share-t">Share my plugin list with zoteroatlas.com</span>
-              <span class="share-d">While this is ticked, Zotero Atlas sends:</span>
+              <span class="share-t" id="share-t">Share my plugin list with zoteroatlas.com</span>
+              <span class="share-d">While this is on, Zotero Atlas sends:</span>
               <ul class="share-what">
                 <li>the plugins installed in this Zotero: each one's ID, version, and whether it's turned on</li>
                 <li>your Zotero version, your operating system (Windows, Mac or Linux) and this plugin's version</li>
                 <li>a random ID made on this computer, so each report replaces the last one</li>
               </ul>
-              <span class="share-d">It sends them when your plugins change, and once a week. We use the totals to see which plugins people actually use, and we don't publish them. Untick the box and nothing more is sent: Zotero Atlas asks zoteroatlas.com to delete what it has, and works just the same. Removing Zotero Atlas deletes this record. We keep only a count of removals by day, version and how long it was installed.</span>
+              <span class="share-d">It sends them when your plugins change, and once a week. We use the totals to see which plugins people actually use, and we don't publish them. Turn it off and nothing more is sent: Zotero Atlas asks zoteroatlas.com to delete what it has, and works just the same. Removing Zotero Atlas deletes this record. We keep only a count of removals by day, version and how long it was installed.</span>
             </span>
           </label>
           <p class="share-status" id="share-status"/>

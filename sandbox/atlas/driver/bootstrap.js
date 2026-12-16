@@ -293,7 +293,7 @@ async function run() {
     await snap(aw, "08-find-plugins");
     out.dotAfterLooking = tb?.getAttribute("attention") ?? null;
     await findViews(aw);
-    await removing(aw);
+    await removing(aw, A);
     await about(aw, A);
     aw.close();
     // Closing the window deletes what was removed in it; then it's listed to rate.
@@ -579,12 +579,12 @@ const d0 = (root, text) =>
   [...(root?.querySelectorAll("button") || [])].find((b) => b.textContent === text) || null;
 
 /**
- * Your plugins: Turn off and on; then Remove… on Del Item With Attachment: Cancel, Escape, Remove
+ * Your plugins: the switch, off and on; then the bin on Del Item With Attachment: Cancel, Escape, Remove
  * and Undo, Remove and Done (its line keeps Undo; Zotero deletes it when the window closes, after
  * About). Lab Tools from its Needs you card: removed, its setting is deleted at once (it deletes
  * it in uninstall), and Undo brings the plugin back but not the setting.
  */
-async function removing(aw) {
+async function removing(aw, A) {
   const d = aw.document;
   const { AddonManager } = ChromeUtils.importESModule(
     "resource://gre/modules/AddonManager.sys.mjs",
@@ -595,7 +595,13 @@ async function removing(aw) {
   const row = () =>
     [...d.querySelectorAll("#all .prow")].find((r) => /Item With Attachment/i.test(r.textContent));
   const acts = () =>
-    [...(row()?.querySelectorAll(".pacts button") || [])].map((b) => b.textContent);
+    [...(row()?.querySelectorAll(".pacts > *") || [])].map((b) =>
+      b.classList.contains("sw")
+        ? `switch ${b.checked ? "on" : "off"}`
+        : b.getAttribute("aria-label") || b.textContent,
+    );
+  const sw = () => row()?.querySelector(".sw");
+  const bin = () => row()?.querySelector(".bin");
   const sheet = () => d.querySelector(".sheet-back:not(#sheet) .sheet");
   const sheetButtons = () =>
     [...(sheet()?.querySelectorAll(".sheet-act button") || [])].map((b) => b.textContent);
@@ -611,22 +617,27 @@ async function removing(aw) {
   out.remove = { acts: acts() };
   const r = out.remove;
 
-  d0(row(), "Turn off")?.click();
+  row()?.scrollIntoView();
+  await snap(aw, "11-switches");
+  sw()?.focus();
+  sw()?.click();
   await delay(3000);
   openAll();
   r.off = {
     active: (await addon())?.isActive,
     acts: acts(),
     ver: row()?.querySelector(".ver")?.textContent,
+    focusKept: d.activeElement === sw(),
   };
-  d0(row(), "Turn on")?.click();
+  await snap(aw, "11-switch-off");
+  sw()?.click();
   await delay(3000);
   openAll();
   r.on = { active: (await addon())?.isActive, acts: acts() };
 
   // Asked first; Cancel and Escape change nothing.
   row()?.scrollIntoView();
-  d0(row(), "Remove…")?.click();
+  bin()?.click();
   await delay(600);
   r.ask = {
     title: sheet()?.querySelector("h2")?.textContent,
@@ -638,14 +649,14 @@ async function removing(aw) {
   d0(sheet(), "Cancel")?.click();
   await delay(600);
   r.cancel = { sheet: Boolean(sheet()), active: (await addon())?.isActive };
-  d0(row(), "Remove…")?.click();
+  bin()?.click();
   await delay(500);
   sheet()?.dispatchEvent(new aw.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   await delay(600);
   r.escape = { sheet: Boolean(sheet()), windowOpen: !aw.closed, pending: pending(await addon()) };
 
   // Removed: stopped at once, Undo and a rating offered; Undo puts it back.
-  d0(row(), "Remove…")?.click();
+  bin()?.click();
   await delay(500);
   d0(sheet(), "Remove")?.click();
   await delay(1500);
@@ -670,7 +681,7 @@ async function removing(aw) {
   r.undo = { sheet: Boolean(sheet()), pending: pending(a), active: a?.isActive, acts: acts() };
 
   // Remove, then Done: still there until the window closes, its line showing Undo.
-  d0(row(), "Remove…")?.click();
+  bin()?.click();
   await delay(500);
   d0(sheet(), "Remove")?.click();
   await delay(1000);
@@ -708,6 +719,77 @@ async function removing(aw) {
   await delay(3000);
   const lab = await AddonManager.getAddonByID("lab-tools@example.org");
   r.lab.undo = { active: lab?.isActive, pending: pending(lab), setting: setting() };
+
+  // The plugin's own page: the same switch and bin; Escape closes the sheet and stays there.
+  const F = aw.zoteroAtlasFind;
+  const listed = [...d.querySelectorAll("#all .prow .sw:not(:disabled)")]
+    .map((x) => x.dataset.focus.slice(3))
+    .map((id) => A.last().items.find((i) => i.addon.id === id && i.entry))
+    .find(Boolean);
+  r.page = { slug: listed?.entry.slug ?? null };
+  if (listed) {
+    const get = () => AddonManager.getAddonByID(listed.addon.id);
+    d.getElementById("tab-find").click();
+    F.showPlugin(listed.entry.slug);
+    await delay(2000);
+    const hero = () => d.querySelector(".hero");
+    const was = (await get()).isActive;
+    r.page.before = hero()?.querySelector(".act")?.textContent;
+    await snap(aw, "12-page-controls");
+    hero()?.querySelector(".sw")?.click();
+    await delay(3000);
+    r.page.flipped = (await get()).isActive !== was;
+    r.page.after = hero()?.querySelector(".act")?.textContent;
+    await snap(aw, "12b-page-flipped");
+    hero()?.querySelector(".sw")?.click();
+    await delay(3000);
+    r.page.back = (await get()).isActive === was;
+    const b = hero()?.querySelector(".bin");
+    b?.focus();
+    b?.click();
+    await delay(600);
+    r.page.sheet = sheet()?.querySelector("h2")?.textContent;
+    (d.activeElement || d.body).dispatchEvent(
+      new aw.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+    );
+    await delay(600);
+    r.page.escape = { sheet: Boolean(sheet()), open: !aw.closed, view: F.view.name };
+  }
+
+  // The settings: holding updates here, and Backups' two.
+  const prefNow = () => Services.prefs.getStringPref("extensions.zotero-atlas.updates", "");
+  d.getElementById("tab-mine").click();
+  await delay(800);
+  const hold = () => d.querySelector("#mine-hold .sw");
+  r.hold = { before: [hold()?.checked, prefNow()] };
+  hold()?.click();
+  await delay(1500);
+  r.hold.flipped = [hold()?.checked, prefNow()];
+  hold()?.scrollIntoView();
+  await snap(aw, "13-hold");
+  hold()?.click();
+  await delay(1500);
+  r.hold.back = [hold()?.checked, prefNow()];
+  d.getElementById("tab-backups").click();
+  await delay(2000);
+  r.backups = {};
+  for (const id of ["bk-onoff", "bk-act-onoff"]) {
+    const x = d.getElementById(id);
+    const states = [x.checked];
+    x.click();
+    await delay(1500);
+    states.push(
+      x.checked,
+      d.getElementById("backups").textContent.includes("ff: Zotero Atlas isn't noting") ||
+        d.getElementById("backups").textContent.includes("Restore points are off"),
+    );
+    x.scrollIntoView();
+    await snap(aw, `14-${id}`);
+    x.click();
+    await delay(1500);
+    states.push(x.checked);
+    r.backups[id] = states;
+  }
 
   // About runs at the narrowest window, as before.
   aw.resizeTo(600, aw.outerHeight);

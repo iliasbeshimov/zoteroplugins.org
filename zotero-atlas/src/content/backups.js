@@ -228,14 +228,12 @@ window.ZoteroAtlasBackups = ({ A, el, button, status }) => {
   async function renderActivity() {
     const box = $("bk-activity");
     box.textContent = "";
-    $("bk-act-onoff").hidden = !AC?.available();
+    $("bk-act-row").hidden = !AC?.available();
     if (!AC?.available()) {
       box.append(el("p", "mnote", "This version of Zotero doesn't let Zotero Atlas see this."));
       return;
     }
-    $("bk-act-onoff").textContent = AC.on()
-      ? "Stop noting what plugins change"
-      : "Note what plugins change";
+    $("bk-act-onoff").checked = AC.on();
     if (!AC.on()) {
       box.append(el("p", "mnote", "Off: Zotero Atlas isn't noting what plugins change."));
       return;
@@ -835,7 +833,8 @@ window.ZoteroAtlasBackups = ({ A, el, button, status }) => {
     usage = await Promise.resolve(B.usage?.()).catch(() => null);
     await renderStatus();
     renderList();
-    $("bk-onoff").textContent = B.on() ? "Turn restore points off" : "Turn restore points on";
+    $("bk-on-row").hidden = !B.available();
+    $("bk-onoff").checked = B.on();
     await renderActivity().catch(() => {});
   }
 
@@ -853,17 +852,13 @@ window.ZoteroAtlasBackups = ({ A, el, button, status }) => {
   }
 
   function init() {
-    $("bk-onoff").addEventListener("click", (ev) => {
-      ev.preventDefault();
-      setOn(!B.on());
-    });
+    $("bk-onoff").addEventListener("change", () => setOn($("bk-onoff").checked));
     $("bk-new").addEventListener("click", (ev) => {
       ev.preventDefault();
       fromFolder();
     });
-    $("bk-act-onoff").addEventListener("click", async (ev) => {
-      ev.preventDefault();
-      await AC.set(!AC.on());
+    $("bk-act-onoff").addEventListener("change", async () => {
+      await AC.set($("bk-act-onoff").checked);
       renderActivity();
     });
     window.zoteroAtlasBackups = { wanted: () => shown && wanted() };

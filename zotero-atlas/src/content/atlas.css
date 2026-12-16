@@ -1771,12 +1771,138 @@ summary.h {
   gap: 8px;
 }
 
-/* Removing a plugin: Turn off or on and Remove… at the end of its line, then the remove sheet
-   (atlas.js): Cancel, Turn off instead or Remove; after, Undo, Done and an optional rating. */
+/* A switch is a checkbox drawn as one: the knob is a background, as Gecko draws no ::after on
+   it. High contrast keeps the system's own checkbox. */
+.sw {
+  appearance: none;
+  box-sizing: border-box;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  margin: 0;
+  border: 0;
+  border-radius: 10px;
+  background:
+    #85858c radial-gradient(circle closest-side, #fff 7.5px, transparent 8.5px) 0 0 / 20px 20px
+    no-repeat;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    background-position 0.15s;
+}
+.sw:checked {
+  background-color: #2160c4;
+  background-position: 14px 0;
+}
+.sw:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.sw:focus-visible,
+.bin:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sw {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .sw {
+    appearance: auto;
+    width: 16px;
+    height: 16px;
+  }
+}
+/* A setting: what it does at the left, its switch at the right. */
+.setrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 12px 14px;
+  cursor: pointer;
+}
+.setrow[hidden] {
+  display: none;
+}
+.setrow + .setrow {
+  border-top: 1px solid var(--line);
+}
+.setrow > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+#about .share-opt {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  gap: 24px;
+}
+#about .share-opt .sw {
+  margin: 0;
+}
+
+/* The bin, with its word beside it when pointed at or reached by keyboard. */
+.bin {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.bin svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bin::before {
+  content: "Remove…";
+  position: absolute;
+  inset-inline-end: 100%;
+  padding: 0 6px;
+  font-size: 12px;
+  background: var(--card);
+  visibility: hidden;
+}
+.hero .bin::before {
+  background: var(--bg);
+}
+.bin:hover,
+.bin:focus-visible {
+  color: var(--c);
+}
+.bin:hover {
+  background: var(--red-bg);
+}
+.bin:hover::before,
+.bin:focus-visible::before {
+  visibility: visible;
+}
+
+/* A plugin's bin and switch at the end of its line, then the remove sheet (atlas.js): Cancel,
+   Turn off instead or Remove; after, Undo, Done and an optional rating. */
 .pacts {
   display: inline-flex;
-  gap: 14px;
+  align-items: center;
+  align-self: center;
+  gap: 12px;
   margin-left: auto; /* at the right, also when a long name pushes it onto its own line */
+}
+.act .pacts {
+  margin-block: 6px 2px;
 }
 .sheet-act button.danger {
   background: var(--c);
