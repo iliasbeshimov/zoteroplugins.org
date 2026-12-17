@@ -1,0 +1,431 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-highlight-mirror",
+ "repo": "songheeinformatics/zotero-highlight-mirror",
+ "version": "0.8.0",
+ "tag": "v0.8.0",
+ "releaseAuthor": "songheeinformatics",
+ "publishedAt": "2026-12-16T07:11:20Z",
+ "prerelease": false,
+ "asset": {
+  "name": "highlight-mirror-0.8.0.xpi",
+  "url": "https://github.com/songheeinformatics/zotero-highlight-mirror/releases/download/v0.8.0/highlight-mirror-0.8.0.xpi",
+  "size": 48705,
+  "sha256": "adc9646c75580492d675d88c85a99251a04434098a46fc1078288d5532730f62",
+  "githubAssetId": 889182626,
+  "uploader": "songheeinformatics",
+  "uploadedAt": "2026-12-16T07:11:19Z",
+  "fetchedAt": "2026-12-17T03:38:12.529Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "highlight-mirror@songhee.kr",
+  "name": "Highlight Mirror",
+  "version": "0.8.0",
+  "description": "번역 노트의 하이라이트를 원문 PDF 주석으로 미러링하고, Claude 또는 OpenAI API로 번역 노트를 만듭니다.",
+  "homepageUrl": "https://github.com/songheeinformatics/zotero-highlight-mirror",
+  "updateUrl": "https://raw.githubusercontent.com/songheeinformatics/zotero-highlight-mirror/main/updates.json",
+  "strictMinVersion": "7.0",
+  "strictMaxVersion": "10.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 1444,
+   "sha256": "8f10eeeb08464717585ac4fd582523cff52f17b6e276a6f58ed1c66ea59e1bcd"
+  },
+  {
+   "path": "content/highlightMirror.js",
+   "size": 136016,
+   "sha256": "3b614cfa6bb3dc93426d1df470257d3a71ef429efd8f66e67fc51fd69104ce5f"
+  },
+  {
+   "path": "content/preferences.xhtml",
+   "size": 6556,
+   "sha256": "e051af5b35d3b071d6d33c83f822dea5b1d12ab647775d31d70b38108f7c461f"
+  },
+  {
+   "path": "manifest.json",
+   "size": 636,
+   "sha256": "18c7ccfdcc384cfa3d0857f84914fcac829cd357006798f0f39d6e79f85c6dcf"
+  },
+  {
+   "path": "prefs.js",
+   "size": 837,
+   "sha256": "0f046281b7ede5f867faf5bbd5de92355adc09495616e50622a93dea94afe98d"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.3",
+  "analyzedAt": "2026-12-17T03:38:12.529Z",
+  "input": {
+   "slug": "zotero-highlight-mirror",
+   "version": "0.8.0",
+   "sha256": "adc9646c75580492d675d88c85a99251a04434098a46fc1078288d5532730f62"
+  },
+  "coverage": {
+   "filesTotal": 5,
+   "filesAnalyzed": 4,
+   "filesSkipped": [
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 144853,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "zotero-http",
+     "occurrences": 1,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/highlightMirror.js",
+       "line": 2553,
+       "column": 17,
+       "snippet": "xhr = await Zotero.HTTP.request(\"POST\", url, {",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [
+    {
+     "host": "api.anthropic.com",
+     "category": "llm-provider",
+     "provider": "Anthropic",
+     "flags": [
+      "blocked-in-mainland-china"
+     ],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/highlightMirror.js",
+       "line": 19,
+       "column": 10,
+       "snippet": "API_URL: \"https://api.anthropic.com/v1/messages\",",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "api.openai.com",
+     "category": "llm-provider",
+     "provider": "OpenAI",
+     "flags": [
+      "blocked-in-mainland-china"
+     ],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/highlightMirror.js",
+       "line": 21,
+       "column": 17,
+       "snippet": "OPENAI_API_URL: \"https://api.openai.com/v1/responses\",",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "doi.org",
+     "category": "scholarly-api",
+     "provider": "DOI resolver",
+     "flags": [],
+     "usage": "link",
+     "inVendoredCode": false,
+     "occurrences": 2,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/highlightMirror.js",
+       "line": 1105,
+       "column": 27,
+       "snippet": "if (meta.doi) head.push(`<p>DOI: <a href=\"https://doi.org/${this.escape(meta.doi)}\">https://doi.org/${this.escape(meta.doi)}</a></p>`);",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.11"
+  },
+  "capabilities": [
+   {
+    "id": "credential-storage",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "prefs.js",
+      "line": 1,
+      "column": 0,
+      "snippet": "pref(\"extensions.highlightmirror.apiKey\", \"\");",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "prefs.js",
+      "line": 2,
+      "column": 0,
+      "snippet": "pref(\"extensions.highlightmirror.openaiApiKey\", \"\");",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "prefKeys": [
+      "extensions.highlightmirror.apiKey",
+      "extensions.highlightmirror.openaiApiKey"
+     ],
+     "apis": [
+      "preferences"
+     ]
+    }
+   },
+   {
+    "id": "dynamic-code",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "codeKey": "e34fd0afc5ba",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "content/highlightMirror.js",
+      "line": 1902,
+      "column": 17,
+      "snippet": "lib = await HighlightMirror.win().eval(`import(\"${url}\")`);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "HighlightMirror.win().eval"
+     ]
+    }
+   },
+   {
+    "id": "local-http-server",
+    "occurrences": 3,
+    "inVendoredCodeOnly": false,
+    "codeKey": "1d28eda1a456",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "content/highlightMirror.js",
+      "line": 2894,
+      "column": 26,
+      "snippet": "if (!Zotero.Server || !Zotero.Server.Endpoints) return;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/highlightMirror.js",
+      "line": 2897,
+      "column": 4,
+      "snippet": "Zotero.Server.Endpoints[path] = function () {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/highlightMirror.js",
+      "line": 2923,
+      "column": 26,
+      "snippet": "if (!Zotero.Server || !Zotero.Server.Endpoints) return;",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "Zotero.Server.Endpoints"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 11,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://raw.githubusercontent.com/songheeinformatics/zotero-highlight-mirror/main/updates.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://raw.githubusercontent.com/songheeinformatics/zotero-highlight-mirror/main/updates.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-17T03:38:12.529Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the songheeinformatics account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-17T03:38:12.529Z",
+  "appliesTo": {
+   "slug": "zotero-highlight-mirror",
+   "version": "0.8.0",
+   "sha256": "adc9646c75580492d675d88c85a99251a04434098a46fc1078288d5532730f62"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.3",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.11",
+   "currentZotero": "10.0.10",
+   "inputHash": "aa06d11a4580dcc7976cd51392ebcbf09a201f0cd395cd702a83d74351aec499"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers this version"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "named-third-parties",
+    "hosts": [
+     {
+      "category": "llm-provider",
+      "hosts": [
+       "api.anthropic.com",
+       "api.openai.com"
+      ],
+      "unconfirmed": [
+       "api.anthropic.com",
+       "api.openai.com"
+      ]
+     }
+    ],
+    "concern": "low",
+    "label": "Its code only names services we could identify",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NAMED"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "credential-storage",
+      "label": "Stores API keys or passwords",
+      "concern": "low"
+     },
+     {
+      "id": "dynamic-code",
+      "label": "Runs code it assembles while running",
+      "concern": "low"
+     },
+     {
+      "id": "local-http-server",
+      "label": "Lets programs on this computer connect through Zotero's built-in server",
+      "concern": "none"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-16T07:11:20Z",
+    "lastCommitAt": "2026-12-16T07:11:22Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "9.0.6",
+     "major": 9,
+     "status": "compatible"
+    },
+    "next": {
+     "zoteroVersion": "11.0-dev.5+dac1ad489",
+     "major": 11,
+     "status": "compatible"
+    },
+    "blockedByZotero": null,
+    "label": "Works with Zotero 10",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "low-concern",
+   "ruleId": "OV-LOW",
+   "drivers": []
+  }
+ }
+}

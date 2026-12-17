@@ -1,0 +1,443 @@
+{
+ "schemaVersion": 1,
+ "slug": "paper-read-assist",
+ "repo": "jykim-97/paper-read-assist",
+ "version": "0.6.9",
+ "tag": "v0.6.9",
+ "releaseAuthor": "jyKim-97",
+ "publishedAt": "2026-12-15T11:23:46Z",
+ "prerelease": false,
+ "asset": {
+  "name": "ask-gpt.xpi",
+  "url": "https://github.com/jyKim-97/paper-read-assist/releases/download/v0.6.9/ask-gpt.xpi",
+  "size": 18661,
+  "sha256": "3d9860eabd28843af7720925031279729c0901a974dcedfd8f7678992d6faaaf",
+  "githubAssetId": 884770794,
+  "uploader": "jyKim-97",
+  "uploadedAt": "2026-12-15T11:23:45Z",
+  "fetchedAt": "2026-12-17T03:38:12.529Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "ask-gpt@paper-read-assist",
+  "name": "Ask GPT (paper-read-assist)",
+  "version": "0.6.9",
+  "description": "Send selected PDF text, questions, and paper summaries to a ChatGPT tab via the companion Chrome extension.",
+  "updateUrl": "https://raw.githubusercontent.com/jyKim-97/paper-read-assist/main/updates.json",
+  "strictMinVersion": "6.999",
+  "strictMaxVersion": "10.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 19881,
+   "sha256": "9a3e484f480ecfc9d4fd32d1283dfc888c909fbc5f5174f04df6bede0475e3ab"
+  },
+  {
+   "path": "content/AskGPTChild.mjs",
+   "size": 1502,
+   "sha256": "59c463c809e57b97351ed0679d44257cfb44c626405409f2c1505bd85526b442"
+  },
+  {
+   "path": "content/chatgpt-dom.js",
+   "size": 6519,
+   "sha256": "859975a6b3e61749d5bbddb478b1edb64e2d35d8b3d9127d185c768eed089a64"
+  },
+  {
+   "path": "content/chatgpt-driver.js",
+   "size": 6305,
+   "sha256": "4d701d78354aecec7ece36deb63c8b9a41a17cacdd4e020537f7771944712429"
+  },
+  {
+   "path": "manifest.json",
+   "size": 481,
+   "sha256": "d50e3be977210f8ed0d97ceedcc80b9363154fec341d448331af4072a3b03efb"
+  },
+  {
+   "path": "panel.js",
+   "size": 10893,
+   "sha256": "061cccdf5652a702d105f38f76c01da2b2c353ac1b3e5dd437cc3ce57cf07d58"
+  },
+  {
+   "path": "prefs.xhtml",
+   "size": 1614,
+   "sha256": "13c63fbfb90e516037d91e4e12bd44176f25aa7be9fb134105a63e0234c3d608"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.3",
+  "analyzedAt": "2026-12-17T03:38:12.529Z",
+  "input": {
+   "slug": "paper-read-assist",
+   "version": "0.6.9",
+   "sha256": "3d9860eabd28843af7720925031279729c0901a974dcedfd8f7678992d6faaaf"
+  },
+  "coverage": {
+   "filesTotal": 7,
+   "filesAnalyzed": 6,
+   "filesSkipped": [
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 46714,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "remote-page",
+     "occurrences": 1,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "panel.js",
+       "line": 130,
+       "column": 4,
+       "snippet": "browser.loadURI(Services.io.newURI(url), {",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [
+    {
+     "host": "chatgpt.com",
+     "category": "llm-provider",
+     "provider": "OpenAI ChatGPT",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 6,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/chatgpt-dom.js",
+       "line": 53,
+       "column": 13,
+       "snippet": "homeUrl: 'https://chatgpt.com/',",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/chatgpt-dom.js",
+       "line": 98,
+       "column": 18,
+       "snippet": "return id ? `https://chatgpt.com/g/${id}/project` : null;",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "panel.js",
+       "line": 7,
+       "column": 17,
+       "snippet": "var PANEL_HOME = 'https://chatgpt.com/';",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "panel.js",
+       "line": 43,
+       "column": 16,
+       "snippet": "matches: ['https://chatgpt.com/*'],",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "panel.js",
+       "line": 230,
+       "column": 67,
+       "snippet": "return path && PANEL_CHAT_PATH.test(path) ? CANONICAL_CHAT_URL('https://chatgpt.com' + path) : null;",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "panel.js",
+       "line": 247,
+       "column": 80,
+       "snippet": "if (this.onChatCreated) this.onChatCreated(paperKey, CANONICAL_CHAT_URL('https://chatgpt.com' + path));",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.11"
+  },
+  "capabilities": [
+   {
+    "id": "dynamic-code",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "codeKey": "6d957c521d34",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "content/AskGPTChild.mjs",
+      "line": 35,
+      "column": 25,
+      "snippet": "const result = await Cu.evalInSandbox(message.data.expr, sandbox);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "Cu.evalInSandbox"
+     ]
+    }
+   },
+   {
+    "id": "filesystem",
+    "occurrences": 4,
+    "inVendoredCodeOnly": false,
+    "codeKey": "43797cdb2e26",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 55,
+      "column": 27,
+      "snippet": "chatLinksCache = await IOUtils.readJSON(chatLinksPath());",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 73,
+      "column": 12,
+      "snippet": "await IOUtils.makeDirectory(PathUtils.parent(path), { ignoreExisting: true });",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 74,
+      "column": 12,
+      "snippet": "await IOUtils.writeUTF8(path, data, { tmpPath: `${path}.tmp` });",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 225,
+      "column": 22,
+      "snippet": "const bytes = await IOUtils.read(path);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "IOUtils"
+     ]
+    }
+   },
+   {
+    "id": "local-http-server",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "5c522de9135c",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 471,
+      "column": 2,
+      "snippet": "Zotero.Server.Endpoints[`${ROUTE}/poll`] = PollEndpoint;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 472,
+      "column": 2,
+      "snippet": "Zotero.Server.Endpoints[`${ROUTE}/status`] = StatusEndpoint;",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "endpoints": [
+      "/askgpt/poll",
+      "/askgpt/status"
+     ],
+     "apis": [
+      "Zotero.Server.Endpoints"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 9,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://raw.githubusercontent.com/jyKim-97/paper-read-assist/main/updates.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://raw.githubusercontent.com/jyKim-97/paper-read-assist/main/updates.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-17T03:38:12.529Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the jyKim-97 account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-17T03:38:12.529Z",
+  "appliesTo": {
+   "slug": "paper-read-assist",
+   "version": "0.6.9",
+   "sha256": "3d9860eabd28843af7720925031279729c0901a974dcedfd8f7678992d6faaaf"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.3",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.11",
+   "currentZotero": "10.0.10",
+   "inputHash": "8dfeb152e3efe4b811049e13832729c4bbf03636045771b80513781fdc33ee43"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers this version"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "named-third-parties",
+    "hosts": [
+     {
+      "category": "llm-provider",
+      "hosts": [
+       "chatgpt.com"
+      ]
+     }
+    ],
+    "concern": "low",
+    "label": "Only contacts services we could identify",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NAMED"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "dynamic-code",
+      "label": "Runs code it assembles while running",
+      "concern": "low"
+     },
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     },
+     {
+      "id": "local-http-server",
+      "label": "Lets programs on this computer connect through Zotero's built-in server",
+      "concern": "none"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-15T11:23:46Z",
+    "lastCommitAt": "2026-12-15T11:23:46Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "9.0.6",
+     "major": 9,
+     "status": "compatible"
+    },
+    "next": {
+     "zoteroVersion": "11.0-dev.5+dac1ad489",
+     "major": 11,
+     "status": "compatible"
+    },
+    "blockedByZotero": null,
+    "label": "Works with Zotero 10",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "low-concern",
+   "ruleId": "OV-LOW",
+   "drivers": []
+  }
+ }
+}
