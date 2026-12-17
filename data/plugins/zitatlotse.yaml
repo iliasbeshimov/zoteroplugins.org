@@ -14,4 +14,26 @@ responses:
 
       Once the smaller XPI is public, could you re-check the card? Please let me know what evidence would help you review the separate runtime and whether a live test on Windows would be possible.
     url: https://github.com/iliasbeshimov/zoteroplugins.org/issues/34
-    status: open
+    status: noted
+    reply: |-
+      Thanks for the details. Zitatlotse isn't graded yet only because the 0.33.1 file is over our 60 MB analysis limit, so nothing on the card is in dispute. Once a release with the small XPI is out, we check it at the next nightly run and the card gets a grade.
+
+      The runtime download will show up as a finding. Until we've reviewed it by hand, a program the plugin downloads and runs counts as high. Checked against a SHA-256 written into the XPI, it counts as medium while we haven't looked inside the ZIP, and low once we have, since only a new version of the plugin can change what runs.
+
+      What would help that review: the file and line where the digest sits and where the ZIP is checked before extraction, where the Python build comes from (for example the python.org embeddable package, and which version), the list of packages in the ZIP with their versions, and the script that builds it. Mentioning the download in the README, and that the plugin asks first, also goes into the review.
+
+      On a live test: our test runs a fresh Zotero 10 in a container, and it doesn't cover Windows-only paths such as the runtime setup today. The rest of the card comes from reading the code, which covers the download whatever the operating system.
+    repliedAt: "2026-12-17"
+    messages:
+      - by: us
+        from: iliasbeshimov
+        date: "2026-12-17"
+        url: https://github.com/iliasbeshimov/zoteroplugins.org/issues/34#issuecomment-7815155659
+        text: |-
+          Thanks for the details. Zitatlotse isn't graded yet only because the 0.33.1 file is over our 60 MB analysis limit, so nothing on the card is in dispute. Once a release with the small XPI is out, we check it at the next nightly run and the card gets a grade.
+
+          The runtime download will show up as a finding. Until we've reviewed it by hand, a program the plugin downloads and runs counts as high. Checked against a SHA-256 written into the XPI, it counts as medium while we haven't looked inside the ZIP, and low once we have, since only a new version of the plugin can change what runs.
+
+          What would help that review: the file and line where the digest sits and where the ZIP is checked before extraction, where the Python build comes from (for example the python.org embeddable package, and which version), the list of packages in the ZIP with their versions, and the script that builds it. Mentioning the download in the README, and that the plugin asks first, also goes into the review.
+
+          On a live test: our test runs a fresh Zotero 10 in a container, and it doesn't cover Windows-only paths such as the runtime setup today. The rest of the card comes from reading the code, which covers the download whatever the operating system.
