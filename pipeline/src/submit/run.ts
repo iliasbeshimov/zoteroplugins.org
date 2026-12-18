@@ -9,6 +9,7 @@ import { GitHub } from "../net/github.ts";
 import { DiskCache } from "../net/http.ts";
 import { paths } from "../paths.ts";
 import { assignSlugs } from "../profile/listing.ts";
+import { readRedirects } from "../profile/moved.ts";
 import {
   dequeue,
   enqueue,
@@ -217,23 +218,38 @@ export async function processQueue(
   return accepted;
 }
 
-/** Profiles every plugin in review, then marks the ones with a profile as added. */
+/**
+ * Profiles every plugin in review, then marks the ones with a profile as added. A repo renamed on
+ * GitHub after it was submitted gets its card under the new name's slug, which the redirects file
+ * records: that card counts.
+ */
 export async function checkInReview(log: (msg: string) => void = console.log): Promise<string[]> {
   const { runProfile } = await import("../profile/run.ts");
-  const added: string[] = [];
-  for (const r of await readRecords()) {
-    if (r.status !== "in-review" || !r.slug) continue;
-    try {
-      await runProfile({ plugin: r.repo, force: false }, log);
-    } catch (e) {
-      log(`${r.repo}: profile failed: ${(e as Error).message}`);
-      continue;
-    }
-    const exists = await stat(join(paths.root, "data", "generated", r.slug, "profile.json")).then(
+  const generated = join(paths.root, "data", "generated");
+  const hasCard = (slug: string) =>
+    stat(join(generated, slug, "profile.json")).then(
       () => true,
       () => false,
     );
-    if (!exists) continue;
+  const cardOf = async (slug: string): Promise<string | null> => {
+    if (await hasCard(slug)) return slug;
+    const moved = (await readRedirects(generated)).moved.find((m) => m.slug === slug);
+    return moved && (await hasCard(moved.target)) ? moved.target : null;
+  };
+  const added: string[] = [];
+  for (const r of await readRecords()) {
+    if (r.status !== "in-review" || !r.slug) continue;
+    if (!(await cardOf(r.slug))) {
+      try {
+        await runProfile({ plugin: r.repo, force: false }, log);
+      } catch (e) {
+        log(`${r.repo}: profile failed: ${(e as Error).message}`);
+        continue;
+      }
+    }
+    const card = await cardOf(r.slug);
+    if (!card) continue;
+    if (card !== r.slug) log(`${r.repo}: listed as ${card} (renamed on GitHub)`);
     await writeRecord({ ...r, status: "added", addedAt: new Date().toISOString() });
     added.push(r.repo);
   }
