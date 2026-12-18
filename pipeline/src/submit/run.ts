@@ -223,7 +223,10 @@ export async function processQueue(
  * GitHub after it was submitted gets its card under the new name's slug, which the redirects file
  * records: that card counts.
  */
-export async function checkInReview(log: (msg: string) => void = console.log): Promise<string[]> {
+export async function checkInReview(
+  log: (msg: string) => void = console.log,
+  now = new Date(),
+): Promise<InReviewResult> {
   const { runProfile } = await import("../profile/run.ts");
   const generated = join(paths.root, "data", "generated");
   const hasCard = (slug: string) =>
@@ -236,22 +239,82 @@ export async function checkInReview(log: (msg: string) => void = console.log): P
     const moved = (await readRedirects(generated)).moved.find((m) => m.slug === slug);
     return moved && (await hasCard(moved.target)) ? moved.target : null;
   };
-  const added: string[] = [];
+  const census = JSON.parse(await readFile(CENSUS_FILE, "utf8")) as { rows: CensusRow[] };
+  const rows = new Map(census.rows.map((row) => [row.repo.toLowerCase(), row]));
+  const moves = (await readRedirects(generated)).moved;
+  const out: InReviewResult = { added: [], rejected: [], stuck: [] };
   for (const r of await readRecords()) {
     if (r.status !== "in-review" || !r.slug) continue;
+    let failed: string | null = null;
     if (!(await cardOf(r.slug))) {
       try {
         await runProfile({ plugin: r.repo, force: false }, log);
       } catch (e) {
-        log(`${r.repo}: profile failed: ${(e as Error).message}`);
-        continue;
+        failed = (e as Error).message;
+        log(`${r.repo}: profile failed: ${failed}`);
       }
     }
     const card = await cardOf(r.slug);
-    if (!card) continue;
-    if (card !== r.slug) log(`${r.repo}: listed as ${card} (renamed on GitHub)`);
-    await writeRecord({ ...r, status: "added", addedAt: new Date().toISOString() });
-    added.push(r.repo);
+    if (card) {
+      if (card !== r.slug) log(`${r.repo}: listed as ${card} (renamed on GitHub)`);
+      await writeRecord({ ...r, status: "added", addedAt: now.toISOString() });
+      out.added.push(r.repo);
+      continue;
+    }
+    const movedTo = moves.find((m) => m.slug === r.slug)?.to;
+    const row =
+      rows.get(r.repo.toLowerCase()) ?? (movedTo ? rows.get(movedTo.toLowerCase()) : undefined);
+    const d = staleDecision(r, row, failed, now);
+    if (d.action === "reject") {
+      await writeRecord({
+        ...r,
+        status: "rejected",
+        reason: d.reason,
+        checkedTag: row?.latestTag ?? r.checkedTag,
+      });
+      out.rejected.push({ repo: r.repo, reason: d.reason });
+      log(`${r.repo}: rejected after ${STUCK_HOURS} h in review: ${d.reason}`);
+    } else if (d.action === "alarm") {
+      out.stuck.push({ repo: r.repo, slug: r.slug, since: r.decidedAt, why: d.why });
+      log(`${r.repo}: stuck in review since ${r.decidedAt}: ${d.why}`);
+    }
   }
-  return added;
+  return out;
+}
+
+export interface InReviewResult {
+  added: string[];
+  rejected: { repo: string; reason: string }[];
+  /** In review for over STUCK_HOURS, still a plugin by the census, and still no card. */
+  stuck: { repo: string; slug: string; since: string; why: string }[];
+}
+
+/** How long a submission may stay in review before it is closed or reported. */
+export const STUCK_HOURS = 48;
+
+/** The reason for a submission whose repo or plugin file disappeared before it got a card. */
+export const GONE =
+  "It was no longer available to check: the repository or its plugin file is gone.";
+
+/**
+ * What to do with a submission still without a card: wait while it's under STUCK_HOURS old; past
+ * that, close it as rejected when the census no longer counts it as a plugin (its row gone or
+ * turned down), else report it stuck.
+ */
+export function staleDecision(
+  r: Pick<SubmissionRecord, "decidedAt">,
+  row: Pick<CensusRow, "verdict"> | undefined,
+  profileError: string | null,
+  now: Date,
+): { action: "wait" } | { action: "reject"; reason: string } | { action: "alarm"; why: string } {
+  if (now.getTime() - Date.parse(r.decidedAt) < STUCK_HOURS * 3_600_000) return { action: "wait" };
+  if (!row) return { action: "reject", reason: GONE };
+  if (!isPlugin(row.verdict))
+    return { action: "reject", reason: REJECTED[row.verdict as keyof typeof REJECTED] ?? GONE };
+  return {
+    action: "alarm",
+    why: profileError
+      ? `its profile fails: ${profileError.slice(0, 300)}`
+      : "the census lists it as a plugin, but no card was made",
+  };
 }

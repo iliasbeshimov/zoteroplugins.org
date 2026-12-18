@@ -153,6 +153,16 @@ jobs:
         continue-on-error: true
         run: pnpm atlas icons
 
+      # Submissions still in review: marks the ones with a card added (a repo renamed since counts).
+      # Past 48 hours without one, closes the ones the census no longer counts as plugins and lists
+      # the rest for the "Stuck submissions" step below.
+      - name: Close submissions
+        id: submitcheck
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.CENSUS_GITHUB_TOKEN || github.token }}
+        run: pnpm atlas submit check --report "$RUNNER_TEMP/submissions.json"
+
       # Retries a push main moved under, and rebuilds the snapshot on top of main when main changed
       # the same files during the run; still unsaved, it goes to a census-unsaved/ branch. See the
       # script. The token is for that rebuild's re-measure and profile run.
@@ -217,6 +227,36 @@ jobs:
           gh issue edit "$open" --body "$body"
           if [ -n "$added" ]; then gh issue comment "$open" --body "$(printf 'New since the last run:\n\n%s\n' "$added")"; fi
 
+      # A submission in review for over 48 hours that is still a plugin but has no card: keep one
+      # open issue listing them, comment when a new one appears, and close it when none are left.
+      - name: Stuck submissions
+        id: stuck
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          f="$RUNNER_TEMP/submissions.json"
+          if [ ! -f "$f" ]; then echo "No report from Close submissions"; exit 0; fi
+          jq -r '.rejected[] | "Closed as rejected: \(.repo): \(.reason)"' "$f"
+          label=submission-stuck
+          list=$(jq -r '.stuck[] | "- [\(.repo)](https://github.com/\(.repo)) (`\(.slug)`), in review since \(.since[:10]): \(.why)"' "$f")
+          open=$(gh issue list --label "$label" --state open --limit 1 --json number --jq '.[0].number // empty')
+          if [ -z "$list" ]; then
+            if [ -n "$open" ]; then gh issue close "$open" --comment "No submission is stuck in review any more."; fi
+            exit 0
+          fi
+          body=$(printf 'These submissions have been in review for over 48 hours. The census still counts them as plugins, but they have no card, so the submit page keeps listing them as in review:\n\n%s\n' "$list")
+          if [ -z "$open" ]; then
+            gh label create "$label" --color D93F0B --description "A submission stuck in review" 2>/dev/null || true
+            gh issue create --title "Submissions stuck in review" --label "$label" --body "$body"
+            exit 0
+          fi
+          old=$(gh issue view "$open" --json body --jq .body)
+          added=$(printf '%s\n' "$list" | grep -vxF -f <(printf '%s\n' "$old") || true)
+          gh issue edit "$open" --body "$body"
+          if [ -n "$added" ]; then gh issue comment "$open" --body "$(printf 'New since the last run:\n\n%s\n' "$added")"; fi
+
       # The steps above carry on when one fails, so the snapshot still gets committed, but then the
       # run looked green (the profile step failed unseen from 2026-11-13 to 11-16). A step allowed to
       # fail still records its outcome: fail the run if any did (GitHub emails the owner), and keep
@@ -232,9 +272,11 @@ jobs:
             Fetch ratings=${{ steps.ratings.outcome }}
             Profile plugins=${{ steps.profile.outcome }}
             Plugin icons=${{ steps.icons.outcome }}
+            Close submissions=${{ steps.submitcheck.outcome }}
             Commit snapshot=${{ steps.commit.outcome }}
             Deploy=${{ steps.deploy.outcome }}
             Lapsed reviews=${{ steps.lapsed.outcome }}
+            Stuck submissions=${{ steps.stuck.outcome }}
         run: |
           label=nightly-failure
           failed=$(printf '%s\n' "$OUTCOMES" | awk -F= '$2 == "failure" { print "- " $1 }')

@@ -1,4 +1,4 @@
-import { appendFile } from "node:fs/promises";
+import { appendFile, writeFile } from "node:fs/promises";
 import { Command, Option } from "commander";
 
 export class NotImplementedError extends Error {
@@ -295,11 +295,17 @@ export function buildProgram(): Command {
     });
   submit
     .command("check")
-    .description("profile and grade every plugin in review, then mark it added")
-    .action(async () => {
+    .description(
+      "profile and grade every plugin in review, then mark it added; past 48 hours without a card, close it or report it stuck",
+    )
+    .option("--report <file>", "write what was added, rejected and stuck as JSON")
+    .action(async (opts: { report?: string }) => {
       const { checkInReview } = await import("./submit/run.ts");
-      const added = await checkInReview();
-      console.log(`${added.length} added`);
+      const result = await checkInReview();
+      if (opts.report) await writeFile(opts.report, `${JSON.stringify(result, null, 1)}\n`);
+      console.log(
+        `${result.added.length} added, ${result.rejected.length} rejected, ${result.stuck.length} stuck`,
+      );
     });
 
   program

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fileKey, type SubmissionRecord } from "../src/submit/records.ts";
-import { decide, repoFromInput } from "../src/submit/run.ts";
+import { decide, GONE, REJECTED, repoFromInput, staleDecision } from "../src/submit/run.ts";
 
 describe("submitted addresses", () => {
   it("reduces every spelling of a repository to one owner/name", () => {
@@ -64,5 +64,39 @@ describe("what a queued submission does", () => {
 
   it("waits once the day's cap is reached", () => {
     expect(decide({ ...base, acceptedToday: 20 })).toEqual({ action: "wait" });
+  });
+});
+
+describe("a submission still in review without a card", () => {
+  const decided = "2026-12-01T00:00:00Z";
+  const at = (hours: number) => new Date(Date.parse(decided) + hours * 3_600_000);
+
+  it("waits for 48 hours", () => {
+    expect(staleDecision({ decidedAt: decided }, undefined, null, at(47)).action).toBe("wait");
+  });
+
+  it("is closed when the census no longer has it, or turned it down", () => {
+    expect(staleDecision({ decidedAt: decided }, undefined, null, at(49))).toEqual({
+      action: "reject",
+      reason: GONE,
+    });
+    expect(
+      staleDecision({ decidedAt: decided }, { verdict: "no-xpi-release" }, null, at(49)),
+    ).toEqual({
+      action: "reject",
+      reason: REJECTED["no-xpi-release"],
+    });
+  });
+
+  it("is reported when it's still a plugin, with the profile error", () => {
+    expect(
+      staleDecision({ decidedAt: decided }, { verdict: "zotero-plugin" }, "boom", at(49)),
+    ).toEqual({
+      action: "alarm",
+      why: "its profile fails: boom",
+    });
+    expect(
+      staleDecision({ decidedAt: decided }, { verdict: "zotero-plugin" }, null, at(49)).action,
+    ).toBe("alarm");
   });
 });
