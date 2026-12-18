@@ -28,6 +28,7 @@ import { checkedOn, pluginDescription, pluginLd, pluginTitle, verdictSentence } 
 import { JOB_BY_SLUG } from "@atlas/schema";
 import { atlasLink, offersBadge, REPORT_URL, RESPOND_URL } from "../../lib/links.ts";
 import { similarFloor, similarPlugins } from "../../lib/similar.ts";
+import PluginQuestions from "../../components/PluginQuestions.astro";
 import { USE_TIP } from "../../lib/usage.ts";
 
 export function getStaticPaths() {
@@ -749,6 +750,7 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
         </section>
       </div>
     </div>
+    <PluginQuestions p={p} similar={similar.shown.map((s) => s.p)} />
   </main>
 
   {canInstall && <InstallSheet p={p} better={better} />}

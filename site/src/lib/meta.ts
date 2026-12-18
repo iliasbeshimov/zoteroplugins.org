@@ -68,6 +68,15 @@ function gradePhrase(p: Plugin): string {
   return p.grade === "–" ? "not graded yet" : `grade ${p.grade}, ${p.gradeWord.toLowerCase()}`;
 }
 
+/** A plugin's name without a subtitle after ": ", " | " or " – ", for prose that repeats it. */
+export const shortName = (p: Plugin) =>
+  p.name.length > 30
+    ? p.name
+        .replace(/(?::|\s[|–—-])\s[^()]*/, " ")
+        .replace(/\s+/g, " ")
+        .trim() || p.name
+    : p.name;
+
 export function pluginTitle(p: Plugin): string {
   const kind = p.legacy
     ? "Zotero 6 plugin"
@@ -82,11 +91,12 @@ export function pluginTitle(p: Plugin): string {
   const core = (name: string, grade: string, k = kind) => `${name} (${k}${by}): ${grade}`;
   // A long name first loses its asides in brackets ("Legal Translators (Westlaw, Lexis+, …)"),
   // then the grade its word; a name with a subtitle after a colon tries without the subtitle but
-  // with its brackets, which tell variants apart ("Propachi (Uppercase subtitles version)"). Then
+  // with its brackets, which tell variants apart ("Propachi (Uppercase subtitles version)"); " | "
+  // and " – " start a subtitle too ("ZotSeek | AI-Powered Semantic Search for Zotero"). Then
   // the kind is said briefly, and last the name is cut, so the title stays within 70 characters.
   const bare = p.name.replace(/\s*\([^)]*\)?/g, "").trim() || p.name;
   const noSub = p.name
-    .replace(/:\s[^()]*/, " ")
+    .replace(/(?::|\s[|–—-])\s[^()]*/, " ")
     .replace(/\s+/g, " ")
     .trim();
   const short = p.grade === "–" ? "not graded yet" : `grade ${p.grade}`;

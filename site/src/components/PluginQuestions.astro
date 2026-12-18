@@ -1,0 +1,137 @@
+---
+/**
+ * The questions people ask a search engine or a chatbot about one plugin, each answered in a
+ * sentence from the plugin's own data, at the foot of its page. Kept small and quiet: the page
+ * above already says all of it for people; this says it in the shape those questions take.
+ */
+import { fmtDate, listJoin, type Plugin } from "../lib/atlas.ts";
+import { shortName } from "../lib/meta.ts";
+
+interface Props {
+  p: Plugin;
+  similar: Plugin[];
+}
+const { p, similar } = Astro.props;
+const n = shortName(p);
+const graded = p.grade !== "–";
+
+const qa: [string, string][] = [];
+
+qa.push([
+  `Is ${n} safe to install?`,
+  graded
+    ? `It has a Zotero Plugins grade of ${p.grade} (${p.gradeWord.toLowerCase()}) because ${p.because}. The safety report above shows the evidence, file by file.`
+    : `It isn't graded yet: ${p.because}.`,
+]);
+
+if (p.legacy)
+  qa.push([
+    `Does ${n} work with Zotero ${p.currentMajor}?`,
+    "No. It's a Zotero 6 plugin, so Zotero 7 and later can't load it.",
+  ]);
+else if (p.worksWith.length)
+  qa.push([
+    `Does ${n} work with Zotero ${p.currentMajor}?`,
+    p.currentOk
+      ? `Yes. It works with Zotero ${p.worksRange}.`
+      : `Not with the current Zotero ${p.currentMajor}. It works with Zotero ${p.worksRange}.`,
+  ]);
+
+const local = p.localModel ? " It can also use a model on your own computer, such as Ollama." : "";
+if (p.keyNeed === "required")
+  qa.push([`Does ${n} need an API key?`, `Yes. ${p.keyTip}${local}`]);
+else if (p.keyNeed === "optional")
+  qa.push([`Does ${n} need an API key?`, `Only for some features. ${p.keyTip}${local}`]);
+else if (p.keyNeed === "none")
+  qa.push([`Does ${n} need an API key?`, `No. Nothing in it needs a key you supply.${local}`]);
+
+if (p.installUrl && !p.banner && !p.alert && !p.retired && !p.removed)
+  qa.push([
+    `How do I install ${n}?`,
+    `Download its .xpi file (version ${p.version}, ${p.size}) with the Install button at the top of this page. In Zotero, open Tools › Plugins, click the gear, choose Install Plugin From File… and pick the file. ${p.autoText === "Updates automatically" ? "After that it updates itself." : "It doesn't update itself: check this page for new versions."}`,
+  ]);
+
+if (p.license && p.license !== "None stated")
+  qa.push([
+    `Is ${n} free?`,
+    `Yes, it's free to download, and its code is published under the ${p.license} licence.${p.needsKey ? " The services it needs a key for may charge for use." : ""}`,
+  ]);
+
+if (p.version && p.released)
+  qa.push([
+    `Is ${n} still maintained?`,
+    `Its latest release, version ${p.version}, came out on ${p.released}. ${p.maintTip}`,
+  ]);
+
+const others = similar.slice(0, 3);
+if (p.useInstead?.builtIn || others.length)
+  qa.push([
+    `What are the alternatives to ${n}?`,
+    [
+      p.useInstead?.builtIn
+        ? `Zotero ${p.useInstead.builtIn.since} has this built in: ${p.useInstead.builtIn.what}.`
+        : "",
+      others.length
+        ? `Other plugins for the same job: ${listJoin(others.map((o) => (o.grade === "–" ? o.name : `${o.name} (grade ${o.grade})`)))}.`
+        : "",
+    ]
+      .filter(Boolean)
+      .join(" "),
+  ]);
+---
+
+<section class="pq" aria-labelledby="pq-h">
+  <h2 id="pq-h">Questions about {n}</h2>
+  <dl>
+    {
+      qa.map(([q, a]) => (
+        <div>
+          <dt>{q}</dt>
+          <dd>{a}</dd>
+        </div>
+      ))
+    }
+  </dl>
+  <p class="pq-more">Answers come from the checks above, last run on {fmtDate(p.checkedAt)}. <a href="/install">How to install a Zotero plugin</a> · <a href="/how-we-grade">How we grade</a></p>
+</section>
+
+<style>
+  .pq {
+    margin: 40px 0 0;
+    padding: 22px 0 0;
+    border-top: 1px solid var(--line);
+    color: var(--ink-2);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .pq h2 {
+    margin: 0 0 12px;
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--ink-2);
+  }
+  .pq dl {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 32px;
+  }
+  .pq dt {
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .pq dd {
+    margin: 2px 0 0;
+  }
+  .pq-more {
+    margin: 14px 0 0;
+  }
+  .pq a {
+    color: inherit;
+  }
+  @media (max-width: 720px) {
+    .pq dl {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

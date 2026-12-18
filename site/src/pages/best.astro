@@ -6,14 +6,18 @@ import { breadcrumb, itemList, jobsWithBest, MIN_DOWNLOADS, modifiedAt, num, PUB
 import { SITE } from "../lib/links.ts";
 
 const path = "/best";
-const h1 = "The best-graded Zotero plugins for each job";
+// The year people put in the search ("best Zotero plugins 2027"): next year's from December, as
+// lists do. Built nightly, so it rolls over on its own.
+const now = new Date();
+const year = now.getUTCFullYear() + (now.getUTCMonth() === 11 ? 1 : 0);
+const h1 = `The best-graded Zotero plugins for ${year}, by job`;
 const cur = CURRENT_ZOTERO_MAJOR();
 const plugins = shownPlugins();
 const lists = jobsWithBest()
   .filter((l) => l.plugins.length > 0)
   .map((l) => ({ ...l, n: plugins.filter((p) => p.jobs.includes(l.job.slug)).length }));
 
-const description = `The best-graded Zotero plugins for citing, reading, AI, translation and more: highest grade first, then most downloaded. All work with Zotero ${cur}.`;
+const description = `The best-graded Zotero plugins for ${year}, for citing, reading, AI, translation and more: highest grade first, then most downloaded. All work with Zotero ${cur}.`;
 const graph = [
   {
     "@type": "CollectionPage",
@@ -30,7 +34,7 @@ const graph = [
 ];
 ---
 
-<Guide title="Best-graded Zotero plugins for each job · Zotero Plugins Atlas" description={description} h1={h1} crumb="Best-graded plugins" graph={graph}>
+<Guide title={`Best Zotero plugins for ${year}, graded by job · Zotero Plugins Atlas`} description={description} h1={h1} crumb="Best-graded plugins" graph={graph}>
   <Fragment slot="lead">
     <p>
       For each job people use plugins for, the plugins with the best grade that work with Zotero {cur}, most downloaded first within a grade. No plugin pays to appear, and the lists change when grades do.

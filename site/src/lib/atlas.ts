@@ -408,7 +408,7 @@ function localeName(tag: string): string {
     return tag;
   }
 }
-const listJoin = (xs: string[]) =>
+export const listJoin = (xs: string[]) =>
   xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
 
 const MAINT: Record<string, string> = {

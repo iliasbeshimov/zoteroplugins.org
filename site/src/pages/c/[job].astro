@@ -5,6 +5,7 @@ import SiteHeader from "../../components/SiteHeader.astro";
 import Base from "../../layouts/Base.astro";
 import { CURRENT_ZOTERO_MAJOR, shownPlugins } from "../../lib/atlas.ts";
 import { JOBS, type Job } from "@atlas/schema";
+import { bestFor } from "../../lib/guides.ts";
 import { categoryLd, jobDescription, jobHeading, jobTitle } from "../../lib/meta.ts";
 
 export function getStaticPaths() {
@@ -14,6 +15,15 @@ const { job } = Astro.props as { job: Job };
 const plugins = shownPlugins().filter((p) => p.jobs.includes(job.slug));
 const title = jobTitle(job, plugins.length);
 const description = jobDescription(job, plugins);
+// One sentence naming our pick and the most downloaded, the line an answer engine quotes for
+// "best Zotero plugin for …": the pick is /best's first for this job.
+const cur = CURRENT_ZOTERO_MAJOR();
+const pick = bestFor(job.slug, 1)[0];
+const top = plugins
+  .filter((p) => p.mainJob === job.slug && p.currentOk && !p.retired)
+  .sort((a, b) => b.downloadsN - a.downloadsN)[0];
+const topWhy = top && !["A+", "A", "–"].includes(top.grade) ? `: ${top.because}` : "";
+const g = (p: (typeof plugins)[number]) => (p.grade === "–" ? "not graded yet" : `grade ${p.grade}, ${p.gradeWord.toLowerCase()}`);
 ---
 
 <Base title={title} description={description} jsonld={categoryLd(job, plugins, title, description)}>
@@ -24,6 +34,11 @@ const description = jobDescription(job, plugins);
       <div class="tl">
         <h1>{jobHeading(job)}</h1>
         <p>{job.lead} {plugins.length} plugins.</p>
+        {pick && (
+          <p class="pick">
+            Our pick: <a href={`/p/${pick.slug}`}>{pick.name}</a> ({g(pick)}), the best-graded plugin for this job that works with Zotero {cur}{top && top.slug !== pick.slug ? ". The most downloaded is " : ", and also the most downloaded."}{top && top.slug !== pick.slug && <><a href={`/p/${top.slug}`}>{top.name}</a> ({g(top)}{topWhy}).</>}
+          </p>
+        )}
         <p class="hint">Tick up to three plugins to compare them.</p>
         <p class="hint">
           <a href={`/best#${job.slug}`}>The best-graded for this job</a>
@@ -66,6 +81,16 @@ const description = jobDescription(job, plugins);
     grid-template-columns: minmax(0, 1fr) 400px;
     gap: 40px;
     align-items: start;
+  }
+  .pick {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .pick a {
+    color: var(--ink);
+    font-weight: 600;
   }
   .tl {
     display: flex;
