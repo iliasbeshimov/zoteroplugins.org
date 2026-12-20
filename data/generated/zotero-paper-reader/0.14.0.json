@@ -1,29 +1,29 @@
 {
  "schemaVersion": 1,
- "slug": "zotero-deepseek-pdf-translation",
- "repo": "k-an23/zotero-deepseek-pdf-translation",
- "version": "0.6.1",
- "tag": "v0.6.1",
+ "slug": "zotero-paper-reader",
+ "repo": "k-an23/zotero-paper-reader",
+ "version": "0.14.0",
+ "tag": "v0.14.0",
  "releaseAuthor": "K-An23",
- "publishedAt": "2026-11-24T16:27:02Z",
+ "publishedAt": "2026-12-19T15:28:33Z",
  "prerelease": false,
  "asset": {
-  "name": "deepseek-pdf-reader.xpi",
-  "url": "https://github.com/K-An23/zotero-deepseek-pdf-translation/releases/download/v0.6.1/deepseek-pdf-reader.xpi",
-  "size": 137631,
-  "sha256": "83d7a867e4995f11f517ab3a752d7439385d09b01eca6e53aede5cfa7ff45c18",
-  "githubAssetId": 787942657,
+  "name": "zotero-paper-reader-0.14.0.xpi",
+  "url": "https://github.com/K-An23/zotero-paper-reader/releases/download/v0.14.0/zotero-paper-reader-0.14.0.xpi",
+  "size": 158988,
+  "sha256": "f866f10211cf1fddb3af4c4d3d4d4cd5556666875c24a5d61215a2ace0053636",
+  "githubAssetId": 906522941,
   "uploader": "K-An23",
-  "uploadedAt": "2026-11-24T16:27:01Z",
-  "fetchedAt": "2026-11-29T16:28:17.558Z"
+  "uploadedAt": "2026-12-19T15:28:31Z",
+  "fetchedAt": "2026-12-20T03:35:57.288Z"
  },
  "manifest": {
   "format": "manifest.json",
   "legacy": false,
   "addonId": "deepseek-pdf-reader@local",
-  "name": "DeepSeek PDF Translation",
-  "version": "0.6.1",
-  "description": "Translate the text of an open PDF into Simplified Chinese in the Zotero reader.",
+  "name": "Zotero Paper Reader",
+  "version": "0.14.0",
+  "description": "Translate, summarize, and discuss academic PDFs in Zotero using DeepSeek API or WorkBuddy CBC.",
   "updateUrl": "https://example.invalid/deepseek-pdf-reader/updates.json",
   "strictMinVersion": "10.0",
   "strictMaxVersion": "10.0.*"
@@ -31,8 +31,8 @@
  "files": [
   {
    "path": "bootstrap.js",
-   "size": 39330,
-   "sha256": "642f985c043515306b02579497b34c7029c579880508ba92d9bcfe300cb4e74f"
+   "size": 121422,
+   "sha256": "c6bf8805164d15b9a9e800329282426c258b9ef2e2455d13e755726b3c0f8456"
   },
   {
    "path": "LICENSE",
@@ -41,8 +41,8 @@
   },
   {
    "path": "manifest.json",
-   "size": 429,
-   "sha256": "2744f5e92df20cdd758bdbed62036363c46f8d8fb926f0ce63ab78e523aa3f33"
+   "size": 440,
+   "sha256": "41608030a7f3138f9d21ff5564fc2da0174bc2fc1f2a2bbe316fd11223b87a1a"
   },
   {
    "path": "vendor/katex.js",
@@ -68,11 +68,11 @@
  "analysis": {
   "schemaVersion": 1,
   "analyzerVersion": "0.13.3",
-  "analyzedAt": "2026-12-14T20:53:15.235Z",
+  "analyzedAt": "2026-12-20T03:35:57.288Z",
   "input": {
-   "slug": "zotero-deepseek-pdf-translation",
-   "version": "0.6.1",
-   "sha256": "83d7a867e4995f11f517ab3a752d7439385d09b01eca6e53aede5cfa7ff45c18"
+   "slug": "zotero-paper-reader",
+   "version": "0.14.0",
+   "sha256": "f866f10211cf1fddb3af4c4d3d4d4cd5556666875c24a5d61215a2ace0053636"
   },
   "coverage": {
    "filesTotal": 7,
@@ -97,7 +97,7 @@
    ],
    "parseFailures": [],
    "partial": false,
-   "codeBytes": 413197,
+   "codeBytes": 495289,
    "failedBytes": 0
   },
   "transparency": {
@@ -146,9 +146,9 @@
       {
        "kind": "code",
        "file": "bootstrap.js",
-       "line": 102,
-       "column": 27,
-       "snippet": "const response = await Zotero.HTTP.request(\"POST\", ORIGIN + endpoint, {",
+       "line": 820,
+       "column": 21,
+       "snippet": "response = await Zotero.HTTP.request(\"POST\", ORIGIN + endpoint, {",
        "inVendoredCode": false
       }
      ]
@@ -182,9 +182,9 @@
       {
        "kind": "code",
        "file": "bootstrap.js",
-       "line": 102,
-       "column": 27,
-       "snippet": "const response = await Zotero.HTTP.request(\"POST\", ORIGIN + endpoint, {",
+       "line": 820,
+       "column": 21,
+       "snippet": "response = await Zotero.HTTP.request(\"POST\", ORIGIN + endpoint, {",
        "inVendoredCode": false
       }
      ]
@@ -208,64 +208,143 @@
   },
   "capabilities": [
    {
-    "id": "filesystem",
-    "occurrences": 6,
+    "id": "clipboard",
+    "occurrences": 4,
     "inVendoredCodeOnly": false,
-    "codeKey": "038e31aa54bd",
+    "codeKey": "b5eba6d74433",
     "evidence": [
      {
       "kind": "code",
       "file": "bootstrap.js",
-      "line": 135,
-      "column": 21,
-      "snippet": "const info = await IOUtils.stat(path);",
+      "line": 1602,
+      "column": 23,
+      "snippet": "Components.classes[\"@mozilla.org/widget/clipboardhelper;1\"]",
       "inVendoredCode": false
      },
      {
       "kind": "code",
       "file": "bootstrap.js",
-      "line": 138,
-      "column": 50,
-      "snippet": "? await File.createFromFileName(path) : await IOUtils.read(path);",
+      "line": 1603,
+      "column": 18,
+      "snippet": ".getService(Components.interfaces.nsIClipboardHelper).copyString(selection.toString());",
       "inVendoredCode": false
      },
      {
       "kind": "code",
       "file": "bootstrap.js",
-      "line": 210,
-      "column": 34,
-      "snippet": "const data = JSON.parse(await IOUtils.readUTF8(path));",
+      "line": 1916,
+      "column": 29,
+      "snippet": "Components.classes[\"@mozilla.org/widget/clipboardhelper;1\"]",
       "inVendoredCode": false
      },
      {
       "kind": "code",
       "file": "bootstrap.js",
-      "line": 234,
-      "column": 10,
-      "snippet": "await IOUtils.makeDirectory(cacheDir(), { ignoreExisting: true });",
-      "inVendoredCode": false
-     },
-     {
-      "kind": "code",
-      "file": "bootstrap.js",
-      "line": 235,
-      "column": 26,
-      "snippet": "const write = data => IOUtils.writeUTF8(path, JSON.stringify(data), { tmpPath: path + \".tmp\" });",
-      "inVendoredCode": false
-     },
-     {
-      "kind": "code",
-      "file": "bootstrap.js",
-      "line": 252,
-      "column": 14,
-      "snippet": "await IOUtils.writeUTF8(path, JSON.stringify({ total: 0, parts: [] }), { tmpPath: path + \".tmp\" });",
+      "line": 1917,
+      "column": 24,
+      "snippet": ".getService(Components.interfaces.nsIClipboardHelper).copyString(text);",
       "inVendoredCode": false
      }
     ],
     "details": {
-     "fsScope": "unknown",
      "apis": [
-      "IOUtils"
+      "clipboard"
+     ]
+    }
+   },
+   {
+    "id": "filesystem",
+    "occurrences": 28,
+    "inVendoredCodeOnly": false,
+    "codeKey": "56b64c4d784d",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 125,
+      "column": 39,
+      "snippet": "const drive = Components.classes[\"@mozilla.org/file/local;1\"].createInstance(Components.interfaces.nsIFile);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 125,
+      "column": 83,
+      "snippet": "const drive = Components.classes[\"@mozilla.org/file/local;1\"].createInstance(Components.interfaces.nsIFile);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 156,
+      "column": 8,
+      "snippet": "await IOUtils.makeDirectory(PathUtils.parent(path), { ignoreExisting: true, createAncestors: true });",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 157,
+      "column": 8,
+      "snippet": "await IOUtils.writeUTF8(path, value, { tmpPath: path + \".tmp\" });",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 161,
+      "column": 43,
+      "snippet": "const home = Services.dirsvc.get(\"Home\", Components.interfaces.nsIFile).path;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 196,
+      "column": 13,
+      "snippet": "if (!await IOUtils.exists(node) || !await IOUtils.exists(cli)) throw new Error(\"未找到 WorkBuddy 的 CBC 或 Node.js，请检查本机安装。\");",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 196,
+      "column": 44,
+      "snippet": "if (!await IOUtils.exists(node) || !await IOUtils.exists(cli)) throw new Error(\"未找到 WorkBuddy 的 CBC 或 Node.js，请检查本机安装。\");",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 199,
+      "column": 8,
+      "snippet": "await IOUtils.makeDirectory(workdir, { ignoreExisting: true, createAncestors: true });",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 320,
+      "column": 12,
+      "snippet": "await IOUtils.makeDirectory(dataRoot(), { ignoreExisting: true, createAncestors: true });",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 327,
+      "column": 17,
+      "snippet": "if (!await IOUtils.exists(errorLogPath())) { status.textContent = \"暂无错误日志记录。\"; return; }",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "zotero-data-dir",
+     "apis": [
+      "IOUtils",
+      "Zotero.File",
+      "nsIFile"
      ]
     }
    },
@@ -278,7 +357,7 @@
      {
       "kind": "code",
       "file": "bootstrap.js",
-      "line": 88,
+      "line": 713,
       "column": 9,
       "snippet": "return Services.logins.findLogins(ORIGIN, null, REALM)[0];",
       "inVendoredCode": false
@@ -286,7 +365,7 @@
      {
       "kind": "code",
       "file": "bootstrap.js",
-      "line": 96,
+      "line": 721,
       "column": 11,
       "snippet": "if (old) Services.logins.modifyLogin(old, login);",
       "inVendoredCode": false
@@ -294,7 +373,7 @@
      {
       "kind": "code",
       "file": "bootstrap.js",
-      "line": 97,
+      "line": 722,
       "column": 13,
       "snippet": "else await Services.logins.addLoginAsync(login);",
       "inVendoredCode": false
@@ -303,6 +382,43 @@
     "details": {
      "apis": [
       "nsILoginManager"
+     ]
+    }
+   },
+   {
+    "id": "process-launch",
+    "occurrences": 3,
+    "inVendoredCodeOnly": false,
+    "codeKey": "3f62b8796da3",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 197,
+      "column": 52,
+      "snippet": "const { Subprocess } = ChromeUtils.importESModule(\"resource://gre/modules/Subprocess.sys.mjs\");",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 200,
+      "column": 22,
+      "snippet": "const environment = Subprocess.getEnvironment();",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 208,
+      "column": 21,
+      "snippet": "const proc = await Subprocess.call({",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "Subprocess"
      ]
     }
    },
@@ -330,7 +446,7 @@
  "provenance": {
   "schemaVersion": 1,
   "checkerVersion": "lite-0.4",
-  "checkedAt": "2026-11-29T16:28:17.558Z",
+  "checkedAt": "2026-12-20T03:35:57.288Z",
   "level": "not-checked",
   "method": "none",
   "tag": null,
@@ -346,18 +462,18 @@
  "trustCard": {
   "schemaVersion": 1,
   "rulesVersion": "0.9.1-preview",
-  "computedAt": "2026-12-18T03:35:32.832Z",
+  "computedAt": "2026-12-20T03:35:57.288Z",
   "appliesTo": {
-   "slug": "zotero-deepseek-pdf-translation",
-   "version": "0.6.1",
-   "sha256": "83d7a867e4995f11f517ab3a752d7439385d09b01eca6e53aede5cfa7ff45c18"
+   "slug": "zotero-paper-reader",
+   "version": "0.14.0",
+   "sha256": "f866f10211cf1fddb3af4c4d3d4d4cd5556666875c24a5d61215a2ace0053636"
   },
   "inputs": {
    "analyzerVersion": "0.13.3",
    "provenanceCheckerVersion": "lite-0.4",
    "hostsTableVersion": "2026.12.17",
    "currentZotero": "10.0.10",
-   "inputHash": "6efaac9f155e91d24e235dbd876bbbce25cd519f3c4b1d2704734eb8b4c15cc4"
+   "inputHash": "3703cdf92a3dc9de854d6d29a84fff02aaeaf9c826243e374633a9461f71913c"
   },
   "facets": {
    "sourceTransparency": {
@@ -397,6 +513,16 @@
    "capabilities": {
     "badges": [
      {
+      "id": "process-launch",
+      "label": "Launches programs on your computer",
+      "concern": "medium"
+     },
+     {
+      "id": "clipboard",
+      "label": "Uses the clipboard",
+      "concern": "low"
+     },
+     {
       "id": "filesystem",
       "label": "Works with files on your computer",
       "concern": "low"
@@ -407,9 +533,10 @@
       "concern": "low"
      }
     ],
-    "concern": "low",
+    "concern": "medium",
     "drivers": [
-     "CAP-MINOR"
+     "CAP-MINOR",
+     "CAP-PROCESS"
     ]
    },
    "requirements": {
@@ -418,8 +545,8 @@
    },
    "maintenance": {
     "status": "active",
-    "lastReleaseAt": "2026-11-24T16:27:02Z",
-    "lastCommitAt": "2026-11-24T16:26:58Z",
+    "lastReleaseAt": "2026-12-19T15:28:33Z",
+    "lastCommitAt": "2026-12-19T15:45:47Z",
     "concern": "none"
    },
    "compatibility": {
@@ -448,9 +575,14 @@
    }
   },
   "overall": {
-   "label": "low-concern",
-   "ruleId": "OV-LOW",
-   "drivers": []
+   "label": "review-details",
+   "ruleId": "OV-REVIEW",
+   "drivers": [
+    "capabilities"
+   ],
+   "reasons": [
+    "Launches programs on your computer"
+   ]
   }
  }
 }
