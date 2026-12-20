@@ -1,0 +1,319 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-quick-import",
+ "repo": "k-an23/zotero-quick-import",
+ "version": "0.1.0",
+ "tag": "v0.1.0",
+ "releaseAuthor": "K-An23",
+ "publishedAt": "2026-12-19T15:28:38Z",
+ "prerelease": false,
+ "asset": {
+  "name": "zotero-quick-import-0.1.0.xpi",
+  "url": "https://github.com/K-An23/zotero-quick-import/releases/download/v0.1.0/zotero-quick-import-0.1.0.xpi",
+  "size": 4683,
+  "sha256": "654a9278481af927f740fe3cd06d6a02f68abc384c118cc4b8f4f3afc32dc2a5",
+  "githubAssetId": 906523219,
+  "uploader": "K-An23",
+  "uploadedAt": "2026-12-19T15:28:35Z",
+  "fetchedAt": "2026-12-20T07:34:25.578Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "quick-import@zian.local",
+  "name": "Zotero Quick Import",
+  "version": "0.1.0",
+  "description": "Imports local CLI batches into Zotero collections.",
+  "updateUrl": "https://example.invalid/zotero-quick-import/updates.json",
+  "strictMinVersion": "10.0",
+  "strictMaxVersion": "10.0.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 6598,
+   "sha256": "f1069d6e70ee5de2f80b5e5196435449ee719c71ecff44c7a3a60afe1ba3e7cb"
+  },
+  {
+   "path": "LICENSE",
+   "size": 4563,
+   "sha256": "ffcca38841adb694b6f380647e15f17c446a4d1656fed51a1e2041d064c94cc8"
+  },
+  {
+   "path": "manifest.json",
+   "size": 393,
+   "sha256": "e244e35805a82101793386432e6b713eddcc02acea23ac939079768397bb50a4"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.3",
+  "analyzedAt": "2026-12-20T07:34:25.578Z",
+  "input": {
+   "slug": "zotero-quick-import",
+   "version": "0.1.0",
+   "sha256": "654a9278481af927f740fe3cd06d6a02f68abc384c118cc4b8f4f3afc32dc2a5"
+  },
+  "coverage": {
+   "filesTotal": 3,
+   "filesAnalyzed": 1,
+   "filesSkipped": [
+    {
+     "path": "LICENSE",
+     "reason": "not-code"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 6598,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [],
+   "hosts": [],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "filesystem",
+    "occurrences": 9,
+    "inVendoredCodeOnly": false,
+    "codeKey": "eaa16650d121",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 102,
+      "column": 29,
+      "snippet": "const info = await IOUtils.stat(entry.pdf);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 103,
+      "column": 29,
+      "snippet": "const head = await IOUtils.read(entry.pdf, { maxBytes: 5 });",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 123,
+      "column": 10,
+      "snippet": "await IOUtils.makeDirectory(inbox, { createAncestors: true });",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 124,
+      "column": 10,
+      "snippet": "await IOUtils.makeDirectory(outbox, { createAncestors: true });",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 125,
+      "column": 29,
+      "snippet": "for (const file of await IOUtils.getChildren(inbox)) {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 129,
+      "column": 18,
+      "snippet": "if (!(await IOUtils.exists(output))) {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 132,
+      "column": 55,
+      "snippet": "result = { results: await processBatch(await IOUtils.readJSON(file)) };",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 136,
+      "column": 14,
+      "snippet": "await IOUtils.writeJSON(output, result, { tmpPath: output + '.tmp' });",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 138,
+      "column": 12,
+      "snippet": "await IOUtils.remove(file);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "zotero-data-dir",
+     "apis": [
+      "IOUtils"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 11,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://example.invalid/zotero-quick-import/updates.json\"",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://example.invalid/zotero-quick-import/updates.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-20T07:34:25.578Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the K-An23 account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-20T07:34:25.578Z",
+  "appliesTo": {
+   "slug": "zotero-quick-import",
+   "version": "0.1.0",
+   "sha256": "654a9278481af927f740fe3cd06d6a02f68abc384c118cc4b8f4f3afc32dc2a5"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.3",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "10.0.10",
+   "inputHash": "80efd5806c6db0fc76c8bb7218d64effd63d832bd589d5e7355502b70b47077c"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "none",
+     "label": "Doesn't update automatically: the update address is a placeholder"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "no-network-found",
+    "hosts": [],
+    "concern": "none",
+    "label": "No web requests found",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NONE"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-19T15:28:38Z",
+    "lastCommitAt": "2026-12-19T15:45:52Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "9.0.6",
+     "major": 9,
+     "status": "incompatible"
+    },
+    "next": {
+     "zoteroVersion": "11.0-dev.5+dac1ad489",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "blockedByZotero": null,
+    "label": "Works with Zotero 10",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "low-concern",
+   "ruleId": "OV-LOW",
+   "drivers": []
+  }
+ }
+}

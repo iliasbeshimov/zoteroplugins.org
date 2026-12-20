@@ -1,0 +1,356 @@
+{
+ "schemaVersion": 1,
+ "slug": "notebooklm-zotero-deeplink",
+ "repo": "tyzheng03/notebooklm-zotero-deeplink",
+ "version": "2.0.8",
+ "tag": "Release",
+ "releaseAuthor": "tyzheng03",
+ "publishedAt": "2026-12-20T00:22:25Z",
+ "prerelease": false,
+ "asset": {
+  "name": "notebooklm-zotero-highlighter-1.0.xpi",
+  "url": "https://github.com/tyzheng03/notebooklm-zotero-deeplink/releases/download/Release/notebooklm-zotero-highlighter-1.0.xpi",
+  "size": 18626,
+  "sha256": "bb5f4019c136841c1ecfe83aa2b11e79945c7ddb0663cf3c40261ffa2853a207",
+  "githubAssetId": 908312919,
+  "uploader": "tyzheng03",
+  "uploadedAt": "2026-12-20T00:18:42Z",
+  "fetchedAt": "2026-12-20T07:34:25.578Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "notebooklm-highlighter@zotero-deeplink.local",
+  "name": "NotebookLM Zotero Deep Link & Highlighter",
+  "version": "2.0.8",
+  "description": "All-in-one Zotero companion plugin for NotebookLM: exposes library search, persistent source mappings, PDF page matching, and temporary yellow Find highlighting.",
+  "updateUrl": "https://127.0.0.1/notebooklm-zotero-highlighter/updates.json",
+  "strictMinVersion": "7.0",
+  "strictMaxVersion": "11.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 68136,
+   "sha256": "1b80a7d8c45e1dbea4389dd85dbb1db5759a78b6387e9fa3c604fcf6a75c5c44"
+  },
+  {
+   "path": "icons/icon-128.png",
+   "size": 473,
+   "sha256": "58b40fcbd5039b55d42171df32a255d1fba1b9e21c781aebdac1498606097c68"
+  },
+  {
+   "path": "icons/icon-48.png",
+   "size": 227,
+   "sha256": "e7a1f706d5380f81650ab307890b62f3cd300378546f93107b2ee6a73cb3fade"
+  },
+  {
+   "path": "manifest.json",
+   "size": 672,
+   "sha256": "6ad1201a8da577e4d8bdd94969206990604d4b61b60229b0a587b3d5f8e0bef6"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.3",
+  "analyzedAt": "2026-12-20T07:34:25.578Z",
+  "input": {
+   "slug": "notebooklm-zotero-deeplink",
+   "version": "2.0.8",
+   "sha256": "bb5f4019c136841c1ecfe83aa2b11e79945c7ddb0663cf3c40261ffa2853a207"
+  },
+  "coverage": {
+   "filesTotal": 4,
+   "filesAnalyzed": 1,
+   "filesSkipped": [
+    {
+     "path": "icons/icon-128.png",
+     "reason": "binary"
+    },
+    {
+     "path": "icons/icon-48.png",
+     "reason": "binary"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 68136,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [],
+   "hosts": [],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "filesystem",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "b7e84f0584b0",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 993,
+      "column": 30,
+      "snippet": "if (cacheFile && (await IOUtils.exists(cacheFile.path))) {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 994,
+      "column": 29,
+      "snippet": "const ftText = await IOUtils.readUTF8(cacheFile.path);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "IOUtils"
+     ]
+    }
+   },
+   {
+    "id": "local-http-server",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "6b62869c6eb9",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 1496,
+      "column": 2,
+      "snippet": "Zotero.Server.Endpoints[path] = function () {};",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 1981,
+      "column": 7,
+      "snippet": "if (!Zotero?.Server?.Endpoints) return;",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "endpoints": [
+      "/notebooklm-deeplink/debug",
+      "/notebooklm-deeplink/health",
+      "/notebooklm-deeplink/items",
+      "/notebooklm-deeplink/mappings",
+      "/notebooklm-deeplink/mappings/delete",
+      "/notebooklm-deeplink/mappings/export",
+      "/notebooklm-deeplink/mappings/import",
+      "/notebooklm-deeplink/open",
+      "/notebooklm-deeplink/ping",
+      "/notebooklm-deeplink/resolve-page",
+      "/notebooklm-deeplink/resolve-sources"
+     ],
+     "apis": [
+      "Zotero.Server.Endpoints"
+     ]
+    }
+   },
+   {
+    "id": "own-database",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "81b7bc4e4337",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 651,
+      "column": 10,
+      "snippet": "await _db.queryAsync(`",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 754,
+      "column": 8,
+      "snippet": "await db.queryAsync(",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "sqlTables": [
+      "mappings"
+     ],
+     "apis": [
+      "Zotero.DBConnection"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 14,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://127.0.0.1/notebooklm-zotero-highlighter/updates.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://127.0.0.1/notebooklm-zotero-highlighter/updates.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-20T07:34:25.578Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the tyzheng03 account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-20T07:34:25.578Z",
+  "appliesTo": {
+   "slug": "notebooklm-zotero-deeplink",
+   "version": "2.0.8",
+   "sha256": "bb5f4019c136841c1ecfe83aa2b11e79945c7ddb0663cf3c40261ffa2853a207"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.3",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "10.0.10",
+   "inputHash": "bd0c323c17233807415243e68cff6bb83b7b4757390e624312b4346bd1febe27"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "none",
+     "label": "Doesn't update automatically: the update address is a placeholder"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "no-network-found",
+    "hosts": [],
+    "concern": "none",
+    "label": "No web requests found",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NONE"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     },
+     {
+      "id": "own-database",
+      "label": "Keeps its own database file",
+      "concern": "low"
+     },
+     {
+      "id": "local-http-server",
+      "label": "Lets programs on this computer connect through Zotero's built-in server",
+      "concern": "none"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-20T00:22:25Z",
+    "lastCommitAt": "2026-12-18T05:06:30Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "9.0.6",
+     "major": 9,
+     "status": "compatible"
+    },
+    "next": {
+     "zoteroVersion": "11.0-dev.5+dac1ad489",
+     "major": 11,
+     "status": "compatible"
+    },
+    "blockedByZotero": null,
+    "label": "Works with Zotero 10",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "low-concern",
+   "ruleId": "OV-LOW",
+   "drivers": []
+  }
+ }
+}

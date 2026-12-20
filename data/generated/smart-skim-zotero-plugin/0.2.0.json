@@ -1,0 +1,414 @@
+{
+ "schemaVersion": 1,
+ "slug": "smart-skim-zotero-plugin",
+ "repo": "aiml-hub/smart-skim-zotero-plugin",
+ "version": "0.2.0",
+ "tag": "v0.2.0",
+ "releaseAuthor": "Mai-CS",
+ "publishedAt": "2026-12-16T11:49:55Z",
+ "prerelease": false,
+ "asset": {
+  "name": "smart-skim.xpi",
+  "url": "https://github.com/AiMl-hub/smart-skim-zotero-plugin/releases/download/v0.2.0/smart-skim.xpi",
+  "size": 22439,
+  "sha256": "489caefafdb9e37ead41f4d8480eef2c65550a2b403f7a80af335221a1f15be5",
+  "githubAssetId": 890229278,
+  "uploader": "Mai-CS",
+  "uploadedAt": "2026-12-16T11:50:27Z",
+  "fetchedAt": "2026-12-20T07:34:25.578Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "smart-skim@local.plugin",
+  "name": "Smart Skim for ML Papers",
+  "version": "0.2.0",
+  "description": "Semantic Scholar-style skimming highlights (Goal, Novelty, Method, Result, Limitation) as real Zotero annotations that sync to iPad and iPhone.",
+  "homepageUrl": "https://github.com/AiMl-hub/smart-skim-zotero-plugin",
+  "updateUrl": "https://raw.githubusercontent.com/AiMl-hub/smart-skim-zotero-plugin/main/updates.json",
+  "strictMinVersion": "6.999",
+  "strictMaxVersion": "*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 942,
+   "sha256": "0579fb1be2c055de449cdb3f63847c4afdf1f882018ab423dab1b247102f4140"
+  },
+  {
+   "path": "content/core.js",
+   "size": 33294,
+   "sha256": "3259a2e2d5051fe80400fed6c95d8fea12127a9e5e9ab85a310a37c5d21659d1"
+  },
+  {
+   "path": "content/llm.js",
+   "size": 6507,
+   "sha256": "0818d08bb5dccb1679f2aa0e26854c378024d7f699a6420b103a90c1acfa3d71"
+  },
+  {
+   "path": "content/prefs.xhtml",
+   "size": 2805,
+   "sha256": "3165bd8a2bc1f6ddd745e0063e0b153175805ed1c62a0d4bbfa817facf0ec1aa"
+  },
+  {
+   "path": "content/smartskim.js",
+   "size": 12955,
+   "sha256": "adcc2803eb9bec08a354a227a1841405fb58bf7cfaab7c712e84e98b29ca0730"
+  },
+  {
+   "path": "icon.svg",
+   "size": 419,
+   "sha256": "1cca56464ed8a47ff2cc4292a895ef28d1ad213bb2836979ec19905f9285452b"
+  },
+  {
+   "path": "manifest.json",
+   "size": 675,
+   "sha256": "9105b6b4e1d5ab6f740a61e66f51fda00b7a815822e30d4c00c3c7325bfa0711"
+  },
+  {
+   "path": "prefs.js",
+   "size": 580,
+   "sha256": "6ab7c1bc86877b1bd7472bc4e2f5b597373983c67bf81eeece8c9d96204e15cf"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.3",
+  "analyzedAt": "2026-12-20T07:34:25.578Z",
+  "input": {
+   "slug": "smart-skim-zotero-plugin",
+   "version": "0.2.0",
+   "sha256": "489caefafdb9e37ead41f4d8480eef2c65550a2b403f7a80af335221a1f15be5"
+  },
+  "coverage": {
+   "filesTotal": 8,
+   "filesAnalyzed": 6,
+   "filesSkipped": [
+    {
+     "path": "icon.svg",
+     "reason": "not-code"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 57083,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "zotero-http",
+     "occurrences": 3,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/llm.js",
+       "line": 69,
+       "column": 20,
+       "snippet": "xhr = await Zotero.HTTP.request(\"POST\", url, {",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/llm.js",
+       "line": 99,
+       "column": 22,
+       "snippet": "const xhr = await Zotero.HTTP.request(\"POST\", url, { body: JSON.stringify(body), headers, responseType: \"json\", timeout: 120000 });",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/llm.js",
+       "line": 112,
+       "column": 22,
+       "snippet": "const xhr = await Zotero.HTTP.request(\"POST\", url, { body: JSON.stringify(body), headers, responseType: \"json\", timeout: 120000 });",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [
+    {
+     "host": "api.anthropic.com",
+     "category": "llm-provider",
+     "provider": "Anthropic",
+     "flags": [
+      "blocked-in-mainland-china"
+     ],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/llm.js",
+       "line": 104,
+       "column": 33,
+       "snippet": "const url = (cfg.endpoint || \"https://api.anthropic.com\").replace(/\\/+$/, \"\") + \"/v1/messages\";",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "api.openai.com",
+     "category": "llm-provider",
+     "provider": "OpenAI",
+     "flags": [
+      "blocked-in-mainland-china"
+     ],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/llm.js",
+       "line": 91,
+       "column": 33,
+       "snippet": "const url = (cfg.endpoint || \"https://api.openai.com/v1\").replace(/\\/+$/, \"\") + \"/chat/completions\";",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "localhost",
+     "port": 11434,
+     "category": "localhost",
+     "provider": "This computer",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/llm.js",
+       "line": 50,
+       "column": 34,
+       "snippet": "const base = (cfg.endpoint || \"http://localhost:11434\").replace(/\\/+$/, \"\").replace(/\\/v1$/, \"\");",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [],
+   "configurableEndpoints": [
+    {
+     "prefKey": "extensions.smartskim.llm.endpoint",
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/prefs.xhtml",
+       "line": 39,
+       "column": 62,
+       "snippet": "<hbox align=\"center\"><label value=\"Endpoint (optional):\"/><html:input type=\"text\" preference=\"extensions.smartskim.llm.endpoint\" placeholder=\"Ollama: http://localhost:11434 (default)\" style=\"flex:",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/prefs.xhtml",
+       "line": 39,
+       "column": 86,
+       "snippet": "box align=\"center\"><label value=\"Endpoint (optional):\"/><html:input type=\"text\" preference=\"extensions.smartskim.llm.endpoint\" placeholder=\"Ollama: http://localhost:11434 (default)\" style=\"flex:1\"/></",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "credential-storage",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "prefs.js",
+      "line": 10,
+      "column": 0,
+      "snippet": "pref(\"extensions.smartskim.llm.apiKey\", \"\");",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "prefKeys": [
+      "extensions.smartskim.llm.apiKey"
+     ],
+     "apis": [
+      "preferences"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 14,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://raw.githubusercontent.com/AiMl-hub/smart-skim-zotero-plugin/main/updates.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://raw.githubusercontent.com/AiMl-hub/smart-skim-zotero-plugin/main/updates.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-20T07:34:25.578Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the Mai-CS account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-20T07:34:25.578Z",
+  "appliesTo": {
+   "slug": "smart-skim-zotero-plugin",
+   "version": "0.2.0",
+   "sha256": "489caefafdb9e37ead41f4d8480eef2c65550a2b403f7a80af335221a1f15be5"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.3",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "10.0.10",
+   "inputHash": "82f7145450ac53006a51c9c6af1db269eb21c91062328c219d0b465dd1972243"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers this version"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "named-third-parties",
+    "hosts": [
+     {
+      "category": "llm-provider",
+      "hosts": [
+       "api.anthropic.com",
+       "api.openai.com"
+      ]
+     },
+     {
+      "category": "localhost",
+      "hosts": [
+       "localhost"
+      ]
+     }
+    ],
+    "concern": "low",
+    "label": "Only contacts services we could identify",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NAMED"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "credential-storage",
+      "label": "Stores API keys or passwords",
+      "concern": "low"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-16T11:49:55Z",
+    "lastCommitAt": "2026-12-16T11:45:15Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "9.0.6",
+     "major": 9,
+     "status": "compatible"
+    },
+    "next": {
+     "zoteroVersion": "11.0-dev.5+dac1ad489",
+     "major": 11,
+     "status": "compatible"
+    },
+    "blockedByZotero": null,
+    "label": "Works with Zotero 10",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "low-concern",
+   "ruleId": "OV-LOW",
+   "drivers": []
+  }
+ }
+}

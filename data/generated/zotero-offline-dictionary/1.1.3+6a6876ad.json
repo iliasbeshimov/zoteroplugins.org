@@ -1,0 +1,313 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-offline-dictionary",
+ "repo": "usamaimdadsian/zotero-offline-dictionary",
+ "version": "1.1.3",
+ "tag": "v1.1.3",
+ "releaseAuthor": "usamaimdadsian",
+ "publishedAt": "2026-12-17T06:13:12Z",
+ "prerelease": false,
+ "asset": {
+  "name": "wordpop-zotero-1.1.3.xpi",
+  "url": "https://github.com/usamaimdadsian/zotero-offline-dictionary/releases/download/v1.1.3/wordpop-zotero-1.1.3.xpi",
+  "size": 4197805,
+  "sha256": "6a6876ad874915b77dd81ea52b4c947d688f20a77e9bacbb14a5538788f17e68",
+  "githubAssetId": 894324563,
+  "uploader": "usamaimdadsian",
+  "uploadedAt": "2026-12-17T06:12:53Z",
+  "fetchedAt": "2026-12-20T07:34:25.578Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "wordpop-mod@usamaimdad",
+  "name": "WordPop Offline Dictionary",
+  "version": "1.1.3",
+  "description": "Offline English dictionary (Open English WordNet, ~147,000 words) shown automatically when you highlight text in the Zotero reader. Modified from WordPop Dictionary by PhD Labors.",
+  "homepageUrl": "https://github.com/usamaimdadsian/zotero-offline-dictionary",
+  "updateUrl": "https://localhost/none.json",
+  "strictMinVersion": "7.0",
+  "strictMaxVersion": "11.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 5406,
+   "sha256": "dcc5ec9f02a987ec100fc6b684f63c7cc47a86ac7d5339fdc76758d9aec13661"
+  },
+  {
+   "path": "dict.js",
+   "size": 13286569,
+   "sha256": "8f6a2caa4f282b7fb422cbebb76561978fad51921cc1eda5d1c31e91c22fceff"
+  },
+  {
+   "path": "LICENSE-WordNet.txt",
+   "size": 1656,
+   "sha256": "c4163fc9f8aea62a084f355753bf6d0c54d2582384eae13574e8847aa6bc227e"
+  },
+  {
+   "path": "lookup.js",
+   "size": 8249,
+   "sha256": "faacebaf2d2776c118737b94f140f13a424c0a8852a20a341b23b4edf8022025"
+  },
+  {
+   "path": "manifest.json",
+   "size": 603,
+   "sha256": "52876770a63bdae9a26633730727a26010e8a2d11552815b2b616d16f3a3a62a"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.3",
+  "analyzedAt": "2026-12-20T07:34:25.578Z",
+  "input": {
+   "slug": "zotero-offline-dictionary",
+   "version": "1.1.3",
+   "sha256": "6a6876ad874915b77dd81ea52b4c947d688f20a77e9bacbb14a5538788f17e68"
+  },
+  "coverage": {
+   "filesTotal": 5,
+   "filesAnalyzed": 3,
+   "filesSkipped": [
+    {
+     "path": "LICENSE-WordNet.txt",
+     "reason": "not-code"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 13300224,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [],
+   "hosts": [
+    {
+     "host": "en.wiktionary.org",
+     "category": "translation",
+     "provider": "Wiktionary",
+     "flags": [],
+     "usage": "link",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 80,
+       "column": 25,
+       "snippet": "Zotero.launchURL(\"https://en.wiktionary.org/wiki/\" + encodeURIComponent(res.word));",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "usamaimd.gumroad.com",
+     "category": "unknown",
+     "flags": [],
+     "usage": "link",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 3,
+       "column": 18,
+       "snippet": "var SUPPORT_URL = \"https://usamaimd.gumroad.com/l/wordpop-support\";",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "filesystem",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "a397f4b9ba49",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 34,
+      "column": 14,
+      "snippet": "if (await IOUtils.exists(path)) {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 35,
+      "column": 33,
+      "snippet": "var raw = JSON.parse(await Zotero.File.getContentsAsync(path));",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "IOUtils",
+      "Zotero.File"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 11,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://localhost/none.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://localhost/none.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-20T07:34:25.578Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the usamaimdadsian account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-20T07:34:25.578Z",
+  "appliesTo": {
+   "slug": "zotero-offline-dictionary",
+   "version": "1.1.3",
+   "sha256": "6a6876ad874915b77dd81ea52b4c947d688f20a77e9bacbb14a5538788f17e68"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.3",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "10.0.10",
+   "inputHash": "72ddb5f856de01c10d22fc8505bf298993476640c43c8d2680cfbe57ba004550"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "none",
+     "label": "Doesn't update automatically: the update address is a placeholder"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "no-network-found",
+    "hosts": [],
+    "concern": "none",
+    "label": "No web requests found",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NONE"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-17T06:13:12Z",
+    "lastCommitAt": "2026-12-19T14:38:59Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "9.0.6",
+     "major": 9,
+     "status": "compatible"
+    },
+    "next": {
+     "zoteroVersion": "11.0-dev.5+dac1ad489",
+     "major": 11,
+     "status": "compatible"
+    },
+    "blockedByZotero": null,
+    "label": "Works with Zotero 10",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "low-concern",
+   "ruleId": "OV-LOW",
+   "drivers": []
+  }
+ }
+}

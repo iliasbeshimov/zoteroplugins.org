@@ -1,0 +1,475 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-rich-annotations",
+ "repo": "yaleshaw-xy/zotero-rich-annotations",
+ "version": "0.1.7",
+ "tag": "v0.1.7",
+ "releaseAuthor": "YaleShaw-XY",
+ "publishedAt": "2026-12-14T04:18:47Z",
+ "prerelease": false,
+ "asset": {
+  "name": "rich-annotations-0.1.7.xpi",
+  "url": "https://github.com/YaleShaw-XY/zotero-rich-annotations/releases/download/v0.1.7/rich-annotations-0.1.7.xpi",
+  "size": 106032,
+  "sha256": "a4fd20d156552f0a4fb0db8021baf273003f2669394095d79860d43ea0ce9698",
+  "githubAssetId": 877775512,
+  "uploader": "YaleShaw-XY",
+  "uploadedAt": "2026-12-14T04:18:49Z",
+  "fetchedAt": "2026-12-20T07:34:25.578Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "rich-annotations@dsh.local",
+  "name": "Rich Annotations (Markdown + KaTeX)",
+  "version": "0.1.7",
+  "description": "在 Zotero 批注里渲染 Markdown 与 KaTeX 公式。批注正文以 Markdown 源码保存在 Zotero 原生的 comment 字段里，随 Zotero 同步；装有本插件的设备看到渲染结果，未安装的设备看到可读源码。",
+  "updateUrl": "https://raw.githubusercontent.com/YaleShaw-XY/zotero-rich-annotations/main/update.json",
+  "strictMinVersion": "6.999",
+  "strictMaxVersion": "10.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 2840,
+   "sha256": "0dc53593ab34c8d99b057028e2da67ba60cdfe408ad1901e2408a18419bea69c"
+  },
+  {
+   "path": "content/katex.min.js",
+   "size": 275414,
+   "sha256": "e6bfe5deebd4c7ccd272055bab63bd3ab2c73b907b6e6a22d352740a81381fd4"
+  },
+  {
+   "path": "content/markdown.js",
+   "size": 22703,
+   "sha256": "d268f29508931627081d225364eb97b92733e84665cf1fe3048c42bc54ae6e01"
+  },
+  {
+   "path": "content/rich.js",
+   "size": 82293,
+   "sha256": "d2104b6b16a0174c1bca8cdc1c3efa86a8c12ff84c6b44f9e91d958753a9e6d7"
+  },
+  {
+   "path": "manifest.json",
+   "size": 660,
+   "sha256": "42ae6a45122bd031b4ed30571031c990125f856eebce1d1fe57a0136b6d9f16e"
+  },
+  {
+   "path": "prefs.js",
+   "size": 427,
+   "sha256": "d572ee03e671b1ed27d034c8b28bf82e941302b158fefbc0d2224d6c11464250"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.3",
+  "analyzedAt": "2026-12-20T07:34:25.578Z",
+  "input": {
+   "slug": "zotero-rich-annotations",
+   "version": "0.1.7",
+   "sha256": "a4fd20d156552f0a4fb0db8021baf273003f2669394095d79860d43ea0ce9698"
+  },
+  "coverage": {
+   "filesTotal": 6,
+   "filesAnalyzed": 5,
+   "filesSkipped": [
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 383677,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": [
+    {
+     "name": "katex",
+     "version": "0.16.11",
+     "versionFrom": "constant",
+     "files": [
+      "content/katex.min.js"
+     ],
+     "identifiedBy": "file-name",
+     "match": "release"
+    }
+   ]
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "zotero-http",
+     "occurrences": 1,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/markdown.js",
+       "line": 530,
+       "column": 29,
+       "snippet": "const response = await Zotero.HTTP.request('GET', value, { responseType: 'arraybuffer' })",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "filesystem",
+    "occurrences": 3,
+    "inVendoredCodeOnly": false,
+    "codeKey": "32dcb5c4f3c5",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 12,
+      "column": 40,
+      "snippet": "var f = Services.dirsvc.get(\"TmpD\", Components.interfaces.nsIFile);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/markdown.js",
+      "line": 525,
+      "column": 26,
+      "snippet": "const bytes = await Zotero.File.getBinaryContentsAsync(path)",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/markdown.js",
+      "line": 536,
+      "column": 24,
+      "snippet": "const bytes = await Zotero.File.getBinaryContentsAsync(path)",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "Zotero.File",
+      "nsIFile"
+     ]
+    }
+   },
+   {
+    "id": "local-http-server",
+    "occurrences": 22,
+    "inVendoredCodeOnly": false,
+    "codeKey": "a970afc4e1fb",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "content/rich.js",
+      "line": 1561,
+      "column": 14,
+      "snippet": "const E = Zotero.Server.Endpoints",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/rich.js",
+      "line": 1562,
+      "column": 4,
+      "snippet": "E['/rich-annotations/ping'] = endpoint(async () => ({",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/rich.js",
+      "line": 1569,
+      "column": 4,
+      "snippet": "E['/rich-annotations/dom'] = endpoint(async (data) => dumpDom(data), { writable: false })",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/rich.js",
+      "line": 1571,
+      "column": 4,
+      "snippet": "E['/rich-annotations/layerdom'] = endpoint(async () => {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/rich.js",
+      "line": 1590,
+      "column": 4,
+      "snippet": "E['/rich-annotations/clicktest'] = endpoint(async (data) => {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/rich.js",
+      "line": 1634,
+      "column": 4,
+      "snippet": "E['/rich-annotations/debug'] = endpoint(async () => {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/rich.js",
+      "line": 1668,
+      "column": 4,
+      "snippet": "E['/rich-annotations/list'] = endpoint(async (data) => {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/rich.js",
+      "line": 1700,
+      "column": 4,
+      "snippet": "E['/rich-annotations/create'] = endpoint(async (data) => {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/rich.js",
+      "line": 1733,
+      "column": 4,
+      "snippet": "E['/rich-annotations/delete'] = endpoint(async (data) => {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/rich.js",
+      "line": 1743,
+      "column": 4,
+      "snippet": "E['/rich-annotations/popup'] = endpoint(async () => {",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "endpoints": [
+      "/rich-annotations/cardtest",
+      "/rich-annotations/clicktest",
+      "/rich-annotations/comment",
+      "/rich-annotations/create",
+      "/rich-annotations/debug",
+      "/rich-annotations/decorate",
+      "/rich-annotations/delete",
+      "/rich-annotations/dom",
+      "/rich-annotations/editorclose",
+      "/rich-annotations/editorcommit",
+      "/rich-annotations/editordom",
+      "/rich-annotations/editortest",
+      "/rich-annotations/editortype",
+      "/rich-annotations/layerdom",
+      "/rich-annotations/list",
+      "/rich-annotations/ping",
+      "/rich-annotations/popup",
+      "/rich-annotations/render",
+      "/rich-annotations/rendertest",
+      "/rich-annotations/roundtrip",
+      "/rich-annotations/show"
+     ],
+     "apis": [
+      "Zotero.Server.Endpoints"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 10,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://raw.githubusercontent.com/YaleShaw-XY/zotero-rich-annotations/main/update.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://raw.githubusercontent.com/YaleShaw-XY/zotero-rich-annotations/main/update.json"
+    }
+   },
+   {
+    "id": "server-edits-library",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "0cdb825372cf",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "content/rich.js",
+      "line": 1040,
+      "column": 11,
+      "snippet": "return Zotero.Annotations.saveFromJSON(attachment, json)",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/rich.js",
+      "line": 1700,
+      "column": 4,
+      "snippet": "E['/rich-annotations/create'] = endpoint(async (data) => {",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "endpoints": [
+      "/rich-annotations/create",
+      "/rich-annotations/decorate",
+      "/rich-annotations/delete",
+      "/rich-annotations/editortest",
+      "/rich-annotations/show"
+     ]
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-20T07:34:25.578Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the YaleShaw-XY account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-20T07:34:25.578Z",
+  "appliesTo": {
+   "slug": "zotero-rich-annotations",
+   "version": "0.1.7",
+   "sha256": "a4fd20d156552f0a4fb0db8021baf273003f2669394095d79860d43ea0ce9698"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.3",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "10.0.10",
+   "inputHash": "b8965e50d8a08228ca3dddfda9a2e5ae7b221ebb6ba9b3ef2c678d9a2c494eea"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers version 0.1.7, which isn't newer than this one, so Zotero won't update it for now"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "unknown-endpoints",
+    "hosts": [],
+    "concern": "medium",
+    "label": "Uses the network; we couldn't tell where",
+    "legalRisk": false,
+    "drivers": [
+     "DS-UNKNOWN-DESTINATION"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     },
+     {
+      "id": "server-edits-library",
+      "label": "Other programs on this computer can change your library through it",
+      "concern": "low"
+     },
+     {
+      "id": "local-http-server",
+      "label": "Lets programs on this computer connect through Zotero's built-in server",
+      "concern": "none"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-14T04:18:47Z",
+    "lastCommitAt": "2026-12-14T07:36:05Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "9.0.6",
+     "major": 9,
+     "status": "compatible"
+    },
+    "next": {
+     "zoteroVersion": "11.0-dev.5+dac1ad489",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "blockedByZotero": null,
+    "label": "Works with Zotero 10",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "checking",
+   "ruleId": "OV-CHECKING",
+   "drivers": [
+    "dataSharing"
+   ],
+   "reasons": [
+    "We're still checking where its network code sends data"
+   ]
+  }
+ }
+}

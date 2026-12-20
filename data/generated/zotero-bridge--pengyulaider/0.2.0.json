@@ -1,0 +1,444 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-bridge--pengyulaider",
+ "repo": "pengyulaider/zotero-bridge",
+ "version": "0.2.0",
+ "tag": "v0.2.0",
+ "releaseAuthor": "PengyuLaider",
+ "publishedAt": "2026-12-14T06:20:08Z",
+ "prerelease": true,
+ "asset": {
+  "name": "Zotero-Bridge-0.2.0.xpi",
+  "url": "https://github.com/PengyuLaider/Zotero-Bridge/releases/download/v0.2.0/Zotero-Bridge-0.2.0.xpi",
+  "size": 22154,
+  "sha256": "bc011aadf1b41b2417e3e157f6e7e33b146e6010f1bb5a41f8dbdbc0e7fe360a",
+  "githubAssetId": 878163971,
+  "uploader": "PengyuLaider",
+  "uploadedAt": "2026-12-14T06:20:06Z",
+  "fetchedAt": "2026-12-20T07:34:25.578Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "zotero-bridge@local.invalid",
+  "name": "文库桥 · Zotero Bridge",
+  "version": "0.2.0",
+  "description": "通过 Zotero 个人文库与 WebDAV 分发已签名的桌面插件清单，保留本机的下载策略。",
+  "homepageUrl": "https://github.com/PengyuLaider/Zotero-Bridge",
+  "strictMinVersion": "10.0",
+  "strictMaxVersion": "10.0.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 33571,
+   "sha256": "bf08836d83e5830de4799d3b3d12d974875015d650420bb326693b5bedc564ee"
+  },
+  {
+   "path": "icon-48.png",
+   "size": 2526,
+   "sha256": "417d91bb2781306129c66b5d9bc3f1d8271006f3fbd46714edfa83f5b86cb26d"
+  },
+  {
+   "path": "icon-96.png",
+   "size": 5649,
+   "sha256": "e839ad804fb61e95bb0540a1aeb2942aad2ee58df96ba3622995866a4847ac9d"
+  },
+  {
+   "path": "icon.svg",
+   "size": 653,
+   "sha256": "195f135f30e3352a466d4d8a5a9433488ecff118119bda09f692b6a1219b4f31"
+  },
+  {
+   "path": "manifest.json",
+   "size": 549,
+   "sha256": "890cd8382923b9b2bcb6b7fd48e585de09fcbccf6b312a6773c8330ba2f4ea61"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.3",
+  "analyzedAt": "2026-12-20T07:34:25.578Z",
+  "input": {
+   "slug": "zotero-bridge--pengyulaider",
+   "version": "0.2.0",
+   "sha256": "bc011aadf1b41b2417e3e157f6e7e33b146e6010f1bb5a41f8dbdbc0e7fe360a"
+  },
+  "coverage": {
+   "filesTotal": 5,
+   "filesAnalyzed": 1,
+   "filesSkipped": [
+    {
+     "path": "icon-48.png",
+     "reason": "binary"
+    },
+    {
+     "path": "icon-96.png",
+     "reason": "binary"
+    },
+    {
+     "path": "icon.svg",
+     "reason": "not-code"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 33571,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "fetch",
+     "occurrences": 2,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 302,
+       "column": 23,
+       "snippet": "const response=await fetch(official.url,{credentials:\"omit\",referrerPolicy:\"no-referrer\"});",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [
+    {
+     "host": "github.com",
+     "category": "code-hosting",
+     "provider": "GitHub",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 7,
+       "column": 7,
+       "snippet": "url: \"https://github.com/nutstore/zotero-plugin-nutstore/releases/download/v2.1.2/nutstore.xpi\",",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "changes-settings",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "78fc84c7378d",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 377,
+      "column": 2,
+      "snippet": "Zotero.Prefs.set(MODE,send?\"on-sync\":\"on-demand\");",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 395,
+      "column": 66,
+      "snippet": "if (s.previousMode && Zotero.Prefs.get(MODE)===\"on-demand\") Zotero.Prefs.set(MODE,s.previousMode);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "settings": [
+      {
+       "change": "sync",
+       "asks": "none",
+       "auto": true
+      }
+     ]
+    }
+   },
+   {
+    "id": "filesystem",
+    "occurrences": 12,
+    "inVendoredCodeOnly": false,
+    "codeKey": "45c19c17e534",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 110,
+      "column": 17,
+      "snippet": "const st=await IOUtils.stat(path);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 112,
+      "column": 9,
+      "snippet": "return IOUtils.read(path,{maxBytes:MAX+1});",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 116,
+      "column": 8,
+      "snippet": "await IOUtils.makeDirectory(dir,{ignoreExisting:false,permissions:0o700});",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 119,
+      "column": 10,
+      "snippet": "await IOUtils.write(path,data,{mode:\"create\"});",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 122,
+      "column": 10,
+      "snippet": "await IOUtils.remove(path,{ignoreAbsent:true}).catch(()=>{});",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 123,
+      "column": 10,
+      "snippet": "await IOUtils.remove(dir,{ignoreAbsent:true}).catch(()=>{});",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 200,
+      "column": 21,
+      "snippet": "const stat=await IOUtils.stat(path);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 287,
+      "column": 14,
+      "snippet": "if (!(await IOUtils.exists(statePath()))) return {role:\"off\"};",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 288,
+      "column": 26,
+      "snippet": "return JSON.parse(await IOUtils.readUTF8(statePath()));",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 292,
+      "column": 8,
+      "snippet": "await IOUtils.writeUTF8(path,JSON.stringify(s),{tmpPath:path+\".tmp\",permissions:0o600});",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "IOUtils"
+     ]
+    }
+   },
+   {
+    "id": "installs-addons",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "codeKey": "f0b3deab95f7",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 129,
+      "column": 20,
+      "snippet": "const job=await AM.getInstallForFile(Zotero.File.pathToFile(path));",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "getInstallForFile"
+     ],
+     "installs": [
+      {
+       "from": "file",
+       "asks": "click"
+      }
+     ]
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-20T07:34:25.578Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the PengyuLaider account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-20T07:34:25.578Z",
+  "appliesTo": {
+   "slug": "zotero-bridge--pengyulaider",
+   "version": "0.2.0",
+   "sha256": "bc011aadf1b41b2417e3e157f6e7e33b146e6010f1bb5a41f8dbdbc0e7fe360a"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.3",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "10.0.10",
+   "inputHash": "4ba384005d32aecc3bb6c5000592184c0c84af09cfc5b37a21a33616e34c6001"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "none",
+     "label": "Doesn't update automatically"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "unknown-endpoints",
+    "hosts": [],
+    "concern": "medium",
+    "label": "Uses the network; we couldn't tell where",
+    "legalRisk": false,
+    "drivers": [
+     "DS-UNKNOWN-DESTINATION"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "changes-settings",
+      "label": "Changes Zotero settings that aren't its own",
+      "concern": "medium",
+      "detail": "Changes where Zotero syncs your library or files, at startup, without asking"
+     },
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     },
+     {
+      "id": "installs-addons",
+      "label": "Installs other add-ons",
+      "concern": "low",
+      "detail": "From an add-on file you choose"
+     }
+    ],
+    "concern": "medium",
+    "drivers": [
+     "CAP-CHANGES-SETTINGS",
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-14T06:20:08Z",
+    "lastCommitAt": "2026-12-14T06:19:07Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "incompatible"
+    },
+    "previous": {
+     "zoteroVersion": "9.0.6",
+     "major": 9,
+     "status": "incompatible"
+    },
+    "next": {
+     "zoteroVersion": "11.0-dev.5+dac1ad489",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "blockedByZotero": null,
+    "installProblem": "no-update-url",
+    "label": "Zotero won't install this file: its manifest has no update address, which Zotero requires",
+    "concern": "high"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "review-details",
+   "ruleId": "OV-REVIEW",
+   "drivers": [
+    "dataSharing",
+    "capabilities"
+   ],
+   "reasons": [
+    "Uses the network; we couldn't tell where",
+    "Changes Zotero settings that aren't its own"
+   ]
+  }
+ }
+}
