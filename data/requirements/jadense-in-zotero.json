@@ -1,14 +1,15 @@
 {
  "schemaVersion": 1,
  "slug": "jadense-in-zotero",
- "checkedAt": "2026-09-30",
- "method": "requirements-check-1 (Sonnet 5 judge + Sonnet 5 check; disagreements unknown; quotes verified)",
+ "checkedAt": "2026-12-21",
+ "method": "Proposed correction from the published v2.0.0 README (rules of requirements-check-1)",
  "apiKey": {
-  "need": "required",
-  "keyFor": "the AI features: either your own provider API key (BYOK) or a Jadense account and plugin token",
-  "worksWithout": "",
+  "need": "optional",
+  "keyFor": "AI paper chat, analysis, AI translation, figure Q&A and AI-assisted screening or reviews",
+  "worksWithout": "selection, outline and reading-mode translation after selecting a keyless translation service, plus the offline tutorial and local item checks",
   "services": [
-   "your own model provider (OpenAI, Anthropic etc.)",
+   "your own model provider (OpenAI, Anthropic, Google Gemini or DeepSeek)",
+   "ChatGPT subscription",
    "Jadense account"
   ]
  },
@@ -16,10 +17,28 @@
  "evidence": [
   {
    "source": "readme",
-   "where": "README, Requirements",
-   "quote": "要使用 AI 功能，需要配置一种 AI 服务。可以使用 [BYOK 自带 API Key](docs/usage-guide.md#byok-provider)（Provider 的 API Key、Base URL 和模型 ID，不需要攻玉账号），也可以[连接攻玉学术](docs/usage-guide.md#connect)（攻玉账号和插件令牌）。",
+   "where": "v2.0.0 README, introduction",
+   "quote": "Open the offline tutorial or choose one of six translation services that work without an API key.",
+   "supports": "apiKey"
+  },
+  {
+   "source": "readme",
+   "where": "v2.0.0 README, Feature prerequisite matrix",
+   "quote": "switch **Translation method** from the default `AI generation` to **`Translation service`**",
+   "supports": "apiKey"
+  },
+  {
+   "source": "readme",
+   "where": "v2.0.0 README, Feature prerequisite matrix",
+   "quote": "Configure **BYOK**, connect a ChatGPT subscription, or authorize a Jadense account",
+   "supports": "apiKey"
+  },
+  {
+   "source": "readme",
+   "where": "v2.0.0 README, Feature prerequisite matrix",
+   "quote": "No account or model required; confirm online metadata lookup",
    "supports": "apiKey"
   }
  ],
- "checkNote": "README says AI features need either a BYOK provider API key or a Jadense account and plugin token. BYOK takes a Base URL, but no Ollama or local AI endpoint is named in the pack. The 127.0.0.1 hit is its OCR helper process, not an AI model."
+ "checkNote": "The v2.0.0 README documents translation, the offline tutorial and local item checks without a user-supplied key or sign-in. Keyless translation requires choosing a translation service in settings. AI-assisted features require a configured model connection. The local-model verdict remains unknown pending separate evidence."
 }
