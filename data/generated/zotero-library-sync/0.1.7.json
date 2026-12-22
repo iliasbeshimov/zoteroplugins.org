@@ -1,0 +1,489 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-library-sync",
+ "repo": "kzhangsci/zotero-library-sync",
+ "version": "0.1.7",
+ "tag": "v0.1.7",
+ "releaseAuthor": "kzhangsci",
+ "publishedAt": "2026-12-21T14:38:23Z",
+ "prerelease": true,
+ "asset": {
+  "name": "library-sync-0.1.7.xpi",
+  "url": "https://github.com/kzhangsci/zotero-library-sync/releases/download/v0.1.7/library-sync-0.1.7.xpi",
+  "size": 108516,
+  "sha256": "7212ae091eab3439dbb0960757f93eb913916add3712d33caefad58273ff7d56",
+  "githubAssetId": 916292453,
+  "uploader": "kzhangsci",
+  "uploadedAt": "2026-12-21T14:38:22Z",
+  "fetchedAt": "2026-12-22T03:37:23.116Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "library-sync@local.invalid",
+  "name": "Library Sync 文献同步",
+  "version": "0.1.7",
+  "description": "通过本机 bridge 预演、确认并查看 Zotero 到 Obsidian Library 的同步。",
+  "updateUrl": "https://library-sync.invalid/updates.json",
+  "strictMinVersion": "10.0",
+  "strictMaxVersion": "10.0.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 1510,
+   "sha256": "e62a0fd8bdda40826eed8b2c121fec379e794cf351660574996fc59366d5f49c"
+  },
+  {
+   "path": "bridge-client.js",
+   "size": 24451,
+   "sha256": "5bc438e02f7dab8a4e11d4be822e45583b166d516b054ca28601cbe800a136c6"
+  },
+  {
+   "path": "manifest.json",
+   "size": 422,
+   "sha256": "d4b55b8bbb4bffcd02baae77a3243117cc304e1e39802e05332b6e40159bdfb2"
+  },
+  {
+   "path": "panel.css",
+   "size": 5563,
+   "sha256": "f9b6ce63601bf484538445f911baaa30e255010659355b8e0902ef83da25efa5"
+  },
+  {
+   "path": "panel.js",
+   "size": 41671,
+   "sha256": "1fdbabc43df633485068c414ffc4e078b38f487cbb5d4402c1ebb9fa33fa7587"
+  },
+  {
+   "path": "panel.xhtml",
+   "size": 15919,
+   "sha256": "d9e9ce1f53cb5921577828503c8f58177eff7876f15b4a1f8d3d7bc02ecf03f9"
+  },
+  {
+   "path": "picker.js",
+   "size": 8925,
+   "sha256": "d81e55f91e464e2e788aa136f3b13c74469adcc422f7207c724efe16fbada014"
+  },
+  {
+   "path": "prefs.js",
+   "size": 87,
+   "sha256": "2cb39fd5648f75dc1ad2c1f9ba182120575c5a018933ad16fb869d4e82c84fb2"
+  },
+  {
+   "path": "runtime.js",
+   "size": 9070,
+   "sha256": "f447465407fabfe0c36086eac96f2188964e867aa7161c6efc0ed68ec2f5d9b2"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.3",
+  "analyzedAt": "2026-12-22T03:37:23.116Z",
+  "input": {
+   "slug": "zotero-library-sync",
+   "version": "0.1.7",
+   "sha256": "7212ae091eab3439dbb0960757f93eb913916add3712d33caefad58273ff7d56"
+  },
+  "coverage": {
+   "filesTotal": 9,
+   "filesAnalyzed": 7,
+   "filesSkipped": [
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    },
+    {
+     "path": "panel.css",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 101633,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "xhr",
+     "occurrences": 1,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "runtime.js",
+       "line": 39,
+       "column": 14,
+       "snippet": "xhr = new XMLHttpRequest({ mozAnon: true });",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [
+    {
+     "host": "127.0.0.1",
+     "category": "localhost",
+     "provider": "This computer",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bridge-client.js",
+       "line": 269,
+       "column": 43,
+       "snippet": "response = await this.io.request(`http://127.0.0.1:${current.port}${path}`, {",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "api.deepseek.com",
+     "category": "llm-provider",
+     "provider": "DeepSeek",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 2,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bridge-client.js",
+       "line": 53,
+       "column": 78,
+       "snippet": "base_url: provider === \"glm\" ? \"https://open.bigmodel.cn/api/paas/v4\" : \"https://api.deepseek.com\",",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bridge-client.js",
+       "line": 54,
+       "column": 44,
+       "snippet": "models_url: provider === \"glm\" ? \"\" : \"https://api.deepseek.com/models\",",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "open.bigmodel.cn",
+     "category": "llm-provider",
+     "provider": "Zhipu (GLM)",
+     "flags": [
+      "china-only"
+     ],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bridge-client.js",
+       "line": 53,
+       "column": 37,
+       "snippet": "base_url: provider === \"glm\" ? \"https://open.bigmodel.cn/api/paas/v4\" : \"https://api.deepseek.com\",",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [
+    {
+     "pattern": "http://127.0.0.1:<expr><expr>",
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bridge-client.js",
+       "line": 269,
+       "column": 43,
+       "snippet": "response = await this.io.request(`http://127.0.0.1:${current.port}${path}`, {",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "filesystem",
+    "occurrences": 7,
+    "inVendoredCodeOnly": false,
+    "codeKey": "d3823569d318",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "runtime.js",
+      "line": 99,
+      "column": 19,
+      "snippet": "if (!await IOUtils.exists(path)) throw { code: \"MISSING\" };",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "runtime.js",
+      "line": 100,
+      "column": 27,
+      "snippet": "const info = await IOUtils.stat(path);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "runtime.js",
+      "line": 102,
+      "column": 32,
+      "snippet": "return JSON.parse(await IOUtils.readUTF8(path));",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "runtime.js",
+      "line": 107,
+      "column": 24,
+      "snippet": "const file = Cc[\"@mozilla.org/file/local;1\"].createInstance(Ci.nsIFile);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "runtime.js",
+      "line": 107,
+      "column": 68,
+      "snippet": "const file = Cc[\"@mozilla.org/file/local;1\"].createInstance(Ci.nsIFile);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "runtime.js",
+      "line": 112,
+      "column": 26,
+      "snippet": "const script = Cc[\"@mozilla.org/file/local;1\"].createInstance(Ci.nsIFile);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "runtime.js",
+      "line": 112,
+      "column": 70,
+      "snippet": "const script = Cc[\"@mozilla.org/file/local;1\"].createInstance(Ci.nsIFile);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "IOUtils",
+      "nsIFile"
+     ]
+    }
+   },
+   {
+    "id": "process-launch",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "fe554d9f7704",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "runtime.js",
+      "line": 115,
+      "column": 27,
+      "snippet": "const process = Cc[\"@mozilla.org/process/util;1\"].createInstance(Ci.nsIProcess);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "runtime.js",
+      "line": 115,
+      "column": 73,
+      "snippet": "const process = Cc[\"@mozilla.org/process/util;1\"].createInstance(Ci.nsIProcess);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "nsIProcess"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 9,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://library-sync.invalid/updates.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://library-sync.invalid/updates.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-22T03:37:23.116Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the kzhangsci account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-22T03:37:23.116Z",
+  "appliesTo": {
+   "slug": "zotero-library-sync",
+   "version": "0.1.7",
+   "sha256": "7212ae091eab3439dbb0960757f93eb913916add3712d33caefad58273ff7d56"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.3",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "11.0",
+   "inputHash": "0673b902c5ecbfe90b6d0231768fe25cf22d402ed42ab0a124999fefa63d81b9"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "none",
+     "label": "Doesn't update automatically: the update address is a placeholder"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "named-third-parties",
+    "hosts": [
+     {
+      "category": "llm-provider",
+      "hosts": [
+       "api.deepseek.com",
+       "open.bigmodel.cn"
+      ],
+      "unconfirmed": [
+       "api.deepseek.com",
+       "open.bigmodel.cn"
+      ]
+     },
+     {
+      "category": "localhost",
+      "hosts": [
+       "127.0.0.1"
+      ],
+      "unconfirmed": [
+       "127.0.0.1"
+      ]
+     }
+    ],
+    "concern": "low",
+    "label": "Its code only names services we could identify",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NAMED"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "process-launch",
+      "label": "Launches programs on your computer",
+      "concern": "medium"
+     },
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     }
+    ],
+    "concern": "medium",
+    "drivers": [
+     "CAP-MINOR",
+     "CAP-PROCESS"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-21T14:38:23Z",
+    "lastCommitAt": "2026-12-21T14:37:11Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "11.0",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "previous": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "next": null,
+    "blockedByZotero": null,
+    "label": "Doesn't work with Zotero 11; works with Zotero 10",
+    "concern": "high"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "review-details",
+   "ruleId": "OV-REVIEW",
+   "drivers": [
+    "capabilities"
+   ],
+   "reasons": [
+    "Launches programs on your computer"
+   ]
+  }
+ }
+}

@@ -1,0 +1,439 @@
+{
+ "schemaVersion": 1,
+ "slug": "pdf-translator-macos",
+ "repo": "flaxxtt/pdf-translator-macos",
+ "version": "1.2.1",
+ "tag": "v2.10.2-windows.29",
+ "releaseAuthor": "FlaxXTT",
+ "publishedAt": "2026-11-29T17:55:01Z",
+ "prerelease": true,
+ "asset": {
+  "name": "pdf-translator-zotero.xpi",
+  "url": "https://github.com/FlaxXTT/PDF-Translator-macOS/releases/download/v2.10.2-windows.29/pdf-translator-zotero.xpi",
+  "size": 7129,
+  "sha256": "c2ac1efc36991addbbece3c055c944bac5eace3e192ab84059f4000ec2ffac49",
+  "githubAssetId": 809308733,
+  "uploader": "FlaxXTT",
+  "uploadedAt": "2026-11-29T17:53:55Z",
+  "fetchedAt": "2026-12-22T03:37:23.116Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "pdf-translator@hermeneuein.app",
+  "name": "PDF Translator Bridge for Zotero",
+  "version": "1.2.1",
+  "description": "Lightweight Zotero bridge that opens PDFs directly in PDF Translator for macOS and Windows for sentence-aligned bilingual reading and translation.",
+  "homepageUrl": "https://github.com/FlaxXTT/PDF-Translator-macOS",
+  "updateUrl": "https://raw.githubusercontent.com/FlaxXTT/PDF-Translator-macOS/main/zotero-plugin/updates.json",
+  "strictMinVersion": "7.0",
+  "strictMaxVersion": "10.0.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 1202,
+   "sha256": "d5cd22d84184514d508668e957d40d9f7bd70901d908aaf48c61d2712e71c63a"
+  },
+  {
+   "path": "content/core.js",
+   "size": 13568,
+   "sha256": "c2107b43b96e3729d3f94797973751088264c736cad98d177bdee0780a10784d"
+  },
+  {
+   "path": "content/icons/icon.svg",
+   "size": 476,
+   "sha256": "feb121a8f062ce318ffb2ec4870b8f83daba39f7251be1ff47a533951320f026"
+  },
+  {
+   "path": "content/library-collections.sql",
+   "size": 264,
+   "sha256": "a1ea98793685f5feed92054c869d2be9abf788ffe5466ec09135f3c9ec5eb49d"
+  },
+  {
+   "path": "content/library-items.sql",
+   "size": 1949,
+   "sha256": "67c536b31890f4132f211ec7962594264089820376d8ac0e05f7c93a93351a35"
+  },
+  {
+   "path": "manifest.json",
+   "size": 754,
+   "sha256": "daa94c9ef563e38f8bf4f867079217887fcbac2a34825ec0b53f085324fbbe70"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.3",
+  "analyzedAt": "2026-12-22T03:37:23.116Z",
+  "input": {
+   "slug": "pdf-translator-macos",
+   "version": "1.2.1",
+   "sha256": "c2ac1efc36991addbbece3c055c944bac5eace3e192ab84059f4000ec2ffac49"
+  },
+  "coverage": {
+   "filesTotal": 6,
+   "filesAnalyzed": 2,
+   "filesSkipped": [
+    {
+     "path": "content/icons/icon.svg",
+     "reason": "not-code"
+    },
+    {
+     "path": "content/library-collections.sql",
+     "reason": "not-code"
+    },
+    {
+     "path": "content/library-items.sql",
+     "reason": "not-code"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 14770,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "zotero-http",
+     "occurrences": 1,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/core.js",
+       "line": 219,
+       "column": 25,
+       "snippet": "const res = await Zotero.HTTP.request(\"POST\", `${bridge.url}/api/zotero/open`, {",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [],
+   "dynamicUrls": [
+    {
+     "pattern": "<expr>/api/zotero/open",
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/core.js",
+       "line": 219,
+       "column": 25,
+       "snippet": "const res = await Zotero.HTTP.request(\"POST\", `${bridge.url}/api/zotero/open`, {",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "filesystem",
+    "occurrences": 21,
+    "inVendoredCodeOnly": false,
+    "codeKey": "e244dedfc882",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "content/core.js",
+      "line": 27,
+      "column": 11,
+      "snippet": "await IOUtils.makeDirectory(dir, { createAncestors: true, ignoreExisting: true });",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/core.js",
+      "line": 29,
+      "column": 11,
+      "snippet": "await IOUtils.writeJSON(marker, {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/core.js",
+      "line": 32,
+      "column": 44,
+      "snippet": "profile: Services.dirsvc.get(\"ProfD\", Ci.nsIFile).path,",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/core.js",
+      "line": 63,
+      "column": 12,
+      "snippet": "await IOUtils.writeJSON(snapshot, {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/core.js",
+      "line": 85,
+      "column": 4,
+      "snippet": "IOUtils.readJSON(path).then((marker) => {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/core.js",
+      "line": 87,
+      "column": 13,
+      "snippet": "return IOUtils.remove(path, { ignoreAbsent: true });",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/core.js",
+      "line": 102,
+      "column": 44,
+      "snippet": "const home = Services.dirsvc.get(\"Home\", Ci.nsIFile).path;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/core.js",
+      "line": 167,
+      "column": 46,
+      "snippet": "return Services.dirsvc.get(\"LocalAppData\", Ci.nsIFile).path;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/core.js",
+      "line": 171,
+      "column": 18,
+      "snippet": "const exe = Cc[\"@mozilla.org/file/local;1\"].createInstance(Ci.nsIFile);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/core.js",
+      "line": 171,
+      "column": 62,
+      "snippet": "const exe = Cc[\"@mozilla.org/file/local;1\"].createInstance(Ci.nsIFile);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "zotero-data-dir",
+     "apis": [
+      "IOUtils",
+      "nsIFile"
+     ]
+    }
+   },
+   {
+    "id": "process-launch",
+    "occurrences": 4,
+    "inVendoredCodeOnly": false,
+    "codeKey": "373a1460457d",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "content/core.js",
+      "line": 179,
+      "column": 20,
+      "snippet": "const proc = Cc[\"@mozilla.org/process/util;1\"].createInstance(Ci.nsIProcess);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/core.js",
+      "line": 179,
+      "column": 66,
+      "snippet": "const proc = Cc[\"@mozilla.org/process/util;1\"].createInstance(Ci.nsIProcess);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/core.js",
+      "line": 186,
+      "column": 19,
+      "snippet": "const proc = Cc[\"@mozilla.org/process/util;1\"].createInstance(Ci.nsIProcess);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/core.js",
+      "line": 186,
+      "column": 65,
+      "snippet": "const proc = Cc[\"@mozilla.org/process/util;1\"].createInstance(Ci.nsIProcess);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "nsIProcess",
+      "system openers only"
+     ],
+     "programs": [
+      "open"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 15,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://raw.githubusercontent.com/FlaxXTT/PDF-Translator-macOS/main/zotero-plugin/updates.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://raw.githubusercontent.com/FlaxXTT/PDF-Translator-macOS/main/zotero-plugin/updates.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-22T03:37:23.116Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the FlaxXTT account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-22T03:37:23.116Z",
+  "appliesTo": {
+   "slug": "pdf-translator-macos",
+   "version": "1.2.1",
+   "sha256": "c2ac1efc36991addbbece3c055c944bac5eace3e192ab84059f4000ec2ffac49"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.3",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "11.0",
+   "inputHash": "3977dadec85b8949f18423de5193527690b10d9f3444c573dba123b49a2eaa25"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address has no version for Zotero 10"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "unknown-endpoints",
+    "hosts": [],
+    "concern": "medium",
+    "label": "Uses the network; we couldn't tell where",
+    "legalRisk": false,
+    "drivers": [
+     "DS-UNKNOWN-DESTINATION"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     },
+     {
+      "id": "process-launch",
+      "label": "Opens files or links with your system's own apps",
+      "concern": "low",
+      "detail": "Programs it names include open"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-11-29T17:55:01Z",
+    "lastCommitAt": "2026-12-18T13:06:18Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "11.0",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "previous": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "next": null,
+    "blockedByZotero": null,
+    "label": "Doesn't work with Zotero 11; works with Zotero 10",
+    "concern": "high"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "checking",
+   "ruleId": "OV-CHECKING",
+   "drivers": [
+    "dataSharing"
+   ],
+   "reasons": [
+    "We're still checking where its network code sends data"
+   ]
+  }
+ }
+}
