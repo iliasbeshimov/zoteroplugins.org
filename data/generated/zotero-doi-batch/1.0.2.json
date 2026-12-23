@@ -1,0 +1,479 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-doi-batch",
+ "repo": "haitaibaobaobao-sketch/zotero-doi-batch",
+ "version": "1.0.2",
+ "tag": "v1.0.2",
+ "releaseAuthor": "haitaibaobaobao-sketch",
+ "publishedAt": "2026-12-23T02:07:25Z",
+ "prerelease": false,
+ "asset": {
+  "name": "zotero-doi-batch-1.0.2.xpi",
+  "url": "https://github.com/haitaibaobaobao-sketch/zotero-doi-batch/releases/download/v1.0.2/zotero-doi-batch-1.0.2.xpi",
+  "size": 10564,
+  "sha256": "dec2f76a7a3e697bdf87ac13d40be092b22a3632e84c17f471357971355d0eb0",
+  "githubAssetId": 925182104,
+  "uploader": "haitaibaobaobao-sketch",
+  "uploadedAt": "2026-12-23T02:07:27Z",
+  "fetchedAt": "2026-12-23T03:37:05.971Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "zotero-doi-batch@haitaibaobaobao-sketch.github.io",
+  "name": "DOI 批量导入",
+  "version": "1.0.2",
+  "description": "粘贴一列 DOI 或论文标题，从 Crossref 批量抓文献信息，一次建成 Zotero 条目；也可配合「文献标识查询助手」浏览器扩展一键导入。",
+  "homepageUrl": "https://github.com/haitaibaobaobao-sketch/zotero-doi-batch",
+  "updateUrl": "https://raw.githubusercontent.com/haitaibaobaobao-sketch/zotero-doi-batch/main/update.json",
+  "strictMinVersion": "7.0",
+  "strictMaxVersion": "10.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 2226,
+   "sha256": "71f8774a431cd86eedcd1ae1b97f882d673f13edcd6674bf10b43ed0f1329867"
+  },
+  {
+   "path": "doibatch.js",
+   "size": 14030,
+   "sha256": "bf4a98a7e4ea9f171eaaa07ae0c9f01d5c8b36088019b50febafcb14f44d8785"
+  },
+  {
+   "path": "icon.png",
+   "size": 2009,
+   "sha256": "f009878ab9152ab094c0574035562dd7246765b5292403256481ea7f6ebfbfec"
+  },
+  {
+   "path": "LICENSE",
+   "size": 1075,
+   "sha256": "285f5545f62c36b3a8058ef53e3b9906e43404296995b8aa17bb132043818c94"
+  },
+  {
+   "path": "manifest.json",
+   "size": 715,
+   "sha256": "c109c8ec3e20084631b1b2a0a3a5b5bc678dd34417cd673c882977969f0c8c2e"
+  },
+  {
+   "path": "README.md",
+   "size": 1483,
+   "sha256": "d324ec336af1ee3df87e8de21cec087359ad95ee1a2b5e29c87f8dddf55be6ad"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.3",
+  "analyzedAt": "2026-12-23T03:37:05.971Z",
+  "input": {
+   "slug": "zotero-doi-batch",
+   "version": "1.0.2",
+   "sha256": "dec2f76a7a3e697bdf87ac13d40be092b22a3632e84c17f471357971355d0eb0"
+  },
+  "coverage": {
+   "filesTotal": 6,
+   "filesAnalyzed": 2,
+   "filesSkipped": [
+    {
+     "path": "icon.png",
+     "reason": "binary"
+    },
+    {
+     "path": "LICENSE",
+     "reason": "not-code"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    },
+    {
+     "path": "README.md",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 16256,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "zotero-http",
+     "occurrences": 2,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 46,
+       "column": 21,
+       "snippet": "let xhr = await Zotero.HTTP.request(\"GET\", \"http://127.0.0.1:23119/doi-batch/ping\");",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "doibatch.js",
+       "line": 210,
+       "column": 15,
+       "snippet": "xhr = await Zotero.HTTP.request(\"GET\", url, {",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [
+    {
+     "host": "127.0.0.1",
+     "port": 23119,
+     "category": "localhost",
+     "provider": "This computer",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 46,
+       "column": 48,
+       "snippet": "let xhr = await Zotero.HTTP.request(\"GET\", \"http://127.0.0.1:23119/doi-batch/ping\");",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "api.crossref.org",
+     "category": "scholarly-api",
+     "provider": "Crossref",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 2,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "doibatch.js",
+       "line": 225,
+       "column": 32,
+       "snippet": "let j = await this._crossref(\"https://api.crossref.org/works/\" + encodeURIComponent(doi));",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "doibatch.js",
+       "line": 232,
+       "column": 31,
+       "snippet": "let j = await this._crossref(\"https://api.crossref.org/works?query.bibliographic=\" + encodeURIComponent(q) + \"&rows=1\");",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "doi.org",
+     "category": "scholarly-api",
+     "provider": "DOI resolver",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "doibatch.js",
+       "line": 264,
+       "column": 50,
+       "snippet": "this._trySet(item, \"url\", msg.URL || (msg.DOI ? \"https://doi.org/\" + msg.DOI : \"\"));",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "filesystem",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "36fa0a426c35",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 18,
+      "column": 29,
+      "snippet": "let f = Components.classes[\"@mozilla.org/file/local;1\"].createInstance(Components.interfaces.nsIFile);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 18,
+      "column": 73,
+      "snippet": "let f = Components.classes[\"@mozilla.org/file/local;1\"].createInstance(Components.interfaces.nsIFile);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "nsIFile"
+     ]
+    }
+   },
+   {
+    "id": "local-http-server",
+    "occurrences": 3,
+    "inVendoredCodeOnly": false,
+    "codeKey": "990d428b6f84",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "doibatch.js",
+      "line": 83,
+      "column": 10,
+      "snippet": "let E = Zotero.Server.Endpoints;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "doibatch.js",
+      "line": 85,
+      "column": 2,
+      "snippet": "E[\"/doi-batch/ping\"] = function () {};",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "doibatch.js",
+      "line": 94,
+      "column": 2,
+      "snippet": "E[\"/doi-batch/import\"] = function () {};",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "endpoints": [
+      "/doi-batch/import",
+      "/doi-batch/ping"
+     ],
+     "apis": [
+      "Zotero.Server.Endpoints"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 15,
+      "column": 18,
+      "snippet": "\"update_url\": \"https://raw.githubusercontent.com/haitaibaobaobao-sketch/zotero-doi-batch/main/update.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://raw.githubusercontent.com/haitaibaobaobao-sketch/zotero-doi-batch/main/update.json"
+    }
+   },
+   {
+    "id": "server-edits-library",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "5d10178da991",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "doibatch.js",
+      "line": 94,
+      "column": 2,
+      "snippet": "E[\"/doi-batch/import\"] = function () {};",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "doibatch.js",
+      "line": 325,
+      "column": 12,
+      "snippet": "await item.saveTx();",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "endpoints": [
+      "/doi-batch/import"
+     ],
+     "web": "any"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-23T03:37:05.971Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the haitaibaobaobao-sketch account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-23T03:37:05.971Z",
+  "appliesTo": {
+   "slug": "zotero-doi-batch",
+   "version": "1.0.2",
+   "sha256": "dec2f76a7a3e697bdf87ac13d40be092b22a3632e84c17f471357971355d0eb0"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.3",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "11.0",
+   "inputHash": "3eb8d8e0a3a0e79974525b6fb25127565f4a062db64ba942be299feb12468857"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers this version"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "named-third-parties",
+    "hosts": [
+     {
+      "category": "localhost",
+      "hosts": [
+       "127.0.0.1"
+      ]
+     },
+     {
+      "category": "scholarly-api",
+      "hosts": [
+       "api.crossref.org",
+       "doi.org"
+      ],
+      "unconfirmed": [
+       "doi.org"
+      ]
+     }
+    ],
+    "concern": "low",
+    "label": "Only contacts services we could identify",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NAMED"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "server-edits-library",
+      "label": "Any website you visit can change your library through it",
+      "concern": "high"
+     },
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     },
+     {
+      "id": "local-http-server",
+      "label": "Lets programs on this computer connect through Zotero's built-in server",
+      "concern": "none"
+     }
+    ],
+    "concern": "high",
+    "drivers": [
+     "CAP-MINOR",
+     "CAP-SERVER-EDITS-WEB"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-23T02:07:25Z",
+    "lastCommitAt": "2026-12-23T02:07:21Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "11.0",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "previous": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "next": null,
+    "blockedByZotero": null,
+    "label": "Doesn't work with Zotero 11; works with Zotero 10",
+    "concern": "high"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "high-concern",
+   "ruleId": "OV-HIGH",
+   "drivers": [
+    "capabilities"
+   ],
+   "reasons": [
+    "Any website you visit can change your library through it"
+   ]
+  }
+ }
+}

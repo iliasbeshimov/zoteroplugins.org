@@ -1,0 +1,352 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-checkup",
+ "repo": "haitaibaobaobao-sketch/zotero-checkup",
+ "version": "1.0.1",
+ "tag": "v1.0.1",
+ "releaseAuthor": "haitaibaobaobao-sketch",
+ "publishedAt": "2026-12-23T02:07:14Z",
+ "prerelease": false,
+ "asset": {
+  "name": "zotero-checkup-1.0.1.xpi",
+  "url": "https://github.com/haitaibaobaobao-sketch/zotero-checkup/releases/download/v1.0.1/zotero-checkup-1.0.1.xpi",
+  "size": 7678,
+  "sha256": "9ddc1cf3a731039b00508ce496035f45a19d0b30eaac1ebd5235bcc66f2482bd",
+  "githubAssetId": 925181392,
+  "uploader": "haitaibaobaobao-sketch",
+  "uploadedAt": "2026-12-23T02:07:16Z",
+  "fetchedAt": "2026-12-23T03:37:05.971Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "zotero-checkup@haitaibaobaobao-sketch.github.io",
+  "name": "Zotero 体检",
+  "version": "1.0.1",
+  "description": "一键检查 Zotero 的 Word / WPS 加载项、GB/T 7714 样式和数据目录，缺什么一键补齐。",
+  "homepageUrl": "https://github.com/haitaibaobaobao-sketch/zotero-checkup",
+  "updateUrl": "https://raw.githubusercontent.com/haitaibaobaobao-sketch/zotero-checkup/main/update.json",
+  "strictMinVersion": "7.0",
+  "strictMaxVersion": "10.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 1547,
+   "sha256": "0b65142f1447cbdb199bc116af2490dd0799ff401f3efe248a365fbff2662e9a"
+  },
+  {
+   "path": "checkup.js",
+   "size": 11576,
+   "sha256": "c9fa575c3aab27c50c22e0a0e050bd12c611d344a1933853a51f07da8849176d"
+  },
+  {
+   "path": "icon.png",
+   "size": 749,
+   "sha256": "e78ce032829e1514dd004baf91b9ec02be585a5640ccfaa06a7b15f36d7a00c3"
+  },
+  {
+   "path": "LICENSE",
+   "size": 1075,
+   "sha256": "285f5545f62c36b3a8058ef53e3b9906e43404296995b8aa17bb132043818c94"
+  },
+  {
+   "path": "manifest.json",
+   "size": 638,
+   "sha256": "447693ce9a49a9e5726f7281610a26fb2479da45cbbbae9b770ccad2d27f5e6c"
+  },
+  {
+   "path": "README.md",
+   "size": 1576,
+   "sha256": "3b862ed4e3adac50457d7975af0cceb5b2bc19af63669818760282474f351bb0"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.3",
+  "analyzedAt": "2026-12-23T03:37:05.971Z",
+  "input": {
+   "slug": "zotero-checkup",
+   "version": "1.0.1",
+   "sha256": "9ddc1cf3a731039b00508ce496035f45a19d0b30eaac1ebd5235bcc66f2482bd"
+  },
+  "coverage": {
+   "filesTotal": 6,
+   "filesAnalyzed": 2,
+   "filesSkipped": [
+    {
+     "path": "icon.png",
+     "reason": "binary"
+    },
+    {
+     "path": "LICENSE",
+     "reason": "not-code"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    },
+    {
+     "path": "README.md",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 13123,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [],
+   "hosts": [],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "changes-settings",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "codeKey": "706beb50ae46",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "checkup.js",
+      "line": 328,
+      "column": 37,
+      "snippet": "let target = appdata ? (appdata + \"\\\\Microsoft\\\\Word\\\\STARTUP\") : (rep.word.dirs[0] || \"\");",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "settings": [
+      {
+       "change": "office-macros",
+       "target": "Word",
+       "asks": "confirm"
+      },
+      {
+       "change": "office-macros",
+       "target": "Word",
+       "asks": "none",
+       "auto": true,
+       "setting": "extensions.zotero.checkup.autofix"
+      }
+     ]
+    }
+   },
+   {
+    "id": "filesystem",
+    "occurrences": 5,
+    "inVendoredCodeOnly": false,
+    "codeKey": "355103f41a88",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "checkup.js",
+      "line": 85,
+      "column": 29,
+      "snippet": "let f = Components.classes[\"@mozilla.org/file/local;1\"]",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "checkup.js",
+      "line": 86,
+      "column": 19,
+      "snippet": ".createInstance(Components.interfaces.nsIFile);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "checkup.js",
+      "line": 111,
+      "column": 40,
+      "snippet": "let f = it.getNext().QueryInterface(Components.interfaces.nsIFile);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "checkup.js",
+      "line": 207,
+      "column": 42,
+      "snippet": "let f = Services.dirsvc.get(\"XREExeF\", Components.interfaces.nsIFile);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "checkup.js",
+      "line": 212,
+      "column": 39,
+      "snippet": "let f = Services.dirsvc.get(\"GreD\", Components.interfaces.nsIFile);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "zotero-data-dir",
+     "apis": [
+      "nsIFile"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 15,
+      "column": 18,
+      "snippet": "\"update_url\": \"https://raw.githubusercontent.com/haitaibaobaobao-sketch/zotero-checkup/main/update.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://raw.githubusercontent.com/haitaibaobaobao-sketch/zotero-checkup/main/update.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-23T03:37:05.971Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the haitaibaobaobao-sketch account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-23T03:37:05.971Z",
+  "appliesTo": {
+   "slug": "zotero-checkup",
+   "version": "1.0.1",
+   "sha256": "9ddc1cf3a731039b00508ce496035f45a19d0b30eaac1ebd5235bcc66f2482bd"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.3",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "11.0",
+   "inputHash": "d8e7222a6e7e6ba1164e36ff7cf367228c62f10e3c0d6745364dd0dc471c882b"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers this version"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "no-network-found",
+    "hosts": [],
+    "concern": "none",
+    "label": "No web requests found",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NONE"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "changes-settings",
+      "label": "Changes settings in other programs or on your computer",
+      "concern": "medium",
+      "detail": "Adds macros or add-ins that Word runs, at startup, without asking, while its \"autofix\" setting is on (it's off by default)"
+     },
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     }
+    ],
+    "concern": "medium",
+    "drivers": [
+     "CAP-CHANGES-SETTINGS",
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-23T02:07:14Z",
+    "lastCommitAt": "2026-12-23T02:07:09Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "11.0",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "previous": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "next": null,
+    "blockedByZotero": null,
+    "label": "Doesn't work with Zotero 11; works with Zotero 10",
+    "concern": "high"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "review-details",
+   "ruleId": "OV-REVIEW",
+   "drivers": [
+    "capabilities"
+   ],
+   "reasons": [
+    "Changes settings in other programs or on your computer"
+   ]
+  }
+ }
+}

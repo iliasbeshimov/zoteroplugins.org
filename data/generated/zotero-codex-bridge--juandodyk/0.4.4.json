@@ -1,0 +1,405 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-codex-bridge--juandodyk",
+ "repo": "juandodyk/zotero-codex-bridge",
+ "version": "0.4.4",
+ "tag": "v0.4.4",
+ "releaseAuthor": "juandodyk",
+ "publishedAt": "2026-12-22T19:42:45Z",
+ "prerelease": false,
+ "asset": {
+  "name": "zotero-codex-bridge-0.4.4.xpi",
+  "url": "https://github.com/juandodyk/zotero-codex-bridge/releases/download/v0.4.4/zotero-codex-bridge-0.4.4.xpi",
+  "size": 22643,
+  "sha256": "175296eeb49f25ddfb9b9725fd39737517498481263d28804c72d8b15bd60495",
+  "githubAssetId": 923571817,
+  "uploader": "juandodyk",
+  "uploadedAt": "2026-12-22T19:42:45Z",
+  "fetchedAt": "2026-12-23T03:37:05.971Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "zotero-codex-bridge@juandodyk.local",
+  "name": "Zotero Codex Bridge",
+  "version": "0.4.4",
+  "description": "Authenticated localhost bridge for efficient Codex access to Zotero Desktop.",
+  "updateUrl": "https://raw.githubusercontent.com/juandodyk/zotero-codex-bridge/main/updates.json",
+  "strictMinVersion": "9.0",
+  "strictMaxVersion": "10.0.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 43494,
+   "sha256": "7eeacc11d00d92156d8fbafc52327137078a5b8f000df8daf1cecbf8eebd4125"
+  },
+  {
+   "path": "icons/icon.png",
+   "size": 1732,
+   "sha256": "4c7cf6e77518e6082e2b96538730d7ee1fac046253bb95520ef800738666c266"
+  },
+  {
+   "path": "icons/icon@2x.png",
+   "size": 3557,
+   "sha256": "7488ad7ad8cfeac1a07a9751a5ea2368092c8f24490e3c14b4de0f33cc54c85d"
+  },
+  {
+   "path": "manifest.json",
+   "size": 568,
+   "sha256": "6b3ce81ac9830e24046b9ce7a40bc48085a00c7300927edb8543cdc7523af5ea"
+  },
+  {
+   "path": "README.md",
+   "size": 7972,
+   "sha256": "08a07de8ba3dee14017f78a0f4b29576d9afb09bcc42803fb5f8dbd9176b2ac9"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.3",
+  "analyzedAt": "2026-12-23T03:37:05.971Z",
+  "input": {
+   "slug": "zotero-codex-bridge--juandodyk",
+   "version": "0.4.4",
+   "sha256": "175296eeb49f25ddfb9b9725fd39737517498481263d28804c72d8b15bd60495"
+  },
+  "coverage": {
+   "filesTotal": 5,
+   "filesAnalyzed": 1,
+   "filesSkipped": [
+    {
+     "path": "icons/icon.png",
+     "reason": "binary"
+    },
+    {
+     "path": "icons/icon@2x.png",
+     "reason": "binary"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    },
+    {
+     "path": "README.md",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 43494,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "zotero-http",
+     "occurrences": 1,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 653,
+       "column": 9,
+       "snippet": "return Zotero.Attachments.importFromURL({",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "filesystem",
+    "occurrences": 3,
+    "inVendoredCodeOnly": false,
+    "codeKey": "c87cd8da77e2",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 49,
+      "column": 40,
+      "snippet": "let home = Services.dirsvc.get(\"Home\", Components.interfaces.nsIFile).path;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 51,
+      "column": 20,
+      "snippet": "let token = (await IOUtils.readUTF8(tokenPath)).trim();",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 710,
+      "column": 66,
+      "snippet": "? (Zotero.Attachments.getCorrectFileExtension?.(attachment) ?? Zotero.File.getExtension(path))",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "IOUtils",
+      "Zotero.File",
+      "nsIFile"
+     ]
+    }
+   },
+   {
+    "id": "local-http-server",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "codeKey": "2cb520e2af34",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 42,
+      "column": 1,
+      "snippet": "Zotero.Server.Endpoints[ZCB_ENDPOINT] = ZoteroCodexBridge.Endpoint;",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "endpoints": [
+      "/codex/v1"
+     ],
+     "apis": [
+      "Zotero.Server.Endpoints"
+     ]
+    }
+   },
+   {
+    "id": "self-installs",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "codeKey": "acde8cc4ef3a",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 797,
+      "column": 22,
+      "snippet": "let install = await AddonManager.getInstallForFile(file);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "getInstallForFile"
+     ],
+     "installs": [
+      {
+       "from": "backup",
+       "asks": "click"
+      }
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 14,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://raw.githubusercontent.com/juandodyk/zotero-codex-bridge/main/updates.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://raw.githubusercontent.com/juandodyk/zotero-codex-bridge/main/updates.json"
+    }
+   },
+   {
+    "id": "server-edits-library",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "b124b515f49a",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 42,
+      "column": 1,
+      "snippet": "Zotero.Server.Endpoints[ZCB_ENDPOINT] = ZoteroCodexBridge.Endpoint;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 951,
+      "column": 14,
+      "snippet": "await item.saveTx();",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "endpoints": [
+      "/codex/v1"
+     ]
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-23T03:37:05.971Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the juandodyk account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-23T03:37:05.971Z",
+  "appliesTo": {
+   "slug": "zotero-codex-bridge--juandodyk",
+   "version": "0.4.4",
+   "sha256": "175296eeb49f25ddfb9b9725fd39737517498481263d28804c72d8b15bd60495"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.3",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "11.0",
+   "inputHash": "45870379e8b7717e0fb36cfe38f96707eade5276c7cc1261c34a004998956b63"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers this version"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "unknown-endpoints",
+    "hosts": [],
+    "concern": "medium",
+    "label": "Uses the network; we couldn't tell where",
+    "legalRisk": false,
+    "drivers": [
+     "DS-UNKNOWN-DESTINATION"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     },
+     {
+      "id": "self-installs",
+      "label": "Updates itself outside Zotero's updater",
+      "concern": "low",
+      "detail": "Every add-on in a backup file you pick"
+     },
+     {
+      "id": "server-edits-library",
+      "label": "Other programs on this computer can change your library through it",
+      "concern": "low"
+     },
+     {
+      "id": "local-http-server",
+      "label": "Lets programs on this computer connect through Zotero's built-in server",
+      "concern": "none"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-22T19:42:45Z",
+    "lastCommitAt": "2026-12-22T19:42:41Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "11.0",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "previous": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "next": null,
+    "blockedByZotero": null,
+    "label": "Doesn't work with Zotero 11; works with Zotero 10",
+    "concern": "high"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "checking",
+   "ruleId": "OV-CHECKING",
+   "drivers": [
+    "dataSharing"
+   ],
+   "reasons": [
+    "We're still checking where its network code sends data"
+   ]
+  }
+ }
+}
