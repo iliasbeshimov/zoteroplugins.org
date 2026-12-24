@@ -1,0 +1,420 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-management-bridge",
+ "repo": "by1907047/zotero-management-bridge",
+ "version": "0.4.2",
+ "tag": "v0.4.2",
+ "releaseAuthor": "by1907047",
+ "publishedAt": "2026-12-23T17:58:09Z",
+ "prerelease": false,
+ "asset": {
+  "name": "zotero-management-bridge-0.4.2.xpi",
+  "url": "https://github.com/by1907047/zotero-management-bridge/releases/download/v0.4.2/zotero-management-bridge-0.4.2.xpi",
+  "size": 25817,
+  "sha256": "4aececef4e1cbc39df9ccfb84415648ca77904f947f401bc6ff453b1c319e900",
+  "githubAssetId": 929562596,
+  "uploader": "by1907047",
+  "uploadedAt": "2026-12-23T17:57:35Z",
+  "fetchedAt": "2026-12-24T03:35:53.083Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "zotero-management-bridge@example.org",
+  "name": "Zotero Management Bridge",
+  "version": "0.4.2",
+  "description": "Local Zotero management bridge for automation agents and scripts.",
+  "homepageUrl": "https://github.com/by1907047/zotero-management-bridge",
+  "updateUrl": "https://raw.githubusercontent.com/by1907047/zotero-management-bridge/main/updates.json",
+  "strictMinVersion": "6.999",
+  "strictMaxVersion": "10.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 1092,
+   "sha256": "12e5fb591b793a4e4df794e7a232025fec3b447444363f4f8a68045ff2eba9f8"
+  },
+  {
+   "path": "install.rdf",
+   "size": 927,
+   "sha256": "39d4439091cb31bde8fbfa18155aa9ab97f76f826f9f383de1ce30757712140c"
+  },
+  {
+   "path": "manifest.json",
+   "size": 583,
+   "sha256": "83136ea8ffebf3aaff8a7056a067647c75fdb633a9a0f651df596167027fbbc4"
+  },
+  {
+   "path": "prefs.js",
+   "size": 351,
+   "sha256": "2db75669a97b5ea04e23fe91747beaf4fcbceab7c6427a726b84d3b3003b1687"
+  },
+  {
+   "path": "src/tray.js",
+   "size": 9213,
+   "sha256": "2782c314ae6f6eb201acf525246e5fc47d1271b635323186a269ebab4d571ab9"
+  },
+  {
+   "path": "src/zotero-management-bridge.js",
+   "size": 83349,
+   "sha256": "344da377e00ded2e84a922f86f93147a706f2ed69189dfcd0fab338df95c4bdf"
+  },
+  {
+   "path": "windows/BridgeTray.exe",
+   "size": 7680,
+   "sha256": "7ad2a62efb320e2f54eb35db1650d73b4fa2ebe7dc1e269d51bc4d643d0dde46"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.3",
+  "analyzedAt": "2026-12-24T03:35:53.083Z",
+  "input": {
+   "slug": "zotero-management-bridge",
+   "version": "0.4.2",
+   "sha256": "4aececef4e1cbc39df9ccfb84415648ca77904f947f401bc6ff453b1c319e900"
+  },
+  "coverage": {
+   "filesTotal": 7,
+   "filesAnalyzed": 4,
+   "filesSkipped": [
+    {
+     "path": "install.rdf",
+     "reason": "not-code"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    },
+    {
+     "path": "windows/BridgeTray.exe",
+     "reason": "binary"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 94005,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [],
+   "hosts": [],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "filesystem",
+    "occurrences": 23,
+    "inVendoredCodeOnly": false,
+    "codeKey": "fb68896a803f",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "src/tray.js",
+      "line": 168,
+      "column": 45,
+      "snippet": "const dir = Services.dirsvc.get(\"ProfD\", ci.nsIFile);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/zotero-management-bridge.js",
+      "line": 55,
+      "column": 44,
+      "snippet": "return Services.dirsvc.get(\"ProfD\", Ci.nsIFile).path;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/zotero-management-bridge.js",
+      "line": 101,
+      "column": 42,
+      "snippet": "if (typeof IOUtils !== \"undefined\" && IOUtils.makeDirectory) {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/zotero-management-bridge.js",
+      "line": 102,
+      "column": 12,
+      "snippet": "await IOUtils.makeDirectory(path, { ignoreExisting: true, createAncestors: true });",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/zotero-management-bridge.js",
+      "line": 121,
+      "column": 50,
+      "snippet": "if (typeof IOUtils !== \"undefined\" && await IOUtils.exists(path)) return true;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/zotero-management-bridge.js",
+      "line": 134,
+      "column": 42,
+      "snippet": "if (typeof IOUtils !== \"undefined\" && IOUtils.readUTF8) {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/zotero-management-bridge.js",
+      "line": 135,
+      "column": 19,
+      "snippet": "return await IOUtils.readUTF8(path);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/zotero-management-bridge.js",
+      "line": 137,
+      "column": 17,
+      "snippet": "return await Zotero.File.getContentsAsync(path);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/zotero-management-bridge.js",
+      "line": 142,
+      "column": 8,
+      "snippet": "if (Zotero.File.putContentsAsync) {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/zotero-management-bridge.js",
+      "line": 143,
+      "column": 19,
+      "snippet": "return await Zotero.File.putContentsAsync(path, text);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "zotero-data-dir",
+     "apis": [
+      "IOUtils",
+      "Zotero.File",
+      "nsIFile"
+     ]
+    }
+   },
+   {
+    "id": "process-launch",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "f9e7e993554b",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "src/tray.js",
+      "line": 189,
+      "column": 22,
+      "snippet": "const proc = cc[\"@mozilla.org/process/util;1\"].createInstance(ci.nsIProcess);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/tray.js",
+      "line": 189,
+      "column": 68,
+      "snippet": "const proc = cc[\"@mozilla.org/process/util;1\"].createInstance(ci.nsIProcess);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "nsIProcess"
+     ]
+    }
+   },
+   {
+    "id": "runs-bundled-binary",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "codeKey": "8b7eaf30e3d4",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "src/tray.js",
+      "line": 135,
+      "column": 18,
+      "snippet": "const entry = \"windows/BridgeTray.exe\";",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "windows/BridgeTray.exe"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 11,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://raw.githubusercontent.com/by1907047/zotero-management-bridge/main/updates.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://raw.githubusercontent.com/by1907047/zotero-management-bridge/main/updates.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-24T03:35:53.083Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the by1907047 account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-24T03:35:53.083Z",
+  "appliesTo": {
+   "slug": "zotero-management-bridge",
+   "version": "0.4.2",
+   "sha256": "4aececef4e1cbc39df9ccfb84415648ca77904f947f401bc6ff453b1c319e900"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.3",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "11.0",
+   "inputHash": "c38bdf34b9bff2fbf2782caf8043953aa8ff3cc8f2fb2729141f8994098929fc"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers this version"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "no-network-found",
+    "hosts": [],
+    "concern": "none",
+    "label": "No web requests found",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NONE"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "process-launch",
+      "label": "Launches programs on your computer",
+      "concern": "medium"
+     },
+     {
+      "id": "runs-bundled-binary",
+      "label": "Runs a compiled program it ships, which we can't read",
+      "concern": "medium",
+      "detail": "BridgeTray.exe"
+     },
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     }
+    ],
+    "concern": "medium",
+    "drivers": [
+     "CAP-MINOR",
+     "CAP-PROCESS",
+     "CAP-BUNDLED-BINARY"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-23T17:58:09Z",
+    "lastCommitAt": "2026-12-23T17:57:15Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "11.0",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "previous": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "next": null,
+    "blockedByZotero": null,
+    "label": "Doesn't work with Zotero 11; works with Zotero 10",
+    "concern": "high"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "review-details",
+   "ruleId": "OV-REVIEW",
+   "drivers": [
+    "capabilities"
+   ],
+   "reasons": [
+    "Launches programs on your computer",
+    "Runs a compiled program it ships, which we can't read"
+   ]
+  }
+ }
+}
