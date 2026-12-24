@@ -364,6 +364,15 @@
      "text": "Thanks for the note. The nightly run has already checked 1.3.3, and the card shows it. Nothing on it changes: the grade stays B, for the same reason as before.\n\nWe compared the 1.3.3 release file with 1.3.2. Apart from the version number, the only change is the model id sent to tools.ailab.gc.cuny.edu, now `deepseek-v4.1-flash-1214` instead of `deepseek-v4.1-flash-1017` (zotero-metadata-assistant.js:978 and 1719). The hosts the plugin contacts are the same, the OpenRouter models are unchanged, and the card still shows support for Zotero 7 through 11."
     }
    ]
+  },
+  {
+   "date": "2026-12-24",
+   "from": "smorello87",
+   "about": "compatibility",
+   "version": "1.3.3 (card); current release is 1.3.4",
+   "text": "The card for 1.3.3 says the plugin works on Zotero 11. That was only partly true, and 1.3.4, released December 23, 2026, fixes it.\n\nOn Zotero 11, versions up to 1.3.3 installed and loaded, but their menu entries were hidden: \"Enrich Metadata from Online Sources\" in the right-click menu, and \"Import Bibliography Text…\" and \"Undo Metadata Changes…\" in the Tools menu. A user reported it on GitHub. Zotero 10 was not affected.\n\nThe cause: the entries were created with `hidden=\"false\"` and `disabled=\"false\"`, written by zotero-plugin-toolkit 5.1.0-beta.4. Zotero 11 treats those attributes as set whenever they are present, whatever their value. 1.3.4 removes them after adding each entry. Other plugins that build menus with the same toolkit version may be affected too.\n\nOur menu tests now check for these attributes. The integration tests pass on Zotero 11.0 and 10.0.8.\n\nWhere data goes and what the plugin can do are unchanged from 1.3.3, and so is the declared range, Zotero 7 through 11.0.x.",
+   "url": "https://github.com/iliasbeshimov/zoteroplugins.org/issues/40",
+   "status": "open"
   }
  ],
  "content": null,
