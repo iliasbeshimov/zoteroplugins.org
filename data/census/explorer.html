@@ -355,8 +355,8 @@
     const legacy = all.filter((r) => r.v === "l").length;
     const nSum = all.filter((r) => r.sum).length;
     $("eyebrow").textContent = `Zotero plugin census · ${META.generatedAt.slice(0, 10)}`;
-    $("lede").textContent = `${fmt(all.length)} confirmed plugins, found by scanning GitHub from ${META.sources} free sources and reading the manifest inside each plugin's latest release. Zotero ${CUR} is the current release; Zotero ${NEXT ?? "–"} is in development. No AI was used to build the census data${nSum ? `; the summaries of the ${nSum} most-downloaded plugins were written by Claude from each project's README` : ""}.`;
-    if (nSum && META.summaryMin) $("sum-note").textContent = ` Claude wrote summaries for the ${nSum} plugins that had ${compact(META.summaryMin)}+ downloads on ${META.summaryDate}.`;
+    $("lede").textContent = `${fmt(all.length)} confirmed plugins, found by scanning GitHub from ${META.sources} free sources and reading the manifest inside each plugin's latest release. Zotero ${CUR} is the current release; Zotero ${NEXT ?? "–"} is in development.`;
+    if (nSum && META.summaryMin) $("sum-note").textContent = ` Summaries cover the ${nSum} plugins that had ${compact(META.summaryMin)}+ downloads on ${META.summaryDate}.`;
     const tiles = [
       ["Confirmed plugins", fmt(all.length), `${fmt(legacy)} of them legacy (Zotero 6 or older)`],
       [`Work with Zotero ${CUR}`, fmt(cur), `${Math.round((100 * cur) / all.length)}% of all plugins`],

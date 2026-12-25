@@ -57,8 +57,8 @@ describe("our picks", () => {
       const p = bySlug.get(k.slug);
       return !k.ours && p?.currentOk && PICK_GRADES.has(p.grade);
     });
-    // Two new picks a week, so ten that qualify last five weeks without a repeat. Zotero 11 took
-    // the list from 12 to 11 on 2026-12-25; add a pick before it falls under ten.
+    // Two new picks a week, so ten that qualify last five weeks without a repeat. Zotero 11, current since
+    // 2026-12-22, took the list from 12 to 11; add a pick before it falls under ten.
     expect(ok.length).toBeGreaterThanOrEqual(10);
   });
 });
