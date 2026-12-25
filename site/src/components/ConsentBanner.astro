@@ -13,6 +13,7 @@
 ---
 
 <div class="consent" id="consent" role="region" aria-label="Analytics" hidden>
+  <template data-fill>
   <p>
     <strong data-consent-head>Google Analytics stays off unless you accept.</strong>
     When it's on, it counts your visit: Google gets your IP address, your browser, the pages you
@@ -22,10 +23,12 @@
     <button type="button" class="btn" data-consent="denied">Decline</button>
     <button type="button" class="btn" data-consent="granted">Accept</button>
   </div>
+  </template>
 </div>
 
 <script>
   import { trackClicks } from "../lib/clicks.ts";
+  import { fill } from "../lib/fill.ts";
 
   const KEY = "zp-analytics"; // "granted" or "denied"; absent until the visitor answers
   const GTM_ID = "GTM-K65TVR9W";
@@ -38,7 +41,6 @@
     ).split(" "),
   );
   const box = document.getElementById("consent");
-  const head = box?.querySelector<HTMLElement>("[data-consent-head]");
   let loaded = false;
 
   const store = (s: Storage, k: string, v?: string) => {
@@ -98,6 +100,8 @@
 
   function ask(text?: string) {
     if (!box) return;
+    // The question is put in only when it's asked (lib/fill.ts).
+    const head = fill(box).querySelector<HTMLElement>("[data-consent-head]");
     if (head && text) head.textContent = text;
     box.hidden = false;
   }

@@ -1,4 +1,5 @@
 ---
+import { FIXED_TIPS } from "../lib/fixedTips.ts";
 import { type Area, type Plugin, testedText } from "../lib/atlas.ts";
 import GradeTag from "./GradeTag.astro";
 import StatusIcon from "./StatusIcon.astro";
@@ -33,15 +34,15 @@ const NOTICE: Record<string, ["few" | "review" | "serious" | "nodata" | "info" |
   info: ["info", "plain"],
 };
 const LEVEL_TIP: Record<string, string> = {
-  low: "Low concern: normal for plugins that do this job. Listed so you know.",
-  medium: "Medium concern: worth reading before you install. One medium finding makes the grade B.",
-  high: "High concern: a serious problem. One high finding makes the grade C.",
-  unknown: "We couldn't check this yet.",
+  low: FIXED_TIPS.low,
+  medium: FIXED_TIPS.medium,
+  high: FIXED_TIPS.high,
+  unknown: FIXED_TIPS.unknown,
 };
 const NOTE_TIP: Record<string, string> = {
-  "named in its code": "The address is in its code, but we didn't trace a request to it. It may be a link or unused.",
-  unencrypted: "Reached over plain http://, so anyone on the network in between can read what's sent.",
-  "seen when we ran it": "It contacted this address when we ran it in Zotero.",
+  "named in its code": FIXED_TIPS.named,
+  unencrypted: FIXED_TIPS.unencrypted,
+  "seen when we ran it": FIXED_TIPS.seen,
 };
 const toneVars = (t?: string | null) =>
   t && t !== "plain" && t !== "accent"
@@ -53,8 +54,8 @@ const code = p.areas.filter((a) => ["code", "data", "caps"].includes(a.key));
 const setup = p.areas.filter((a) => !["code", "data", "caps"].includes(a.key));
 const groups: { title: string; hint: string; tip: string; areas: Area[] }[] = [
 
-  { title: "What we found in the code", hint: "Sets the grade", tip: "The worst finding in these three areas sets the grade.", areas: code },
-  { title: "Before you install", hint: "Shown, not graded", tip: "Facts to help you decide. They don't change the grade.", areas: setup },
+  { title: "What we found in the code", hint: "Sets the grade", tip: FIXED_TIPS.found, areas: code },
+  { title: "Before you install", hint: "Shown, not graded", tip: FIXED_TIPS.before, areas: setup },
 ];
 const k = p.gradeTone;
 const checked = testedText(p);
@@ -219,7 +220,7 @@ const responseFor = (key: string) => p.responses.findLast((r) => AREA_OF[r.about
     ))
   }
   <div class="foot">
-    <span class="muted">We report what we found in the code. Open any area for the evidence.</span>
+    <span class="muted">Open any area for the evidence.</span>
     <span class="links"><a href="/how-we-grade">How we grade</a><a href={REPORT_URL}>Report a problem</a></span>
   </div>
 </div>

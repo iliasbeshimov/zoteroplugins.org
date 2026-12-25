@@ -26,10 +26,7 @@ const day = (d: string) =>
   });
 ---
 
-<p class="lead muted">
-  What people who use it say. This is separate from the grade, which is what the code does, and
-  never changes it.
-</p>
+<p class="lead muted">What people who use it say. It never changes the grade.</p>
 
 {
   !r ? (
@@ -67,7 +64,7 @@ const day = (d: string) =>
       <p class="muted small">
         {r.all.count} rating{r.all.count === 1 ? "" : "s"} across all versions
         {r.all.average !== null && r.all.count >= MIN_SHOWN ? `, ${r.all.average.toFixed(1)} on average` : ""}.
-        From Zotero Atlas and this site; every one is checked before it's published.
+        Each one checked before it's published.
       </p>
     </div>
   )
@@ -101,6 +98,7 @@ const day = (d: string) =>
   REVIEWS_OPEN && version && (
     <details class="write" data-slug={slug} data-version={version} data-sitekey={siteKey}>
       <summary class="btn">Write a review</summary>
+      <template data-fill>
       <form novalidate>
         <fieldset class="pick">
           <legend>Your rating of {name} v{version}</legend>
@@ -138,11 +136,13 @@ const day = (d: string) =>
           published; how fake ones are spotted isn't published, so it can't be gamed.
         </p>
       </form>
+      </template>
     </details>
   )
 }
 
 <script>
+  import { fill } from "../lib/fill.ts";
   import { loadTurnstile, type Turnstile } from "../lib/turnstileClient.ts";
 
   const API = "https://zoteroatlas.com/api/v1/reviews";
@@ -157,16 +157,19 @@ const day = (d: string) =>
   };
   for (const d of document.querySelectorAll<HTMLDetailsElement>("details.write")) {
     let widget: string | undefined;
-    const form = d.querySelector("form") as HTMLFormElement;
-    const status = d.querySelector(".status") as HTMLElement;
-    const box = d.querySelector(".ts") as HTMLElement;
+    // The form is put in when the box is first opened (lib/fill.ts), then wired up.
     d.addEventListener("toggle", () => {
-      if (!d.open || box.dataset.loaded) return;
-      box.dataset.loaded = "1";
+      if (!d.open || d.dataset.ready) return;
+      d.dataset.ready = "1";
+      fill(d);
+      const box = d.querySelector(".ts") as HTMLElement;
       void loadTurnstile().then((t) => {
         widget = t?.render(box, { sitekey: d.dataset.sitekey ?? "", size: "flexible" });
       });
+      wire(d.querySelector("form") as HTMLFormElement);
     });
+    const wire = (form: HTMLFormElement) => {
+    const status = form.querySelector(".status") as HTMLElement;
     form.addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const t = (window as unknown as { turnstile?: Turnstile }).turnstile;
@@ -219,6 +222,7 @@ const day = (d: string) =>
       button.disabled = false;
       t?.reset(widget);
     });
+    };
   }
 </script>
 

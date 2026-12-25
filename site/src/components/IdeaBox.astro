@@ -16,6 +16,7 @@ import { siteKey } from "../lib/turnstile.ts";
 </button>
 
 <dialog class="idea" data-idea data-sitekey={siteKey} aria-labelledby="idea-h">
+  <template data-fill>
   <div class="top">
     <h2 id="idea-h">Suggest an idea</h2>
     <button type="button" class="x" data-idea-close aria-label="Close">×</button>
@@ -41,21 +42,35 @@ import { siteKey } from "../lib/turnstile.ts";
       <button type="button" class="btn" data-idea-close>Close</button>
     </div>
   </div>
+  </template>
 </dialog>
 
 <script>
+  import { fill } from "../lib/fill.ts";
   import { loadTurnstile, type Turnstile } from "../lib/turnstileClient.ts";
 
   const MIN_CHARS = 10;
   const dlg = document.querySelector<HTMLDialogElement>("dialog[data-idea]");
   const pill = document.querySelector<HTMLButtonElement>("button.pill[data-idea-open]");
   if (dlg) {
-    const form = dlg.querySelector("form") as HTMLFormElement;
-    const text = dlg.querySelector("textarea") as HTMLTextAreaElement;
-    const status = dlg.querySelector(".status") as HTMLElement;
-    const box = dlg.querySelector(".ts") as HTMLElement;
-    const done = dlg.querySelector("[data-idea-done]") as HTMLElement;
-    const send = form.querySelector("button[type=submit]") as HTMLButtonElement;
+    let form: HTMLFormElement | undefined;
+    let text!: HTMLTextAreaElement;
+    let status!: HTMLElement;
+    let box!: HTMLElement;
+    let done!: HTMLElement;
+    let send!: HTMLButtonElement;
+    // The form is put in when the dialog first opens (lib/fill.ts), then wired up.
+    const ready = () => {
+      if (form) return;
+      fill(dlg);
+      form = dlg.querySelector("form") as HTMLFormElement;
+      text = dlg.querySelector("textarea") as HTMLTextAreaElement;
+      status = dlg.querySelector(".status") as HTMLElement;
+      box = dlg.querySelector(".ts") as HTMLElement;
+      done = dlg.querySelector("[data-idea-done]") as HTMLElement;
+      send = form.querySelector("button[type=submit]") as HTMLButtonElement;
+      wire(form);
+    };
     const ts = () => (window as unknown as { turnstile?: Turnstile }).turnstile;
     let widget: string | undefined;
 
@@ -68,6 +83,7 @@ import { siteKey } from "../lib/turnstile.ts";
       });
     };
     const open = () => {
+      ready();
       if (!dlg.open) dlg.showModal();
       check();
       if (done.hidden) text.focus();
@@ -92,13 +108,14 @@ import { siteKey } from "../lib/turnstile.ts";
     dlg.addEventListener("close", () => {
       if (location.hash === "#idea") history.replaceState(history.state, "", location.pathname + location.search);
       // After a sent idea, the next opening starts with an empty form.
-      if (!done.hidden) {
+      if (form && !done.hidden) {
         done.hidden = true;
         form.hidden = false;
         status.textContent = "";
       }
     });
 
+    function wire(form: HTMLFormElement) {
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const idea = text.value.trim();
@@ -134,6 +151,7 @@ import { siteKey } from "../lib/turnstile.ts";
         ts()?.reset(widget);
       }
     });
+    }
 
     // The floating button steps aside while the footer, which has the same link, is in view.
     const foot = document.querySelector(".site-footer");

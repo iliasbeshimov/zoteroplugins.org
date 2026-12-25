@@ -7,7 +7,12 @@
  * first label with a given text carries it; later ones point to the same element and Base.astro's
  * script copies the text in when they're hovered or focused. A page of 1,800 cards then carries
  * each explanation once instead of 1,800 times.
+ *
+ * Texts in lib/fixedTips.ts (the same on every page) aren't in the HTML at all: the label carries
+ * data-tip and Base.astro's script adds the tooltip, with its id and aria-describedby, on hover,
+ * tap or focus.
  */
+import { fixedTipKey } from "../lib/fixedTips.ts";
 import { sharedTipId, tipId } from "../lib/tipId.ts";
 
 interface Props {
@@ -17,8 +22,11 @@ interface Props {
   shared?: boolean;
 }
 const { text, class: cls, style, shared } = Astro.props;
-const reuse = shared ? sharedTipId(Astro.request, text) : null;
-const id = reuse?.id ?? tipId(Astro.request);
+const fixed = fixedTipKey(text);
+const reuse = shared && !fixed ? sharedTipId(Astro.request, text) : null;
+const id = fixed ? null : (reuse?.id ?? tipId(Astro.request));
 ---
 
-{reuse && !reuse.first ? <span class:list={["tip", cls]} style={style} tabindex="0" aria-describedby={id}><slot /></span> : <span class:list={["tip", cls]} style={style} tabindex="0" aria-describedby={id}><slot /><span role="tooltip" id={id} class="tt">{text}</span></span>}
+{fixed ? <span class:list={["tip", cls]} style={style} tabindex="0" data-tip={fixed}><slot /></span> : null}
+
+{fixed ? null : reuse && !reuse.first ? <span class:list={["tip", cls]} style={style} tabindex="0" aria-describedby={id}><slot /></span> : <span class:list={["tip", cls]} style={style} tabindex="0" aria-describedby={id}><slot /><span role="tooltip" id={id} class="tt">{text}</span></span>}

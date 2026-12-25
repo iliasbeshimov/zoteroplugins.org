@@ -29,6 +29,7 @@ import { JOB_BY_SLUG } from "@atlas/schema";
 import { atlasLink, offersBadge, REPORT_URL, RESPOND_URL } from "../../lib/links.ts";
 import { similarFloor, similarPlugins } from "../../lib/similar.ts";
 import PluginQuestions from "../../components/PluginQuestions.astro";
+import { FIXED_TIPS } from "../../lib/fixedTips.ts";
 import { USE_TIP } from "../../lib/usage.ts";
 
 export function getStaticPaths() {
@@ -100,7 +101,7 @@ const info: [string, string, string | null, string | null, boolean][] = [
   ["Developer", p.author, null, ownerUrl, false],
   ["Source", `github.com/${p.repo}`, null, p.repoUrl, false],
   ["In use", p.inUseText || "—", USE_TIP, null, false],
-  ["Downloads", p.downloads, "All-time downloads of its release files from GitHub, counting every update. Installs from elsewhere aren't counted.", null, false],
+  ["Downloads", p.downloads, FIXED_TIPS.downloads, null, false],
   [
     "This version",
     p.latestDownloads,
@@ -110,7 +111,7 @@ const info: [string, string, string | null, string | null, boolean][] = [
     null,
     false,
   ],
-  ["Releases", p.releases, "Versions published on GitHub. Everyone who has the plugin downloads each one again, which adds up in Downloads.", null, false],
+  ["Releases", p.releases, FIXED_TIPS.releases, null, false],
   [
     "Age",
     p.age || "—",
@@ -120,10 +121,10 @@ const info: [string, string, string | null, string | null, boolean][] = [
     null,
     false,
   ],
-  ["Stars", p.stars, "People who starred the repository on GitHub: a rough measure of interest.", null, false],
-  ["Contributors", p.contributors, "People who have committed code to this plugin. Bots don't count, nor do the authors of a template or project it was copied from.", null, false],
-  ["Licence", p.license, "The licence the code is published under, as GitHub reports it.", null, false],
-  ...(p.installUrl ? ([["Size", p.size, "The size of its .xpi file.", null, false]] as [string, string, string | null, string | null, boolean][]) : []),
+  ["Stars", p.stars, FIXED_TIPS.stars, null, false],
+  ["Contributors", p.contributors, FIXED_TIPS.contributors, null, false],
+  ["Licence", p.license, FIXED_TIPS.licence, null, false],
+  ...(p.installUrl ? ([["Size", p.size, FIXED_TIPS.size, null, false]] as [string, string, string | null, string | null, boolean][]) : []),
   ["Interface", p.ui, null, null, false],
   ["Documentation", p.docs, null, null, Boolean(p.docsOnly)],
 ];
@@ -679,7 +680,7 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
               ) : (
                 <div class="nodev">
                   <span class="muted" style="max-width:48ch">
-                    <strong style="color:var(--ink)">The developer hasn't responded.</strong> Developers can reply here, and their reply sits next to our findings.
+                    <strong style="color:var(--ink)">No reply from the developer yet.</strong>
                   </span>
                   <a href={RESPOND_URL} class="btn">I'm the developer</a>
                 </div>
@@ -701,7 +702,7 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
                 <div>
                   <span class="cv">
                     Zotero {c.v}
-                    {c.cur && <Tip text="The newest stable Zotero release." class="curtag plain">CURRENT</Tip>}
+                    {c.cur && <Tip text={FIXED_TIPS.current} class="curtag plain">CURRENT</Tip>}
                   </span>
                   <span style={`color:${c.ok ? "var(--few-fg)" : c.ok === null || c.v.includes("beta") ? "var(--ink-2)" : "var(--rev-fg)"}`}>
                     {c.ok ? (
@@ -744,7 +745,7 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
         </section>
         <section class="report o12">
           <h2 class="h3">Report a problem</h2>
-          <p class="muted">Something wrong on this page, or something we missed in the code? Tell us. We read every report.</p>
+          <p class="muted">Something wrong here, or missed in the code? Tell us.</p>
           <a href={REPORT_URL} class="btn btn-dark">Report a problem</a>
           <a href={`/p/${p.slug}/review`} class="small">Review sheet for IT approval</a>
         </section>

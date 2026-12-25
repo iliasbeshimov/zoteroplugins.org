@@ -58,6 +58,7 @@ const check = "M3.5 8.5l3 3 6-7";
 ---
 
 <dialog class="sheet" data-install data-track-section="install" aria-label={`Install ${p.name}`}>
+  <template data-fill>
   <div class="head">
     <span class="tr">
       <strong>Install {p.name}</strong>
@@ -351,15 +352,29 @@ const check = "M3.5 8.5l3 3 6-7";
       </div>
     )
   }
+  </template>
 </dialog>
 
 <script>
+  import { fill } from "../lib/fill.ts";
+
   for (const dlg of document.querySelectorAll<HTMLDialogElement>("dialog[data-install]")) {
+    // The steps are put in when the sheet first opens (lib/fill.ts), then wired up.
+    let ready = false;
     for (const b of document.querySelectorAll<HTMLElement>("[data-open-install]"))
-      b.addEventListener("click", () => dlg.showModal());
+      b.addEventListener("click", () => {
+        if (!ready) {
+          ready = true;
+          wire(fill(dlg));
+        }
+        dlg.showModal();
+      });
     dlg.addEventListener("click", (e) => {
       if (e.target === dlg) dlg.close();
     });
+  }
+
+  function wire(dlg: HTMLDialogElement) {
     for (const r of dlg.querySelectorAll<HTMLElement>("[data-reveal]"))
       r.addEventListener("click", () => {
         dlg.querySelector<HTMLElement>("[data-pause]")?.setAttribute("hidden", "");
