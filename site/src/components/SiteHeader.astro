@@ -9,7 +9,7 @@ const items: [NonNullable<Props["active"]>, string, string, string?][] = [
   ["browse", "Browse", "/browse"],
   ["packs", "Plugin packs", "/for"],
   ["grade", "How we grade", "/how-we-grade"],
-  ["install", "How to install a plugin", "/install", "Install"],
+  ["install", "How to install", "/install"],
   ["about", "About", "/about"],
 ];
 ---
@@ -36,6 +36,10 @@ const items: [NonNullable<Props["active"]>, string, string, string?][] = [
       </form>
     )
   }
+  <!-- One nav: on narrow screens the menu button shows it (.menu[open] + .wide), so its links aren't on the page twice. -->
+  <details class="menu">
+    <summary aria-label="Menu"><span></span><span></span><span></span></summary>
+  </details>
   <nav aria-label="Main" class="wide">
     {
       items.map(([k, t, href, short]) => (
@@ -52,18 +56,6 @@ const items: [NonNullable<Props["active"]>, string, string, string?][] = [
       ))
     }
   </nav>
-  <details class="menu">
-    <summary aria-label="Menu"><span></span><span></span><span></span></summary>
-    <nav aria-label="Main">
-      {
-        items.map(([k, t, href]) => (
-          <a href={href} aria-current={k === active ? "page" : undefined}>
-            {t}
-          </a>
-        ))
-      }
-    </nav>
-  </details>
 </header>
 
 <style>
@@ -169,6 +161,12 @@ const items: [NonNullable<Props["active"]>, string, string, string?][] = [
     .menu {
       display: block;
     }
+    .wide .long {
+      display: inline;
+    }
+    .wide .short {
+      display: none;
+    }
     .menu summary {
       list-style: none;
       width: 44px;
@@ -191,7 +189,7 @@ const items: [NonNullable<Props["active"]>, string, string, string?][] = [
       height: 2px;
       background: var(--ink);
     }
-    .menu[open] nav {
+    .menu[open] + .wide {
       display: flex;
       flex-direction: column;
       align-items: stretch;
@@ -205,7 +203,7 @@ const items: [NonNullable<Props["active"]>, string, string, string?][] = [
       border-bottom: 1px solid var(--line);
       box-shadow: var(--shadow-2);
     }
-    .menu[open] nav a {
+    .menu[open] + .wide a {
       padding: 14px var(--gutter);
       border-top: 1px solid var(--line);
     }

@@ -181,3 +181,29 @@ export function similarPlugins(p: Plugin, n = MAX_SHOWN): { shown: Similar[]; to
     total: passing.length,
   };
 }
+
+/**
+ * When nothing is close enough for "Other plugins that do this": the plugins nearest to it in its
+ * own job category that pass the same bar (current Zotero, the grade floor, some users, not a copy),
+ * nearest first. Shown as more plugins for that job, not as ones that do the same thing.
+ */
+export function jobNeighbours(p: Plugin, n = MAX_SHOWN): Plugin[] {
+  if (p.useInstead || !p.jobs.length) return [];
+  const floor = RANK[similarFloor(p)];
+  return shownPlugins()
+    .filter(
+      (x) =>
+        x.slug !== p.slug &&
+        !x.retired &&
+        recommendable(x) &&
+        x.jobs.includes(p.jobs[0]) &&
+        x.currentOk &&
+        RANK[x.grade] >= floor &&
+        x.downloadsN >= MIN_DOWNLOADS &&
+        !isCopy(p, x),
+    )
+    .map((x) => ({ x, score: cosine(p, x) }))
+    .sort((a, b) => b.score - a.score || (b.x.inUse ?? 0) - (a.x.inUse ?? 0))
+    .slice(0, n)
+    .map((c) => c.x);
+}

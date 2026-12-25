@@ -4,7 +4,7 @@
  * sentence from the plugin's own data, at the foot of its page. Kept small and quiet: the page
  * above already says all of it for people; this says it in the shape those questions take.
  */
-import { fmtDate, HOST_GROUP, listJoin, type Plugin } from "../lib/atlas.ts";
+import { HOST_GROUP, listJoin, type Plugin } from "../lib/atlas.ts";
 import { shortName } from "../lib/meta.ts";
 
 interface Props {
@@ -20,7 +20,7 @@ const qa: [string, string][] = [];
 qa.push([
   `Is ${n} safe to install?`,
   graded
-    ? `It has a Zotero Plugins grade of ${p.grade} (${p.gradeWord.toLowerCase()}) because ${p.because}. The safety report above shows the evidence, file by file.`
+    ? `It has a Zotero Plugins grade of ${p.grade} (${p.gradeWord.toLowerCase()}) because ${p.because}.`
     : `It isn't graded yet: ${p.because}.`,
 ]);
 
@@ -67,13 +67,13 @@ if (data && data.level !== "unknown") {
 if (p.installUrl && !p.banner && !p.alert && !p.retired && !p.removed)
   qa.push([
     `How do I install ${n}?`,
-    `Download its .xpi file (version ${p.version}, ${p.size}) with the Install button at the top of this page. In Zotero, open Tools › Plugins, click the gear, choose Install Plugin From File… and pick the file. ${p.autoText === "Updates automatically" ? "After that it updates itself." : "It doesn't update itself: check this page for new versions."}`,
+    `Use the Install button above (version ${p.version}, ${p.size}), then Tools › Plugins in Zotero. ${p.autoText === "Updates automatically" ? "After that it updates itself." : "It won't update itself."}`,
   ]);
 
 if (p.license && p.license !== "None stated")
   qa.push([
     `Is ${n} free?`,
-    `Yes, it's free to download, and its code is published under the ${p.license} licence.${p.needsKey ? " The services it needs a key for may charge for use." : ""}`,
+    `Yes. Its code is under the ${p.license} licence.${p.needsKey ? " The services it needs a key for may charge for use." : ""}`,
   ]);
 
 if (p.version && p.released)
@@ -111,7 +111,6 @@ if (p.useInstead?.builtIn || others.length)
       ))
     }
   </dl>
-  <p class="pq-more">Answers come from the checks above, last run on {fmtDate(p.checkedAt)}. <a href="/install">How to install a Zotero plugin</a> · <a href="/how-we-grade">How we grade</a></p>
 </section>
 
 <style>
@@ -141,9 +140,6 @@ if (p.useInstead?.builtIn || others.length)
   }
   .pq dd {
     margin: 2px 0 0;
-  }
-  .pq-more {
-    margin: 14px 0 0;
   }
   .pq a {
     color: inherit;

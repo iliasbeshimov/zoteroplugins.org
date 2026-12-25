@@ -940,7 +940,6 @@ function build(
     title: "What you'll need",
     level: t ? "info" : "unknown",
     value: needs[0]?.t ?? (t ? "Nothing extra detected" : "Not detected yet"),
-    sub: t ? "Detected automatically from its code" : undefined,
     groups: [],
     evidence: [],
   });

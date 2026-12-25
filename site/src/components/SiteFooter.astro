@@ -2,6 +2,20 @@
 import { guideLinks } from "../lib/guides.ts";
 import { BLUESKY, LINKEDIN, REPO, REPORT_URL, RESPOND_URL } from "../lib/links.ts";
 
+interface Props {
+  /**
+   * A short footer for pages there are thousands of (plugin pages): these links, picked for the
+   * page, then a few site links, instead of every column. The full footer on 1,700 pages was a
+   * fifth of each page's text, the same on all of them.
+   */
+  links?: [string, string][];
+}
+const { links } = Astro.props;
+const site: [string, string][] = [
+  ["All plugins A to Z", "/a-z"],
+  ["Privacy", "/about#privacy"],
+];
+
 const cols = [
   {
     t: "Find",
@@ -17,6 +31,24 @@ const cols = [
 ];
 ---
 
+{
+  links ? (
+    <footer class="site-footer short">
+      {links.length > 0 && (
+        <nav aria-label="Related guides" class="row">
+          {links.map(([t, href]) => (
+            <a href={href}>{t}</a>
+          ))}
+        </nav>
+      )}
+      <nav aria-label="Site" class="row">
+        {site.map(([t, href]) => (
+          <a href={href}>{t}</a>
+        ))}
+      </nav>
+      <span class="disclaimer">Independent, not affiliated with Zotero.</span>
+    </footer>
+  ) : (
 <footer class="site-footer">
   {
     cols.map((c) => (
@@ -33,6 +65,8 @@ const cols = [
     It's free and open source: if it helped you, <a href={REPO}>a star on GitHub</a> helps other people find it.
   </span>
 </footer>
+  )
+}
 
 <style>
   .site-footer {
@@ -68,8 +102,29 @@ const cols = [
     padding-top: 12px;
     border-top: 1px solid var(--line);
   }
+  .short {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+  }
+  .row a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .row a:hover {
+    text-decoration: underline;
+  }
+  .short .disclaimer {
+    padding-top: 0;
+    border-top: 0;
+  }
   @media (max-width: 720px) {
-    .site-footer {
+    .site-footer:not(.short) {
       grid-template-columns: 1fr 1fr;
     }
   }

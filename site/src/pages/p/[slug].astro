@@ -18,7 +18,7 @@ import Conversation from "../../components/Conversation.astro";
 import Base from "../../layouts/Base.astro";
 import SameIdRow from "../../components/SameIdRow.astro";
 import WorkingVersions from "../../components/WorkingVersions.astro";
-import { allPlugins, alternatives, bySlug, fmtDate, listedForks, type Plugin, sameIdGroupOf, sameIdOthers, sameIdText, workingVersions } from "../../lib/atlas.ts";
+import { allPlugins, alternatives, HOST_GROUP, bySlug, listedForks, type Plugin, sameIdGroupOf, sameIdOthers, sameIdText, workingVersions } from "../../lib/atlas.ts";
 import { galleryOf } from "../../lib/gallery.ts";
 import { howPagesFor } from "../../lib/how.ts";
 import { MIN_SHOWN, REVIEWS_OPEN, ratingsOf } from "../../lib/ratings.ts";
@@ -27,7 +27,8 @@ import { indexable } from "../../lib/seo.ts";
 import { checkedOn, pluginDescription, pluginLd, pluginTitle, verdictSentence } from "../../lib/meta.ts";
 import { JOB_BY_SLUG } from "@atlas/schema";
 import { atlasLink, offersBadge, REPORT_URL, RESPOND_URL } from "../../lib/links.ts";
-import { similarFloor, similarPlugins } from "../../lib/similar.ts";
+import { jobNeighbours, similarFloor, similarPlugins } from "../../lib/similar.ts";
+import { GUIDES } from "../../lib/guides.ts";
 import PluginQuestions from "../../components/PluginQuestions.astro";
 import { FIXED_TIPS } from "../../lib/fixedTips.ts";
 import { USE_TIP } from "../../lib/usage.ts";
@@ -39,6 +40,8 @@ export function getStaticPaths() {
 const { p } = Astro.props as { p: Plugin };
 const all = bySlug();
 const similar = similarPlugins(p);
+// Nothing close enough: the nearest plugins in its job instead, so the page still points onward.
+const neighbours = similar.shown.length || p.useInstead ? [] : jobNeighbours(p);
 const sid = sameIdGroupOf(p);
 const sidText = sid ? sameIdText(sid, p) : null;
 const sidTop = sid ? sameIdOthers(sid, p) : [];
@@ -105,9 +108,7 @@ const info: [string, string, string | null, string | null, boolean][] = [
   [
     "This version",
     p.latestDownloads,
-    p.version
-      ? `Downloads of version ${p.version}, its latest release, since it came out on ${p.released}. A new release starts from zero; Downloads counts every release.`
-      : "Downloads of its latest release. A new release starts from zero; Downloads counts every release.",
+    FIXED_TIPS.thisVersion,
     null,
     false,
   ],
@@ -115,9 +116,7 @@ const info: [string, string, string | null, string | null, boolean][] = [
   [
     "Age",
     p.age || "—",
-    p.createdAt
-      ? `Time since its GitHub repository was created, on ${fmtDate(p.createdAt)}. The plugin can be younger than its repository.`
-      : "Time since its GitHub repository was created.",
+    FIXED_TIPS.age,
     null,
     false,
   ],
@@ -171,6 +170,17 @@ const strip = (
     p.uiCount ? { k: p.uiCount === 1 ? "language" : "languages", v: String(p.uiCount) } : null,
   ] as ({ k: string; v: string; gh?: boolean } | null)[]
 ).filter((c) => c !== null);
+// The footer's guide links, picked for this plugin: its jobs, the Zotero-version guide that fits, and
+// the guides about what it needs or where it sends data.
+const guide = (path: string): [string, string] => [GUIDES.find((g) => g.path === path)?.name ?? path, path];
+const sendsOut = data.groups.some((g) => (g.name ?? "").replace(/ \(\d+\)$/, "") !== HOST_GROUP.localhost[0] && g.items.length > 0);
+const footLinks: [string, string][] = [
+  ...p.jobs.map((j): [string, string] => [`${JOB_BY_SLUG[j].title} plugins`, `/c/${j}`]),
+  guide(p.legacy ? "/zotero-6-plugins" : p.currentOk ? "/works-with-zotero" : "/zotero-11"),
+  ...(p.jobs.includes("ai") && p.keyNeed !== "required" ? [guide("/ai-without-api-key")] : []),
+  ...(sendsOut ? [guide("/where-plugins-send-data")] : []),
+  ...(p.grade === "B" || p.grade === "C" ? [guide("/are-zotero-plugins-safe")] : []),
+];
 const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zotero ${p.worksRange}` : ""}` : installNote;
 ---
 
@@ -285,8 +295,7 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
         <p class="atl-line" data-atlas-pitch>
           <AtlasIcon size={24} />
           <span>
-            <strong>Or skip the file:</strong> Zotero Atlas, our free plugin, installs this checked release from inside
-            Zotero in one click, and backs up your library on your computer first, in case anything goes wrong.{" "}
+            <strong>Or skip the file:</strong> our free Zotero Atlas installs it in one click and backs up your library first.{" "}
             <a href={atlasLink("plugin-page")}>
               Get Zotero Atlas <span aria-hidden="true">→</span>
             </a>
@@ -422,7 +431,7 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
         </section>
 
         <section class="o3">
-          <div class="sh"><h2>What you'll need</h2><span class="mono-sm">Detected automatically</span></div>
+          <h2>What you'll need</h2>
           {
             p.needs.length ? (
               <ul class="needs">
@@ -457,8 +466,8 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
             )
           }
           <p class="muted small">
-            We grade the latest release{p.fromUpdateAddress ? ": here, the file its update address serves, newer than its latest GitHub release" : ""}.{" "}
-            <a href={p.releasesUrl}>Release notes and all {p.releases} releases on GitHub</a>
+            {p.fromUpdateAddress && <>We grade the file its update address serves, newer than its latest GitHub release.{" "}</>}
+            <a href={p.releasesUrl}>All {p.releases} releases on GitHub</a>
           </p>
         </section>
 
@@ -567,8 +576,29 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
           )
         }
 
+        {
+          neighbours.length > 0 && job0 && (
+            <section id="similar" class="o8">
+              <div class="sh"><h2>More {job0.title} plugins</h2></div>
+              <ul class="sim">
+                {neighbours.map((x) => (
+                  <li>
+                    <GradeTag grade={x.grade} size="sm" />
+                    <div class="sim-body">
+                      <a href={`/p/${x.slug}`} class="sim-name">{x.name}</a>
+                      <p class="sim-does">{x.oneLiner}</p>
+                      <span class="sim-meta">{[`${x.downloads} downloads`, x.maint, `Zotero ${x.worksRange}`].filter(Boolean).join(" · ")}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <a href={`/c/${job0.slug}`} class="small">All {job0.title} plugins</a>
+            </section>
+          )
+        }
+
         <section id="safety" class="o10 safety">
-          <div class="sh"><h2>Safety report</h2><span class="mono-sm">Sets the grade</span></div>
+          <h2>Safety report</h2>
           <div class="card" id="scorecard">
             <Scorecard p={p} open={openAreas} />
           </div>
@@ -609,7 +639,7 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
             }
           </div>
 
-          <div class="sub">
+          {(p.forkOf || (sid && sidText) || forks.length > 0) && <div class="sub">
             <h3>Forks and copies</h3>
             {p.forkOf && <p>Fork of {forkSlug ? <a href={`/p/${forkSlug}`} style="font-weight:650">{p.forkOf.name}</a> : <strong>{p.forkOf.name}</strong>}.</p>}
             {
@@ -639,54 +669,37 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
                 </details>
               )
             }
-            <p class="muted">
-              {
-                forks.length ? (
+            {forks.length > 0 && (
+              <p class="muted">
+                {forks.length} listed fork{forks.length > 1 ? "s" : ""}:{" "}
+                {forks.map((f, i) => (
                   <>
-                    {forks.length} listed fork{forks.length > 1 ? "s" : ""}:{" "}
-                    {forks.map((f, i) => (
-                      <>
-                        {i > 0 && (i === forks.length - 1 ? " and " : ", ")}
-                        <a href={`/p/${f.slug}`}>{f.repo}</a>
-                      </>
-                    ))}
-                    .
+                    {i > 0 && (i === forks.length - 1 ? " and " : ", ")}
+                    <a href={`/p/${f.slug}`}>{f.repo}</a>
                   </>
-                ) : (
-                  "No forks listed."
-                )
-              }
-            </p>
-          </div>
+                ))}
+                .
+              </p>
+            )}
+          </div>}
 
-          <div class="sub">
-            <h3 id="developer-response">
-              {
-                p.responses.length > 1
-                  ? "Conversations with the developer"
-                  : p.responses[0] && (p.responses[0].messages.length || p.responses[0].reply)
-                    ? "Conversation with the developer"
-                    : "The developer's response"
-              }
-            </h3>
-            {
-              p.responses.length ? (
-                <>
-                  {p.responses.map((r) => (
-                    <Conversation r={r} />
-                  ))}
-                  <a href={RESPOND_URL} class="small respond">Respond as the developer</a>
-                </>
-              ) : (
-                <div class="nodev">
-                  <span class="muted" style="max-width:48ch">
-                    <strong style="color:var(--ink)">No reply from the developer yet.</strong>
-                  </span>
-                  <a href={RESPOND_URL} class="btn">I'm the developer</a>
-                </div>
-              )
-            }
-          </div>
+          {
+            p.responses.length > 0 && (
+              <div class="sub">
+                <h3 id="developer-response">
+                  {p.responses.length > 1
+                    ? "Conversations with the developer"
+                    : p.responses[0].messages.length || p.responses[0].reply
+                      ? "Conversation with the developer"
+                      : "The developer's response"}
+                </h3>
+                {p.responses.map((r) => (
+                  <Conversation r={r} />
+                ))}
+                <a href={RESPOND_URL} class="small respond">Respond as the developer</a>
+              </div>
+            )
+          }
         </section>
       </div>
 
@@ -694,38 +707,6 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
         <div class="o2 gsum">
           <GradeSummary p={p} />
         </div>
-        <section class="o6">
-          <h2 class="h3">Compatibility</h2>
-          <div class="compat">
-            {
-              p.compat.map((c) => (
-                <div>
-                  <span class="cv">
-                    Zotero {c.v}
-                    {c.cur && <Tip text={FIXED_TIPS.current} class="curtag plain">CURRENT</Tip>}
-                  </span>
-                  <span style={`color:${c.ok ? "var(--few-fg)" : c.ok === null || c.v.includes("beta") ? "var(--ink-2)" : "var(--rev-fg)"}`}>
-                    {c.ok ? (
-                      "✓ Works"
-                    ) : c.notYet ? (
-                      <Tip
-                        text={`Zotero hasn't opened Zotero ${Number.parseInt(c.v, 10)} testing yet. Until it does, it asks developers not to declare Zotero ${Number.parseInt(c.v, 10)}, and the beta loads plugins anyway.`}
-                        class="tip-end"
-                      >
-                        Not tested yet
-                      </Tip>
-                    ) : c.ok === null ? (
-                      "? Not known"
-                    ) : (
-                      "✗ Doesn't work"
-                    )}
-                  </span>
-                </div>
-              ))
-            }
-          </div>
-          <span class="muted small">{p.autoText}</span>
-        </section>
         <section class="o9">
           <h2 class="h3">Information</h2>
           <dl class="info">
@@ -742,12 +723,10 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
         <section id="readme-badge" class="o11">
           <h2 class="h3">Is this your plugin?</h2>
           <ReadmeBadge p={p} />
-        </section>
-        <section class="report o12">
-          <h2 class="h3">Report a problem</h2>
-          <p class="muted">Something wrong here, or missed in the code? Tell us.</p>
-          <a href={REPORT_URL} class="btn btn-dark">Report a problem</a>
-          <a href={`/p/${p.slug}/review`} class="small">Review sheet for IT approval</a>
+          <p class="small devlinks">
+            {p.responses.length === 0 && <><a href={RESPOND_URL} id="developer-response">Respond to this page</a> · </>}
+            <a href={REPORT_URL}>Report a problem</a> · <a href={`/p/${p.slug}/review`}>Review sheet for IT approval</a>
+          </p>
         </section>
       </div>
     </div>
@@ -755,7 +734,7 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
   </main>
 
   {canInstall && <InstallSheet p={p} better={better} />}
-  <SiteFooter />
+  <SiteFooter links={footLinks} />
 </Base>
 
 <style>
@@ -1410,35 +1389,6 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
     border-radius: 14px;
     border: 1.5px dashed var(--line-strong);
   }
-  .compat {
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--surface);
-  }
-  .compat div {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 14px;
-    border-top: 1px solid var(--line);
-    font-size: 15px;
-    font-weight: 620;
-  }
-  .compat div:first-child {
-    border-top: 0;
-  }
-  .cv {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-  }
-  .compat :global(.curtag) {
-    font: 600 10.5px/1 var(--font-mono);
-    padding: 3px 6px;
-    border-radius: 5px;
-    background: var(--accent-soft);
-  }
   .hl {
     background: var(--accent-soft);
     padding: 1px 6px;
@@ -1571,19 +1521,9 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
     font-weight: 600;
     overflow-wrap: anywhere;
   }
-  .report {
-    border-top: 0;
-    padding: 18px;
-    border-radius: 14px;
-    background: var(--surface-2);
-    border: 1px solid var(--line);
-    gap: 10px;
-  }
-  .report .btn {
-    align-self: flex-start;
-  }
-  .report p {
-    font-size: 14.5px;
+  .devlinks {
+    margin: 12px 0 0;
+    line-height: 1.6;
   }
   @media (max-width: 1100px) {
     .cols {
@@ -1663,13 +1603,11 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
     .o3 { order: 3; }
     .o4 { order: 4; }
     .o5 { order: 5; }
-    .o6 { order: 6; }
     .o7 { order: 7; }
     .o8 { order: 8; }
     .o9 { order: 9; }
     .o10 { order: 10; }
     .o11 { order: 11; }
-    .o12 { order: 12; }
     .dev {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }

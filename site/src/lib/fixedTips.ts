@@ -12,6 +12,9 @@ export const FIXED_TIPS = {
     "All-time downloads of its release files from GitHub, counting every update. Installs from elsewhere aren't counted.",
   releases:
     "Versions published on GitHub. Everyone who has the plugin downloads each one again, which adds up in Downloads.",
+  thisVersion:
+    "Downloads of its latest release since it came out. A new release starts from zero; Downloads counts every release.",
+  age: "Time since its GitHub repository was created. The plugin can be younger than its repository.",
   stars: "People who starred the repository on GitHub: a rough measure of interest.",
   contributors:
     "People who have committed code to this plugin. Bots don't count, nor do the authors of a template or project it was copied from.",
