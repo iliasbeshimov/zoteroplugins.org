@@ -1,0 +1,448 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-replace-pdf",
+ "repo": "adamsghaier/zotero-replace-pdf",
+ "version": "1.6.1",
+ "tag": "v1.6.1",
+ "releaseAuthor": "adamsghaier",
+ "publishedAt": "2026-12-24T16:09:30Z",
+ "prerelease": false,
+ "asset": {
+  "name": "replace-pdf.xpi",
+  "url": "https://github.com/adamsghaier/zotero-replace-pdf/releases/download/v1.6.1/replace-pdf.xpi",
+  "size": 8551,
+  "sha256": "966fdfb7c997740d0597a0d9a2f53f3d636e369bf52364fda767f9b32e95d3e6",
+  "githubAssetId": 935448836,
+  "uploader": "adamsghaier",
+  "uploadedAt": "2026-12-24T16:09:29Z",
+  "fetchedAt": "2026-12-25T03:38:13.747Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "replace-pdf@adamsghaier.local",
+  "name": "Replace PDF",
+  "version": "1.6.1",
+  "description": "Right-click a paper → Add PDF or Replace PDF. Replacing writes the new PDF into the existing file (same name, no delete), so iCloud syncs it as an edit. The picked file is cleared from Downloads.",
+  "homepageUrl": "https://github.com/adamsghaier/zotero-replace-pdf",
+  "updateUrl": "https://raw.githubusercontent.com/adamsghaier/zotero-replace-pdf/main/updates.json",
+  "strictMinVersion": "8.0",
+  "strictMaxVersion": "11.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 19196,
+   "sha256": "296be43e6bc47bcbaa0ea3eb7d079d478689baf3600743d545b79786bc1ce62e"
+  },
+  {
+   "path": "icons/add-pdf.svg",
+   "size": 289,
+   "sha256": "ef78b43a02e3ed334319fa0be78f30f7f58edb8b2896b3c11518ab2c9072099d"
+  },
+  {
+   "path": "icons/replace-pdf.svg",
+   "size": 360,
+   "sha256": "d41b9954b584fdf1d9bc01c5c3ec4306b4e6835a87aa4b139cd652a73051d8af"
+  },
+  {
+   "path": "locale/en-US/replace-pdf.ftl",
+   "size": 88,
+   "sha256": "8d971d2e93a9c74e565948f0579b083eb59150fce1ceb9a6b88df27bc340eb07"
+  },
+  {
+   "path": "manifest.json",
+   "size": 660,
+   "sha256": "308d79e09953d2a44e4e8c7504dc0b9346afc05bdcf92bbe866cd8f7b3182234"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.3",
+  "analyzedAt": "2026-12-25T03:38:13.747Z",
+  "input": {
+   "slug": "zotero-replace-pdf",
+   "version": "1.6.1",
+   "sha256": "966fdfb7c997740d0597a0d9a2f53f3d636e369bf52364fda767f9b32e95d3e6"
+  },
+  "coverage": {
+   "filesTotal": 5,
+   "filesAnalyzed": 1,
+   "filesSkipped": [
+    {
+     "path": "icons/add-pdf.svg",
+     "reason": "not-code"
+    },
+    {
+     "path": "icons/replace-pdf.svg",
+     "reason": "not-code"
+    },
+    {
+     "path": "locale/en-US/replace-pdf.ftl",
+     "reason": "not-code"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 19196,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [],
+   "hosts": [],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "filesystem",
+    "occurrences": 14,
+    "inVendoredCodeOnly": false,
+    "codeKey": "b6b52cdda70c",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 101,
+      "column": 44,
+      "snippet": "return Services.dirsvc.get(\"DfltDwnld\", Ci.nsIFile).path;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 104,
+      "column": 54,
+      "snippet": "return PathUtils.join(Services.dirsvc.get(\"Home\", Ci.nsIFile).path, \"Downloads\");",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 123,
+      "column": 25,
+      "snippet": "if (!sameBytes(await IOUtils.read(path), bytes)) return false;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 124,
+      "column": 10,
+      "snippet": "await IOUtils.remove(path);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 266,
+      "column": 12,
+      "snippet": "if (await IOUtils.exists(dl)) fp.displayDirectory = dl;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 292,
+      "column": 20,
+      "snippet": "let bytes = await IOUtils.read(path);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 304,
+      "column": 30,
+      "snippet": "if (copy && sameBytes(await IOUtils.read(copy), bytes)) {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 330,
+      "column": 23,
+      "snippet": "let newBytes = await IOUtils.read(newPath);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 335,
+      "column": 23,
+      "snippet": "let oldBytes = await IOUtils.read(path);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 359,
+      "column": 8,
+      "snippet": "await IOUtils.makeDirectory(dir, { ignoreExisting: true });",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "zotero-data-dir",
+     "apis": [
+      "IOUtils",
+      "nsIFile"
+     ]
+    }
+   },
+   {
+    "id": "native-code",
+    "occurrences": 21,
+    "inVendoredCodeOnly": false,
+    "codeKey": "f6b2de395355",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 164,
+      "column": 46,
+      "snippet": "let { ctypes } = ChromeUtils.importESModule(\"resource://gre/modules/ctypes.sys.mjs\");",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 165,
+      "column": 13,
+      "snippet": "let libc = ctypes.open(\"libSystem.B.dylib\");",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 167,
+      "column": 19,
+      "snippet": "let attrlist = ctypes.StructType(\"attrlist\", [",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 168,
+      "column": 21,
+      "snippet": "{ bitmapcount: ctypes.unsigned_short }, { reserved: ctypes.uint16_t },",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 168,
+      "column": 58,
+      "snippet": "{ bitmapcount: ctypes.unsigned_short }, { reserved: ctypes.uint16_t },",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 169,
+      "column": 20,
+      "snippet": "{ commonattr: ctypes.uint32_t }, { volattr: ctypes.uint32_t }, { dirattr: ctypes.uint32_t },",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 169,
+      "column": 50,
+      "snippet": "{ commonattr: ctypes.uint32_t }, { volattr: ctypes.uint32_t }, { dirattr: ctypes.uint32_t },",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 169,
+      "column": 80,
+      "snippet": "{ commonattr: ctypes.uint32_t }, { volattr: ctypes.uint32_t }, { dirattr: ctypes.uint32_t },",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 170,
+      "column": 18,
+      "snippet": "{ fileattr: ctypes.uint32_t }, { forkattr: ctypes.uint32_t },",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 170,
+      "column": 49,
+      "snippet": "{ fileattr: ctypes.uint32_t }, { forkattr: ctypes.uint32_t },",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "js-ctypes"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 10,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://raw.githubusercontent.com/adamsghaier/zotero-replace-pdf/main/updates.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://raw.githubusercontent.com/adamsghaier/zotero-replace-pdf/main/updates.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-25T03:38:13.747Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the adamsghaier account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-25T03:38:13.747Z",
+  "appliesTo": {
+   "slug": "zotero-replace-pdf",
+   "version": "1.6.1",
+   "sha256": "966fdfb7c997740d0597a0d9a2f53f3d636e369bf52364fda767f9b32e95d3e6"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.3",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "11.0",
+   "inputHash": "329851b1b083eb262fbdc3a62f5c4d49be28140a4c6548b38c223436bd5d1c88"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers this version"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "no-network-found",
+    "hosts": [],
+    "concern": "none",
+    "label": "No web requests found",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NONE"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "native-code",
+      "label": "Loads native code",
+      "concern": "medium"
+     },
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     }
+    ],
+    "concern": "medium",
+    "drivers": [
+     "CAP-MINOR",
+     "CAP-PROCESS"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-24T16:09:30Z",
+    "lastCommitAt": "2026-12-24T16:09:30Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "11.0",
+     "major": 11,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "next": null,
+    "blockedByZotero": null,
+    "label": "Works with Zotero 11",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "review-details",
+   "ruleId": "OV-REVIEW",
+   "drivers": [
+    "capabilities"
+   ],
+   "reasons": [
+    "Loads native code"
+   ]
+  }
+ }
+}

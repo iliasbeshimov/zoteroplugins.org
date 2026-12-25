@@ -1,0 +1,370 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-codex-listener",
+ "repo": "fade-r/zotero-codex-listener",
+ "version": "0.1.11",
+ "tag": "v0.1.11",
+ "releaseAuthor": "Fade-r",
+ "publishedAt": "2026-12-24T07:37:01Z",
+ "prerelease": true,
+ "asset": {
+  "name": "zotero-codex-listener-0.1.11.xpi",
+  "url": "https://github.com/Fade-r/zotero-codex-listener/releases/download/v0.1.11/zotero-codex-listener-0.1.11.xpi",
+  "size": 31592,
+  "sha256": "59c0c7c9b963ab43d47e04c94e8786bd7b2d75abd7a796609e1bba85b2b4eed2",
+  "githubAssetId": 933070133,
+  "uploader": "Fade-r",
+  "uploadedAt": "2026-12-24T07:36:59Z",
+  "fetchedAt": "2026-12-25T03:38:13.747Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "zotero-codex-listener@fade-r.github.io",
+  "name": "Zotero Codex Listener",
+  "version": "0.1.11",
+  "description": "Send annotation changes to a chosen Codex desktop conversation.",
+  "homepageUrl": "https://github.com/Fade-r/zotero-codex-listener",
+  "updateUrl": "https://raw.githubusercontent.com/Fade-r/zotero-codex-listener/codex/initial-release/updates.json",
+  "strictMinVersion": "7.0",
+  "strictMaxVersion": "10.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 747,
+   "sha256": "39a011b97594d57cf9cf8314d0b7388066c97b4b47bc296b4cb7a0ac31890297"
+  },
+  {
+   "path": "content/bridge.mjs",
+   "size": 4464,
+   "sha256": "21c63936526cfe4779669a5e6a67843d84d29475d5dc4ea70f13ec817018bfaf"
+  },
+  {
+   "path": "content/core.js",
+   "size": 2755,
+   "sha256": "ed9adecf9e57797a1d774a5f6f565b532fb3a552f9dd48232366d7d4635807f4"
+  },
+  {
+   "path": "content/listener.js",
+   "size": 22534,
+   "sha256": "3069494f939ce14c96ad471c9c0bbb4152acde3f8218486d17390b495600727e"
+  },
+  {
+   "path": "manifest.json",
+   "size": 536,
+   "sha256": "f060cb6646371dcc92cfbf775406a4578a679d5fd07ecc375a21d2328143bd3b"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.3",
+  "analyzedAt": "2026-12-25T03:38:13.747Z",
+  "input": {
+   "slug": "zotero-codex-listener",
+   "version": "0.1.11",
+   "sha256": "59c0c7c9b963ab43d47e04c94e8786bd7b2d75abd7a796609e1bba85b2b4eed2"
+  },
+  "coverage": {
+   "filesTotal": 5,
+   "filesAnalyzed": 4,
+   "filesSkipped": [
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 30500,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "nsi-channel",
+     "occurrences": 1,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/listener.js",
+       "line": 409,
+       "column": 20,
+       "snippet": "const channel = NetUtil.newChannel({ uri: rootURI + 'content/bridge.mjs', loadUsingSystemPrincipal: true });",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "filesystem",
+    "occurrences": 5,
+    "inVendoredCodeOnly": false,
+    "codeKey": "0cab8c3bcb36",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "content/listener.js",
+      "line": 115,
+      "column": 10,
+      "snippet": "await IOUtils.makeDirectory(dir, { ignoreExisting: true });",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/listener.js",
+      "line": 116,
+      "column": 26,
+      "snippet": "const entries = await IOUtils.exists(path) ? await IOUtils.readJSON(path) : [];",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/listener.js",
+      "line": 116,
+      "column": 55,
+      "snippet": "const entries = await IOUtils.exists(path) ? await IOUtils.readJSON(path) : [];",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/listener.js",
+      "line": 119,
+      "column": 31,
+      "snippet": "return { sent, save: () => IOUtils.writeJSON(path, [...sent], { tmpPath: path + '.tmp' }) };",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/listener.js",
+      "line": 410,
+      "column": 25,
+      "snippet": "bridgeSource = await Zotero.File.getContentsAsync(channel, 'UTF-8');",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "IOUtils",
+      "Zotero.File"
+     ]
+    }
+   },
+   {
+    "id": "process-launch",
+    "occurrences": 4,
+    "inVendoredCodeOnly": false,
+    "codeKey": "90675d125101",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "content/listener.js",
+      "line": 5,
+      "column": 52,
+      "snippet": "const { Subprocess } = ChromeUtils.importESModule('resource://gre/modules/Subprocess.sys.mjs');",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/listener.js",
+      "line": 25,
+      "column": 24,
+      "snippet": "const environment = Subprocess.getEnvironment();",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/listener.js",
+      "line": 28,
+      "column": 23,
+      "snippet": "try { return await Subprocess.pathSearch('node.exe', { ...environment, PATH: path }); }",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "content/listener.js",
+      "line": 39,
+      "column": 27,
+      "snippet": "this.process = await Subprocess.call({",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "Subprocess"
+     ],
+     "programs": [
+      "node"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 10,
+      "column": 19,
+      "snippet": "\"update_url\": \"https://raw.githubusercontent.com/Fade-r/zotero-codex-listener/codex/initial-release/updates.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://raw.githubusercontent.com/Fade-r/zotero-codex-listener/codex/initial-release/updates.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-25T03:38:13.747Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the Fade-r account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-25T03:38:13.747Z",
+  "appliesTo": {
+   "slug": "zotero-codex-listener",
+   "version": "0.1.11",
+   "sha256": "59c0c7c9b963ab43d47e04c94e8786bd7b2d75abd7a796609e1bba85b2b4eed2"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.3",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "11.0",
+   "inputHash": "d35d84278cfb95f396e7dac4b168e674d79b2448de682e7aac580c837989d359"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers this version"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "unknown-endpoints",
+    "hosts": [],
+    "concern": "medium",
+    "label": "Uses the network; we couldn't tell where",
+    "legalRisk": false,
+    "drivers": [
+     "DS-UNKNOWN-DESTINATION"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "process-launch",
+      "label": "Launches programs on your computer",
+      "concern": "medium",
+      "detail": "Programs it names include node"
+     },
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     }
+    ],
+    "concern": "medium",
+    "drivers": [
+     "CAP-MINOR",
+     "CAP-PROCESS"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-24T07:37:01Z",
+    "lastCommitAt": "2026-12-24T07:36:15Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "11.0",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "previous": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "next": null,
+    "blockedByZotero": null,
+    "label": "Doesn't work with Zotero 11; works with Zotero 10",
+    "concern": "high"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "review-details",
+   "ruleId": "OV-REVIEW",
+   "drivers": [
+    "dataSharing",
+    "capabilities"
+   ],
+   "reasons": [
+    "Uses the network; we couldn't tell where",
+    "Launches programs on your computer"
+   ]
+  }
+ }
+}

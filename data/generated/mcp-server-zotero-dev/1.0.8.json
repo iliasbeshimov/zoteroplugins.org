@@ -1,0 +1,375 @@
+{
+ "schemaVersion": 1,
+ "slug": "mcp-server-zotero-dev",
+ "repo": "introfini/mcp-server-zotero-dev",
+ "version": "1.0.8",
+ "tag": "plugin-v1.0.8",
+ "releaseAuthor": "introfini",
+ "publishedAt": "2026-12-24T16:05:00Z",
+ "prerelease": false,
+ "asset": {
+  "name": "zotero-mcp-bridge-1.0.8.xpi",
+  "url": "https://github.com/introfini/mcp-server-zotero-dev/releases/download/plugin-v1.0.8/zotero-mcp-bridge-1.0.8.xpi",
+  "size": 9350,
+  "sha256": "65c1eb1d34bb0dc0fba4d01737bec92ca11f4022bf498497b94623789f4b50a3",
+  "githubAssetId": 935428641,
+  "uploader": "introfini",
+  "uploadedAt": "2026-12-24T16:04:59Z",
+  "fetchedAt": "2026-12-25T03:38:13.747Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "mcp-rdp@zotero.org",
+  "name": "MCP Bridge for Zotero",
+  "version": "1.0.8",
+  "description": "Enables Remote Debugging Protocol for AI-assisted Zotero plugin development",
+  "homepageUrl": "https://github.com/introfini/mcp-server-zotero-dev",
+  "updateUrl": "https://raw.githubusercontent.com/introfini/mcp-server-zotero-dev/main/update.json",
+  "strictMinVersion": "6.999",
+  "strictMaxVersion": "11.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 22588,
+   "sha256": "33e8cb2134a1ad66b4a050a8c273e2876d9f5dda3748ccb6c838307c1960ff92"
+  },
+  {
+   "path": "content/icons/icon-48.svg",
+   "size": 269,
+   "sha256": "385ea7c183bd20c5e56fd04fae5c71776c7fc9c4da68b78646c25804e1e59f59"
+  },
+  {
+   "path": "content/icons/icon-96.svg",
+   "size": 270,
+   "sha256": "a16433b01e9a12012bf6bbcc64266e37cc44e44fd6fc59fd26abf20c8cd3b9c8"
+  },
+  {
+   "path": "locale/en-US/addon.ftl",
+   "size": 178,
+   "sha256": "6aff558f4909a34ba75a2087f6c3fbc449edbbe90f08c96feeb5dc0562fa395e"
+  },
+  {
+   "path": "manifest.json",
+   "size": 631,
+   "sha256": "994c46d257837d8651a5f532a413528452cf2991a6dc90ad15b2e479f0aff0a2"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.3",
+  "analyzedAt": "2026-12-25T03:38:13.747Z",
+  "input": {
+   "slug": "mcp-server-zotero-dev",
+   "version": "1.0.8",
+   "sha256": "65c1eb1d34bb0dc0fba4d01737bec92ca11f4022bf498497b94623789f4b50a3"
+  },
+  "coverage": {
+   "filesTotal": 5,
+   "filesAnalyzed": 1,
+   "filesSkipped": [
+    {
+     "path": "content/icons/icon-48.svg",
+     "reason": "not-code"
+    },
+    {
+     "path": "content/icons/icon-96.svg",
+     "reason": "not-code"
+    },
+    {
+     "path": "locale/en-US/addon.ftl",
+     "reason": "not-code"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 22588,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [],
+   "hosts": [],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "disables-security",
+    "occurrences": 3,
+    "inVendoredCodeOnly": false,
+    "codeKey": "adf8274e1fb3",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 496,
+      "column": 4,
+      "snippet": "Services.prefs.setBoolPref(start + \"remote-enabled\", true);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 497,
+      "column": 4,
+      "snippet": "Services.prefs.setBoolPref(start + \"prompt-connection\", false);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 498,
+      "column": 4,
+      "snippet": "Services.prefs.setBoolPref(\"devtools.chrome.enabled\", true);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "devtools.chrome.enabled",
+      "devtools.debugger.prompt-connection",
+      "devtools.debugger.remote-enabled"
+     ]
+    }
+   },
+   {
+    "id": "filesystem",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "6ddb8f126041",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 52,
+      "column": 4,
+      "snippet": "IOUtils.writeUTF8(f, new Date().toISOString() + \" \" + msg + \"\\n\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "IOUtils"
+     ]
+    }
+   },
+   {
+    "id": "own-server",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "codeKey": "a1ac62caf2ef",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 150,
+      "column": 46,
+      "snippet": "var socketModule = devToolsLoader.require(\"devtools/shared/security/socket\");",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "debugging server"
+     ]
+    }
+   },
+   {
+    "id": "runs-sent-code",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "codeKey": "b458dcec969e",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 150,
+      "column": 46,
+      "snippet": "var socketModule = devToolsLoader.require(\"devtools/shared/security/socket\");",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "debugger clients"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 15,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://raw.githubusercontent.com/introfini/mcp-server-zotero-dev/main/update.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://raw.githubusercontent.com/introfini/mcp-server-zotero-dev/main/update.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-25T03:38:13.747Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the introfini account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-25T03:38:13.747Z",
+  "appliesTo": {
+   "slug": "mcp-server-zotero-dev",
+   "version": "1.0.8",
+   "sha256": "65c1eb1d34bb0dc0fba4d01737bec92ca11f4022bf498497b94623789f4b50a3"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.3",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "11.0",
+   "inputHash": "2219cf5a37e1a893b8ec9a61ec7de3f0006c50c85d833033af0529d1e3e201b1"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers this version"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "no-network-found",
+    "hosts": [],
+    "concern": "none",
+    "label": "No web requests found",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NONE"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "disables-security",
+      "label": "Turns off a Zotero security setting",
+      "concern": "high",
+      "detail": "It turns on developer tools for Zotero itself, stops Zotero asking before a debugger connects, turns on remote debugging"
+     },
+     {
+      "id": "runs-sent-code",
+      "label": "Lets debugging tools on this computer run code in Zotero",
+      "concern": "medium"
+     },
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     },
+     {
+      "id": "own-server",
+      "label": "Runs its own server for programs on this computer",
+      "concern": "low"
+     }
+    ],
+    "concern": "high",
+    "drivers": [
+     "CAP-DISABLES-SECURITY",
+     "CAP-MINOR",
+     "CAP-SENT-CODE"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-24T16:05:00Z",
+    "lastCommitAt": "2026-12-24T16:51:05Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "11.0",
+     "major": 11,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "next": null,
+    "blockedByZotero": null,
+    "label": "Works with Zotero 11",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "high-concern",
+   "ruleId": "OV-HIGH",
+   "drivers": [
+    "capabilities"
+   ],
+   "reasons": [
+    "Turns off a Zotero security setting"
+   ]
+  }
+ }
+}
