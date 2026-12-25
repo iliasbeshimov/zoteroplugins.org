@@ -38,7 +38,7 @@ export const GET: APIRoute = () => {
     link("How we grade", "/how-we-grade", "what the checks look for and how a grade is set"),
     link("How to install a Zotero plugin", "/install", "step by step, with pictures"),
     link("Grade log", "/log", "every grade change, up or down"),
-    link("About", "/about", "who runs it, how it's made and where AI is used"),
+    link("About", "/about", "who runs it and how it's made"),
     link(
       "Further reading",
       "/further-reading",

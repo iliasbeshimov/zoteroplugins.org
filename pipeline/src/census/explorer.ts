@@ -17,9 +17,9 @@ interface CensusFile {
   rows: CensusRow[];
 }
 
-/** AI-written plain-language summaries of the top plugins, kept apart from the census data. */
+/** Plain-language summaries of the plugins, kept apart from the census data. */
 interface SummariesFile {
-  writtenBy: string;
+  writtenBy?: string;
   writtenAt: string;
   minDownloads: number;
   summaries: Record<string, { does: string; pain: string }>;
@@ -78,7 +78,7 @@ export function explorerData(census: CensusFile, summaries?: SummariesFile) {
         'A "new find" is a confirmed plugin that appears in none of the curated lists (Add-on Market, zotero-chinese, the research sheet, Zotero\'s archived page).',
         ...(summaries
           ? [
-              `The "what it does" and "pain it solves" summaries cover ${summaries.minDownloads ? `the plugins that had ${summaries.minDownloads.toLocaleString("en-US")}+ downloads` : "every profiled plugin"} as of ${summaries.writtenAt}, and were written by ${summaries.writtenBy}. They are the only AI-written part of this page, and they describe what each project says it does, not whether it works.`,
+              `The "what it does" and "pain it solves" summaries cover ${summaries.minDownloads ? `the plugins that had ${summaries.minDownloads.toLocaleString("en-US")}+ downloads` : "every profiled plugin"} as of ${summaries.writtenAt}. They describe what each project says it does, not whether it works.`,
             ]
           : []),
       ],

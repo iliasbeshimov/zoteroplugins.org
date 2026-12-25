@@ -20,9 +20,9 @@ import { fmtUse, loadUsage } from "./usage.ts";
 /**
  * Turns data/generated/<slug>/profile.json into what the pages show: the Zotero Plugins grade, its
  * "because" line, the scorecard's areas and the notices. Everything comes from the deterministic
- * profile; the only AI-written text is the summaries in data/census/summaries.json, the taglines
+ * profile; the only written text is the summaries in data/census/summaries.json, the taglines
  * made from them in data/census/taglines.json, the search phrases in data/search/phrases.json and
- * the screenshot captions in data/census/gallery.json (lib/gallery.ts), tagged as such.
+ * the screenshot captions in data/census/gallery.json (lib/gallery.ts).
  */
 
 /** The repository's data/ folder, found from where the build runs (the site or the repo root). */
@@ -510,7 +510,7 @@ function jobPick(p: PluginProfile): JobPick | undefined {
   return jobPicks[p.repoName] ?? jobPicks[p.repo];
 }
 /**
- * Taglines: one line per plugin for lists, at most 45 characters, written by AI from the summary
+ * Taglines: one line per plugin for lists, at most 45 characters, written from the summary
  * (data/census/taglines.json, keyed by owner/repo like the summaries).
  */
 function loadTaglines(): Record<string, string> {

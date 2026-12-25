@@ -4,7 +4,7 @@ import { ROOT } from "./atlas.ts";
 /**
  * Screenshots from plugins' READMEs, shown as a gallery on their pages (data/census/gallery.json,
  * keyed by owner/repo in lower case). Each picture was chosen as showing the plugin at work and
- * captioned by AI; the files are our own WebP copies in site/public/gallery/, so a page loads
+ * captioned by us; the files are our own WebP copies in site/public/gallery/, so a page loads
  * nothing from the developer's servers. An animated picture has a still (`file`) and the
  * animation (`anim`), loaded only when someone opens it.
  */
@@ -13,7 +13,7 @@ export interface Shot {
   file: string;
   w: number;
   h: number;
-  /** What it shows, written by AI; also the image's alt text. */
+  /** What it shows; also the image's alt text. */
   caption: string;
   /** The animation, under /gallery/, for an animated picture: full size, every frame, lossless. */
   anim: string | null;
