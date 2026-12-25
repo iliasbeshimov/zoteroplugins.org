@@ -4,7 +4,7 @@
  * sentence from the plugin's own data, at the foot of its page. Kept small and quiet: the page
  * above already says all of it for people; this says it in the shape those questions take.
  */
-import { fmtDate, listJoin, type Plugin } from "../lib/atlas.ts";
+import { fmtDate, HOST_GROUP, listJoin, type Plugin } from "../lib/atlas.ts";
 import { shortName } from "../lib/meta.ts";
 
 interface Props {
@@ -44,6 +44,25 @@ else if (p.keyNeed === "optional")
   qa.push([`Does ${n} need an API key?`, `Only for some features. ${p.keyTip}${local}`]);
 else if (p.keyNeed === "none")
   qa.push([`Does ${n} need an API key?`, `No. Nothing in it needs a key you supply.${local}`]);
+
+// Where its data goes, in this plugin's own terms: the services its code contacts, by group.
+const data = p.areas.find((a) => a.key === "data");
+if (data && data.level !== "unknown") {
+  const outside = data.groups
+    .map((g) => ({ name: (g.name ?? "").replace(/ \(\d+\)$/, ""), hosts: g.items.map((i) => i.t) }))
+    .filter((g) => g.name !== HOST_GROUP.localhost[0] && g.hosts.length);
+  const total = outside.reduce((n, g) => n + g.hosts.length, 0);
+  const some = (hosts: string[]) =>
+    hosts.length > 3 ? `${hosts.slice(0, 3).join(", ")} and ${hosts.length - 3} more` : listJoin(hosts);
+  qa.push([
+    `Does ${n} send my data anywhere?`,
+    total
+      ? `${data.value}. It can reach ${total === 1 ? "one outside address" : `${total} outside addresses`}: ${outside
+          .map((g) => `${g.name} (${some(g.hosts)})`)
+          .join("; ")}.`
+      : `${data.value}. We found no outside address in it.`,
+  ]);
+}
 
 if (p.installUrl && !p.banner && !p.alert && !p.retired && !p.removed)
   qa.push([
