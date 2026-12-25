@@ -372,7 +372,18 @@
    "version": "1.3.3 (card); current release is 1.3.4",
    "text": "The card for 1.3.3 says the plugin works on Zotero 11. That was only partly true, and 1.3.4, released December 23, 2026, fixes it.\n\nOn Zotero 11, versions up to 1.3.3 installed and loaded, but their menu entries were hidden: \"Enrich Metadata from Online Sources\" in the right-click menu, and \"Import Bibliography Text…\" and \"Undo Metadata Changes…\" in the Tools menu. A user reported it on GitHub. Zotero 10 was not affected.\n\nThe cause: the entries were created with `hidden=\"false\"` and `disabled=\"false\"`, written by zotero-plugin-toolkit 5.1.0-beta.4. Zotero 11 treats those attributes as set whenever they are present, whatever their value. 1.3.4 removes them after adding each entry. Other plugins that build menus with the same toolkit version may be affected too.\n\nOur menu tests now check for these attributes. The integration tests pass on Zotero 11.0 and 10.0.8.\n\nWhere data goes and what the plugin can do are unchanged from 1.3.3, and so is the declared range, Zotero 7 through 11.0.x.",
    "url": "https://github.com/iliasbeshimov/zoteroplugins.org/issues/40",
-   "status": "open"
+   "status": "fixed",
+   "reply": "Thanks for the clear write-up. We compared the 1.3.4 release file with 1.3.3, and it does what you describe: the only change is the new step that removes the \"false\" attributes from each menu entry. The card now shows 1.3.4, and the grade stays B, since where data goes and what the plugin can do are unchanged.\n\nOur compatibility line comes from the version range a plugin declares, so it says whether Zotero will run the plugin, not whether each menu shows up. Your note about other plugins on the same toolkit version is useful, and we'll look into it.",
+   "repliedAt": "2026-12-25",
+   "messages": [
+    {
+     "by": "us",
+     "from": "iliasbeshimov",
+     "date": "2026-12-25",
+     "url": "https://github.com/iliasbeshimov/zoteroplugins.org/issues/40#issuecomment-8076568254",
+     "text": "Thanks for the clear write-up. We compared the 1.3.4 release file with 1.3.3, and it does what you describe: the only change is the new step that removes the \"false\" attributes from each menu entry. The card now shows 1.3.4, and the grade stays B, since where data goes and what the plugin can do are unchanged.\n\nOur compatibility line comes from the version range a plugin declares, so it says whether Zotero will run the plugin, not whether each menu shows up. Your note about other plugins on the same toolkit version is useful, and we'll look into it."
+    }
+   ]
   }
  ],
  "content": null,
