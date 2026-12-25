@@ -20,6 +20,11 @@ git commit -q -m "$msg"
 for i in 1 2 3 4 5; do
   if git pull -q --rebase origin main && git push -q origin HEAD:main; then
     echo "changed=true" >> "${GITHUB_OUTPUT:-/dev/null}"
+    # A push made with the workflow token starts no other workflow, so start CI on it here; the
+    # workflow sets CI_DISPATCH_TOKEN to its own token, with actions: write.
+    if [ -n "${CI_DISPATCH_TOKEN:-}" ]; then
+      GH_TOKEN="$CI_DISPATCH_TOKEN" gh workflow run ci.yml --ref main || echo "::warning::couldn't start CI"
+    fi
     exit 0
   fi
   sleep $((i * 5))

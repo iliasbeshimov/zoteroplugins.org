@@ -28,7 +28,12 @@ on:
 
 permissions:
   contents: write
+  # commit-push.sh starts CI on what it pushes.
+  actions: write
   issues: write
+
+env:
+  CI_DISPATCH_TOKEN: ${{ github.token }}
 
 jobs:
   publish:

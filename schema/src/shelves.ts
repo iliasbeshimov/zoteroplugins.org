@@ -166,13 +166,6 @@ export const PICKS: Pick[] = [
     h: 600,
     alt: "Cita's local citation network: the papers in a collection listed beside a graph of who cites whom",
   },
-  {
-    slug: "zotcard",
-    shot: "/shots/zotcard.jpg",
-    w: 600,
-    h: 453,
-    alt: "An item's right-click menu with ZotCard's card types: abstract, quotes, concept and more",
-  },
 ];
 
 /** Grades a pick may have. */
