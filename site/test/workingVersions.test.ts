@@ -43,7 +43,13 @@ describe("working versions", () => {
 
   it("points DOI Manager to the copy that updates itself first", () => {
     const doi = by["zotero-shortdoi--bwiernik"];
-    if (!doi || doi.currentOk) return;
+    // Only while one of its same-ID copies works with the current Zotero (none did with Zotero 11).
+    if (
+      !doi ||
+      doi.currentOk ||
+      !plugins.some((x) => x.addonId === doi.addonId && x.slug !== doi.slug && x.currentOk)
+    )
+      return;
     const shown = workingVersions(doi);
     expect(shown.length).toBeGreaterThan(0);
     expect(shown.every((v) => v.sameId)).toBe(true);
