@@ -28,6 +28,8 @@ on:
 
 permissions:
   contents: write
+  # To start CI on the snapshot it pushes (see "Start CI").
+  actions: write
   # The last step keeps one open issue while nightly steps fail.
   issues: write
 
@@ -177,6 +179,15 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           day="${{ steps.census.outputs.date }}"
           scripts/census-save.sh "Census and profiles (${{ needs.due.outputs.mode }}) ${day:-$(date -u +%F)}"
+
+      # A push made with the workflow token starts no other workflow, so CI wouldn't test the new
+      # data; tests that depend on it (picks, working versions) then went red unseen. Start it here;
+      # the Red main routine reports a failure like any other.
+      - name: Start CI
+        if: always() && steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref main || echo "::warning::couldn't start CI"
 
       # Publish the new grades the same night: a developer who ships a fix sees it on the site and
       # on their README badge the next day. HEAD is the main just pushed, rebased on anything newer.
