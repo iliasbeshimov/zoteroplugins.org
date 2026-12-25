@@ -136,6 +136,13 @@ describe("README languages", () => {
     expect(linkedReadmeLanguages(md)).toEqual(["en", "ja", "zh"]);
     expect(linkedReadmeLanguages("See [README.en.md](README.en.md)")).toEqual(["en"]);
     expect(linkedReadmeLanguages("[Download](https://github.com/o/r/releases)")).toEqual([]);
+    // folio-zotero's centred header links the English README with HTML.
+    expect(
+      linkedReadmeLanguages(
+        '<p align="center"><strong>简体中文</strong> &nbsp; / &nbsp; <a href="README.en.md">English</a></p>',
+      ),
+    ).toEqual(["en"]);
+    expect(linkedReadmeLanguages('<a href="https://example.com/">English site</a>')).toEqual([]);
   });
 });
 

@@ -125,13 +125,25 @@ const LANGUAGE_HINTS: [string, RegExp][] = [
 
 /**
  * Other-language versions of the README that it links to, e.g. `[English](README_EN.md)` or
- * `[简体中文](docs/zh-CN/README.md)`. Returns language codes.
+ * `[简体中文](docs/zh-CN/README.md)`, as Markdown or HTML links. Returns language codes.
  */
 export function linkedReadmeLanguages(markdown: string): string[] {
   const found = new Set<string>();
-  for (const m of markdown.matchAll(/(?<!!)\[([^\]]{1,40})\]\(([^)\s]{1,200})\)/g)) {
-    const text = (m[1] ?? "").trim();
-    const target = m[2] ?? "";
+  // Markdown links, and HTML ones: `<a href="README.en.md">English</a>` (folio-zotero's header).
+  const links = [
+    ...[...markdown.matchAll(/(?<!!)\[([^\]]{1,40})\]\(([^)\s]{1,200})\)/g)].map((m) => ({
+      text: m[1] ?? "",
+      target: m[2] ?? "",
+    })),
+    ...[
+      ...markdown.matchAll(
+        /<a\s[^>]*?href\s*=\s*["']([^"'\s]{1,200})["'][^>]*>([^<]{1,40})<\/a>/gi,
+      ),
+    ].map((m) => ({ text: m[2] ?? "", target: m[1] ?? "" })),
+  ];
+  for (const link of links) {
+    const text = link.text.replace(/&nbsp;/g, " ").trim();
+    const target = link.target;
     if (/^https?:/i.test(target) && !/github\.com\/[^/]+\/[^/]+\/(blob|tree)\//i.test(target)) {
       continue;
     }

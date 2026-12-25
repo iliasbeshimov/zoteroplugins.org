@@ -35,7 +35,7 @@ import { type LibraryEvidence, redactSecrets, SourceFile } from "./text.ts";
  * Static analysis of one .xpi. Deterministic for a given file and ANALYZER_VERSION: the same
  * bytes always produce the same document apart from `analyzedAt`.
  */
-export const ANALYZER_VERSION = "0.13.3";
+export const ANALYZER_VERSION = "0.13.4";
 /** The self-update detail saying it turns Zotero's automatic updates on for itself at startup. */
 export const FORCES_AUTO_UPDATE = "turns on its automatic updates at startup";
 
@@ -9845,15 +9845,22 @@ export function isDeveloperHost(host: string, hints: DeveloperHints): boolean {
   return labels.some((l) => l.length >= 5 && !GENERIC_LABELS.has(l) && tokens.has(l));
 }
 
+/** Hosting platforms that give each site its own subdomain: the site is one label more. */
+const HOSTING_SUFFIXES =
+  /^(vercel\.app|netlify\.app|pages\.dev|workers\.dev|web\.app|firebaseapp\.com|herokuapp\.com|notion\.site|gitbook\.io|readthedocs\.io|gitlab\.io|codeberg\.page|hf\.space|blogspot\.com|wordpress\.com)$/;
+
 function registrableDomain(host: string): string | null {
   const parts = host.toLowerCase().split(".");
   if (parts.length < 2) return null;
   const twoLevel = /^(co|com|org|net|edu|gov|ac)$/.test(parts.at(-2) ?? "") && parts.length >= 3;
-  return parts.slice(twoLevel ? -3 : -2).join(".");
+  const reg = parts.slice(twoLevel ? -3 : -2).join(".");
+  if (HOSTING_SUFFIXES.test(reg)) return parts.length >= 3 ? parts.slice(-3).join(".") : null;
+  return reg;
 }
 
+/** Sites many developers share (code hosts, mail, social and community sites): never one developer's. */
 const SHARED_DOMAINS =
-  /^(github\.com|github\.io|gitee\.com|example\.(com|org|net)|gmail\.com|qq\.com|163\.com|outlook\.com|zotero\.org)$/;
+  /^(github\.com|github\.io|gitee\.com|gitlab\.com|codeberg\.org|bitbucket\.org|sourceforge\.net|example\.(com|org|net)|gmail\.com|qq\.com|163\.com|outlook\.com|zotero\.org|zotero-chinese\.com|notion\.so|google\.com|feishu\.cn|larksuite\.com|zhihu\.com|bilibili\.com|csdn\.net|huggingface\.co|npmjs\.com|pypi\.org|youtube\.com|twitter\.com|x\.com|medium\.com|mozilla\.org)$/;
 
 export function developerHints(
   repo: string,
@@ -10937,6 +10944,30 @@ export function pickManifest(manifests: XpiManifest[]): XpiManifest | undefined 
   );
 }
 
+/**
+ * The developer's own domain from the homepage in the file's own manifest (homepage_url, or
+ * install.rdf's homepageURL): renota-zotero's cloud.werenota.com is on its homepage's werenota.com.
+ * Shared sites and hosting platforms only count for the one site, as in developerHints.
+ */
+export function withManifestHomepage(hints: DeveloperHints, entries: XpiEntry[]): DeveloperHints {
+  const decoder = new TextDecoder("utf-8", { fatal: false });
+  const parsed: XpiManifest[] = [];
+  for (const e of entries) {
+    if (e.path !== "manifest.json" && e.path !== "install.rdf") continue;
+    try {
+      const text = decoder.decode(e.data);
+      parsed.push(e.path === "manifest.json" ? parseManifestJson(text) : parseInstallRdf(text));
+    } catch {
+      // unreadable: no homepage from it
+    }
+  }
+  const homepage = pickManifest(parsed)?.homepageUrl ?? null;
+  const extra = developerHints("", null, homepage).domains.filter(
+    (d) => !hints.domains.includes(d),
+  );
+  return extra.length ? { ...hints, domains: [...hints.domains, ...extra] } : hints;
+}
+
 export interface AnalyzeInput {
   slug: string;
   sha256: string;
@@ -10967,7 +10998,7 @@ export interface AnalyzeResult {
 export function analyzeXpi(input: AnalyzeInput): AnalyzeResult {
   const col = new Collector(
     input.table,
-    input.developer ?? { names: [], domains: [] },
+    withManifestHomepage(input.developer ?? { names: [], domains: [] }, input.entries),
     input.libraries ?? EMPTY_INDEX,
   );
   const decoder = new TextDecoder("utf-8", { fatal: false });

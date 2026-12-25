@@ -357,6 +357,53 @@ describe("second-pass precision rules", () => {
     expect(r.updateHost).toEqual({ host: "ai4paper.pro", category: "developer-server" });
   });
 
+  it("takes the developer's domain from the manifest's homepage, not a shared site's", async () => {
+    const { analyzeXpi, developerHints, withManifestHomepage } = await import(
+      "../src/scan/analyze.ts"
+    );
+    // renota-zotero 1.1.0: sync goes to cloud.werenota.com, the homepage is www.werenota.com.
+    const code = `fetch("https://cloud.werenota.com/v1/sync/push", { method: "POST", body: kb });`;
+    const entries = (homepage: string) => [
+      {
+        path: "manifest.json",
+        data: enc.encode(
+          JSON.stringify({
+            manifest_version: 2,
+            name: "Fixture",
+            version: "1.0.0",
+            homepage_url: homepage,
+            applications: {
+              zotero: { id: "renota@colin4k.github.io", strict_min_version: "6.999" },
+            },
+          }),
+        ),
+      },
+      { path: "content/sync.js", data: enc.encode(code) },
+    ];
+    const run = (homepage: string) =>
+      analyzeXpi({
+        slug: "fixture",
+        sha256: "c".repeat(64),
+        entries: entries(homepage),
+        table,
+        developer: developerHints("colin4k/renota-zotero", "renota@colin4k.github.io", null),
+      }).analysis.network.hosts.find((h) => h.host === "cloud.werenota.com");
+    expect(run("https://www.werenota.com")?.category).toBe("developer-server");
+    expect(run("https://github.com/colin4k/renota-zotero")?.category).toBe("unknown");
+    // A hosting platform counts only for the one site on it; a code host never.
+    const none = { names: [], domains: [] };
+    const hp = (url: string) =>
+      withManifestHomepage(none, [
+        {
+          path: "manifest.json",
+          data: enc.encode(JSON.stringify({ name: "F", version: "1", homepage_url: url })),
+        },
+      ]).domains;
+    expect(hp("https://fixture.vercel.app/docs")).toEqual(["fixture.vercel.app"]);
+    expect(hp("https://gitlab.com/group/fixture")).toEqual([]);
+    expect(hp("https://zotero-chinese.com/plugins/")).toEqual([]);
+  });
+
   it("counts a developer's API base reached through a getter, not their homepage", async () => {
     const { analyzeXpi, developerHints } = await import("../src/scan/analyze.ts");
     // mktero 0.9.1: the base goes through getAccountApiBase() into a client that calls an
