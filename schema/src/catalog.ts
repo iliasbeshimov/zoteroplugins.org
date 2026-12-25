@@ -4,8 +4,8 @@ import { IsoDateTime, Sha256, Slug } from "./common.ts";
 /**
  * data/generated/catalog.json: what the Zotero Atlas plugin reads, one row per listed plugin
  * with a release. Written by `atlas profile` (and `atlas catalog`), fetched by the plugin from
- * GitHub once a day. Everything here comes from the profiles; nothing is written by hand or by
- * an LLM except the summaries the site already shows.
+ * GitHub once a day. Everything here comes from the profiles, apart from the summaries the site
+ * already shows.
  */
 
 export const CatalogGrade = z.enum(["A+", "A", "B", "C", "–"]);

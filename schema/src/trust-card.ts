@@ -14,7 +14,7 @@ import { SandboxExercised, SandboxSentKind, SandboxVerdict } from "./sandbox.ts"
 
 /**
  * The per-version Trust Card. Produced by `atlas score` from deterministic, published rules
- * (pipeline/src/profile/score.ts, `rulesVersion`). An LLM never sets any value here.
+ * (pipeline/src/profile/score.ts, `rulesVersion`). Only those rules set its values.
  *
  * Every facet lists the rule IDs that produced it (`drivers`), and the overall label lists the
  * facets that drove it, so the page can always answer "why does it say that?".

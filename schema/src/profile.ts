@@ -8,7 +8,7 @@ import { TrustCard } from "./trust-card.ts";
 /**
  * data/generated/<slug>/profile.json: everything the site, the share card and /api need about one
  * plugin, for its latest release. Written by `atlas profile` from the census, the code analysis
- * and GitHub; nothing here comes from an LLM. `content`, `categories` and reviewed
+ * and GitHub. `content`, `categories` and reviewed
  * `requirements` stay null until enrichment and review.
  */
 

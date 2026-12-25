@@ -30,7 +30,7 @@ export const Confidence = z
   .min(0)
   .max(1)
   .describe(
-    "0 = guess, 1 = certain. LLM-reported confidence is capped when evidence fails verification.",
+    "0 = guess, 1 = certain. Reported confidence is capped when evidence fails verification.",
   );
 
 /**

@@ -310,7 +310,7 @@ export const PluginRecord = z.object({
       categories: z.object({ primary: Category, secondary: z.array(Category).max(2) }).nullable(),
     })
     .nullable()
-    .describe("LLM drafts; the inputHash doubles as the cache key so re-runs are free."),
+    .describe("Drafts; the inputHash doubles as the cache key so re-runs are free."),
 });
 
 export type PluginCurated = z.infer<typeof PluginCurated>;

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { CodeEvidence, Confidence, TextEvidence } from "./common.ts";
 
 /**
- * Every LLM-drafted or human-reviewed field is wrapped the same way, so the UI can always say
+ * Every drafted or reviewed field is wrapped the same way, so the UI can always say
  * where a value came from and whether a person has checked it.
  */
 export const FieldStatus = z.enum(["draft", "approved", "edited", "rejected"]);

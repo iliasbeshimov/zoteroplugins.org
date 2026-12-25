@@ -60,7 +60,7 @@ export function buildProgram(): Command {
 
   program
     .command("enrich")
-    .description("draft descriptions, requirements and data-flow statements with the Anthropic API")
+    .description("draft descriptions, requirements and data-flow statements")
     .addOption(pluginOption())
     .addOption(forceOption())
     .option("--estimate", "count tokens and report estimated cost without calling the model")
@@ -79,7 +79,7 @@ export function buildProgram(): Command {
 
   program
     .command("review")
-    .description("review LLM drafts for one plugin and record approvals in its YAML file")
+    .description("review drafts for one plugin and record approvals in its YAML file")
     .argument("<slug>", "plugin to review")
     .action(stub("review", "M3"));
 
@@ -100,7 +100,7 @@ export function buildProgram(): Command {
   program
     .command("census")
     .description(
-      "find every Zotero plugin on GitHub and record stars, downloads, activity and compatibility (no LLM)",
+      "find every Zotero plugin on GitHub and record stars, downloads, activity and compatibility",
     )
     .addOption(
       new Option(
@@ -126,7 +126,7 @@ export function buildProgram(): Command {
   program
     .command("scan")
     .description(
-      "static analysis of the latest release of top plugins plus a sample of 2026 plugins (no LLM)",
+      "static analysis of the latest release of top plugins plus a sample of 2026 plugins",
     )
     .option("--top <n>", "number of top plugins by downloads", "100")
     .option("--sample <n>", "number of plugins sampled from those created in 2026", "100")
@@ -138,7 +138,7 @@ export function buildProgram(): Command {
   program
     .command("profile")
     .description(
-      "build data/generated/<slug>/profile.json for every listed plugin: code scan, scorecard, compatibility, languages (no LLM)",
+      "build data/generated/<slug>/profile.json for every listed plugin: code scan, scorecard, compatibility, languages",
     )
     .option("-p, --plugin <slug-or-repo>", "profile one plugin, e.g. zotero-pdf-translate")
     .option("--limit <n>", "profile only the first n plugins by downloads")

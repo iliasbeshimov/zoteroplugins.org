@@ -125,8 +125,8 @@ pnpm install
 cp .env.example .env        # add GITHUB_TOKEN (read-only); ANTHROPIC_API_KEY only for enrichment
 
 pnpm atlas --help           # pipeline CLI
-pnpm atlas census           # find every Zotero plugin on GitHub (no LLM)
-pnpm atlas profile          # profile + scorecard for every listed plugin (no LLM)
+pnpm atlas census           # find every Zotero plugin on GitHub
+pnpm atlas profile          # profile + scorecard for every listed plugin
 pnpm atlas profile -p zotero-pdf-translate   # one plugin
 pnpm atlas regress          # before changing the analyzer or rules: every label change, offline
 pnpm atlas catalog          # data/generated/catalog.json, what the Zotero Atlas plugin reads

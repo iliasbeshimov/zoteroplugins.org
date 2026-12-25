@@ -29,9 +29,6 @@ developer can respond to it.
 - **Scripts in other languages it ships.** When a plugin runs a Python or shell script from its
   package, we read that script for the addresses it contacts.
 
-Nothing on the card is written by an AI model. Descriptions of what a plugin does, when we add
-them, are marked separately.
-
 ## The label
 
 Each card has one of four labels:
