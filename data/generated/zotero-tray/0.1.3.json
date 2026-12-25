@@ -1,0 +1,334 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-tray",
+ "repo": "jaehho/zotero-tray",
+ "version": "0.1.3",
+ "tag": "v0.1.3",
+ "releaseAuthor": "jaehho",
+ "publishedAt": "2026-12-25T16:55:18Z",
+ "prerelease": false,
+ "asset": {
+  "name": "zotero-tray-0.1.3.xpi",
+  "url": "https://github.com/jaehho/zotero-tray/releases/download/v0.1.3/zotero-tray-0.1.3.xpi",
+  "size": 8227,
+  "sha256": "c3fe52c4da253504f1899dfc7248f780e252c183c82ea7a9e36d0c85884587f2",
+  "githubAssetId": 941696962,
+  "uploader": "jaehho",
+  "uploadedAt": "2026-12-25T16:55:17Z",
+  "fetchedAt": "2026-12-25T21:51:07.940Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "zotero-tray@jaeho.dev",
+  "name": "Zotero Tray",
+  "version": "0.1.3",
+  "description": "Close Zotero to a tray icon instead of quitting (Linux)",
+  "homepageUrl": "https://github.com/jaehho/zotero-tray",
+  "updateUrl": "https://github.com/jaehho/zotero-tray/releases/latest/download/updates.json",
+  "strictMinVersion": "7.0",
+  "strictMaxVersion": "11.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 10483,
+   "sha256": "b8d9ec13a27d2db0497819ea06ddd05fcc1be949ca74a573d7f265f55ab7e23c"
+  },
+  {
+   "path": "helper/zotero-tray-helper.py",
+   "size": 12824,
+   "sha256": "b38f02e6fb98f56b250a2a35ef157d2be82d78fe947c8d4c7a956d92552352ee"
+  },
+  {
+   "path": "manifest.json",
+   "size": 488,
+   "sha256": "f85e869be4873e32254486eef37fa5d33663323bb854d90fe470fc08888aee5f"
+  },
+  {
+   "path": "prefs.js",
+   "size": 122,
+   "sha256": "aedbe0326af8f57975296d20d809f8b9d6875cf45381dab638a1010609de3ff3"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.4",
+  "analyzedAt": "2026-12-25T21:51:07.940Z",
+  "input": {
+   "slug": "zotero-tray",
+   "version": "0.1.3",
+   "sha256": "c3fe52c4da253504f1899dfc7248f780e252c183c82ea7a9e36d0c85884587f2"
+  },
+  "coverage": {
+   "filesTotal": 4,
+   "filesAnalyzed": 2,
+   "filesSkipped": [
+    {
+     "path": "helper/zotero-tray-helper.py",
+     "reason": "not-code"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 10605,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [],
+   "hosts": [],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "filesystem",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "7d124806db66",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 221,
+      "column": 10,
+      "snippet": "await IOUtils.makeDirectory(dir, { ignoreExisting: true });",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 223,
+      "column": 10,
+      "snippet": "await IOUtils.writeUTF8(script, src);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "IOUtils"
+     ]
+    }
+   },
+   {
+    "id": "process-launch",
+    "occurrences": 5,
+    "inVendoredCodeOnly": false,
+    "codeKey": "0e34c80b4f12",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 20,
+      "column": 2,
+      "snippet": "\"resource://gre/modules/Subprocess.sys.mjs\"",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 36,
+      "column": 21,
+      "snippet": "const proc = await Subprocess.call({",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 37,
+      "column": 19,
+      "snippet": "command: await Subprocess.pathSearch(command),",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 212,
+      "column": 21,
+      "snippet": "python = await Subprocess.pathSearch(\"python3\");",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 225,
+      "column": 23,
+      "snippet": "const proc = await Subprocess.call({",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "Subprocess"
+     ],
+     "programs": [
+      "python3"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 11,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://github.com/jaehho/zotero-tray/releases/latest/download/updates.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://github.com/jaehho/zotero-tray/releases/latest/download/updates.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-25T21:51:07.940Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the jaehho account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-25T21:51:07.940Z",
+  "appliesTo": {
+   "slug": "zotero-tray",
+   "version": "0.1.3",
+   "sha256": "c3fe52c4da253504f1899dfc7248f780e252c183c82ea7a9e36d0c85884587f2"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.4",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "11.0",
+   "inputHash": "81f1bd6506d14e9d1e64034e5662b965bd6aa84e7810778359fffab74f62e352"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers this version"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "no-network-found",
+    "hosts": [],
+    "concern": "none",
+    "label": "No web requests found",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NONE"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "process-launch",
+      "label": "Launches programs on your computer",
+      "concern": "medium",
+      "detail": "Programs it names include python3"
+     },
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     }
+    ],
+    "concern": "medium",
+    "drivers": [
+     "CAP-MINOR",
+     "CAP-PROCESS"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-25T16:55:18Z",
+    "lastCommitAt": "2026-12-25T09:13:38Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "11.0",
+     "major": 11,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "10.0.10",
+     "major": 10,
+     "status": "compatible"
+    },
+    "next": null,
+    "blockedByZotero": null,
+    "label": "Works with Zotero 11",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "review-details",
+   "ruleId": "OV-REVIEW",
+   "drivers": [
+    "capabilities"
+   ],
+   "reasons": [
+    "Launches programs on your computer"
+   ]
+  }
+ }
+}

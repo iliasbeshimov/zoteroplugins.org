@@ -32,15 +32,15 @@ Counted by the census on 25 December 2026. This section is rewritten every night
 
 - **2,444** Zotero plugins tracked on GitHub
 - **1,984** listed in the catalogue
-- **536** installed in a live Zotero and watched: 511 did just what they said
+- **534** installed in a live Zotero and watched: 509 did just what they said
 
 | Grade | Means | Plugins | Share |
 | :---: | --- | ---: | ---: |
 | [**A+**](https://zoteroplugins.org/browse?grade=A%2B) | Recommended, tested in Zotero | 0 | 0% |
 | [**A**](https://zoteroplugins.org/browse?grade=A) | Recommended | 1,078 | 54% |
-| [**B**](https://zoteroplugins.org/browse?grade=B) | Use with care | 773 | 39% |
+| [**B**](https://zoteroplugins.org/browse?grade=B) | Use with care | 774 | 39% |
 | [**C**](https://zoteroplugins.org/browse?grade=C) | Not recommended | 99 | 5% |
-| [**–**](https://zoteroplugins.org/browse?grade=%E2%80%93) | Not graded yet | 34 | 2% |
+| [**–**](https://zoteroplugins.org/browse?grade=%E2%80%93) | Not graded yet | 33 | 2% |
 
 ### Popular plugins we don't recommend
 
@@ -51,9 +51,9 @@ Some of the most downloaded Zotero plugins are graded C. Each card shows the evi
 | [Ethereal Reference](https://zoteroplugins.org/p/zotero-reference) | 8.1M | its code is obfuscated: deliberately scrambled, so we couldn't check all of it, and 1 more finding |
 | [llm-for-zotero](https://zoteroplugins.org/p/llm-for-zotero) | 1.1M | it downloads and runs a program we haven't reviewed yet, and 1 more finding |
 | [Awesome GPT](https://zoteroplugins.org/p/zotero-gpt) | 630k | it runs encrypted code we can't read, and 2 more findings |
-| [Zotero IF](https://zoteroplugins.org/p/zotero-if) | 609k | its code is obfuscated: deliberately scrambled, so we couldn't check all of it |
-| [AI Paper Chat](https://zoteroplugins.org/p/paper-chat-for-zotero) | 417k | updates itself outside Zotero's updater |
-| [Doc2X AI文档翻译解析插件](https://zoteroplugins.org/p/doc2xzoteroplugin9) | 225k | its code is obfuscated: deliberately scrambled, so we couldn't check all of it |
+| [Zotero IF](https://zoteroplugins.org/p/zotero-if) | 610k | its code is obfuscated: deliberately scrambled, so we couldn't check all of it |
+| [AI Paper Chat](https://zoteroplugins.org/p/paper-chat-for-zotero) | 418k | updates itself outside Zotero's updater |
+| [Doc2X AI文档翻译解析插件](https://zoteroplugins.org/p/doc2xzoteroplugin9) | 226k | its code is obfuscated: deliberately scrambled, so we couldn't check all of it |
 
 [All 99 plugins graded C](https://zoteroplugins.org/browse?grade=C)
 <!-- /census:numbers -->
