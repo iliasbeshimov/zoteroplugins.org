@@ -32,6 +32,19 @@ function findData(): string {
     if (dirname(d) === d) throw new Error("data/generated not found above the working directory");
   }
 }
+/**
+ * The provenance explanation without its closing "we haven't yet…" sentence: the Code transparency
+ * value already says whether the file was checked against the source.
+ */
+function provenanceNote(text: string | undefined): string | undefined {
+  return (
+    text?.replace(
+      /\s*We haven't yet (?:rebuilt it from the source to compare|checked whether this file matches the public source code)\.$/,
+      "",
+    ) || undefined
+  );
+}
+
 export const ROOT = findData();
 const GENERATED = `${ROOT}generated/`;
 
@@ -129,6 +142,8 @@ export interface Notice {
   sub: string;
   /** For "lang": a letter in the docs' own script. */
   mark?: string;
+  /** Said already on the plugin page (its opening line and the Works with row), so not repeated there. */
+  onPage?: boolean;
 }
 
 /** "7–8" for a manifest range of 6.999 to 8.0.*: the majors it names, as people read them. */
@@ -711,19 +726,38 @@ function build(
     key: "code",
     title: "Code transparency",
     level: st ? CONCERN_LEVEL[st.concern] : "unknown",
-    value: st?.label ?? "Not analysed yet",
-    sub: [p.provenance?.explanation, st?.partialAnalysis].filter(Boolean).join(" ") || undefined,
-    groups: st?.updates
-      ? [
-          {
-            name: "Updates",
-            items: [
-              { t: st.updates.label },
-              ...(st.updates.check ? [{ t: st.updates.check }] : []),
-            ],
-          },
-        ]
-      : [],
+    // The provenance sub says who uploaded the file; "not yet checked against the published source" adds nothing.
+    value:
+      st?.label?.replace(/; not yet checked against the published source$/, "") ??
+      "Not analysed yet",
+    sub:
+      [
+        // The value already says "uploaded by the project's automated GitHub build" where that's so.
+        provenanceNote(p.provenance?.explanation)?.replace(
+          /^The release file was uploaded by the project's automated GitHub build\.\s*/,
+          st?.label?.includes("automated GitHub build") ? "" : "$&",
+        ),
+        st?.partialAnalysis,
+      ]
+        .filter(Boolean)
+        .join(" ") || undefined,
+    // The usual case, updates from the plugin's own repository offering this version, needs no row.
+    groups:
+      st?.updates &&
+      !(
+        st.updates.kind === "this-project" &&
+        (!st.updates.check || st.updates.check === "The update address offers this version")
+      )
+        ? [
+            {
+              name: "Updates",
+              items: [
+                { t: st.updates.label },
+                ...(st.updates.check ? [{ t: st.updates.check }] : []),
+              ],
+            },
+          ]
+        : [],
     evidence: [],
   });
 
@@ -873,26 +907,29 @@ function build(
           : okList.length
             ? `Zotero ${okList.join(", ")}${noList.length ? ` · not ${noList.join(", ")}` : ""}`
             : "No Zotero version we know of",
-    sub:
-      raisedBy ?? (currentOk ? autoText : `Doesn't work with the current Zotero (${currentMajor})`),
+    sub: raisedBy ?? (currentOk ? autoText : undefined),
     ...(raisedBy && { raisedByUpdateFile: true }),
-    groups: [
-      {
-        name: null,
-        items: compat.map((c) => ({
-          t: `Zotero ${c.v}  ${
-            c.ok
-              ? "✓ works"
-              : c.ok === false
-                ? "✗ doesn't work"
-                : c.notYet
-                  ? `not tested yet: Zotero hasn't opened Zotero ${Number.parseInt(c.v, 10)} testing`
-                  : "? not known"
-          }`,
-          tone: c.ok ? "few" : c.v.includes("beta") || c.ok === null ? "nd" : "rev",
-        })),
-      },
-    ],
+    // Version by version only when one isn't simply works or doesn't (a beta not tested yet): the
+    // value already lists them otherwise.
+    groups: compat.some((c) => c.ok !== true && c.ok !== false)
+      ? [
+          {
+            name: null,
+            items: compat.map((c) => ({
+              t: `Zotero ${c.v}  ${
+                c.ok
+                  ? "✓ works"
+                  : c.ok === false
+                    ? "✗ doesn't work"
+                    : c.notYet
+                      ? `not tested yet: Zotero hasn't opened Zotero ${Number.parseInt(c.v, 10)} testing`
+                      : "? not known"
+              }`,
+              tone: c.ok ? "few" : c.v.includes("beta") || c.ok === null ? "nd" : "rev",
+            })),
+          },
+        ]
+      : [],
     evidence: [],
   });
 
@@ -925,7 +962,7 @@ function build(
   if (!currentOk && compat.length && !legacy)
     needs.push({
       t: okList.length ? `Zotero ${okList.join(", ")}` : "An older Zotero",
-      sub: `Not working with Zotero ${currentMajor}`,
+      sub: "",
     });
   const needsShort =
     keyNeed === "required"
@@ -1016,6 +1053,7 @@ function build(
       kind: "compat",
       t: `Doesn't work with the current Zotero (${currentMajor})`,
       sub: okList.length ? `Works with Zotero ${okList.join(", ")}.` : "",
+      onPage: true,
     });
   if (p.scan.status === "not-analyzed")
     notices.push({

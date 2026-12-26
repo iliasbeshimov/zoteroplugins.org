@@ -21,7 +21,7 @@ const ORDER = ["data", "caps", "code"];
 const rows = ORDER.map((k) => p.areas.find((a) => a.key === k)).filter((a) => a !== undefined);
 // Notices that warn get a line here too; the rest wait in the full report.
 const WARN: Record<string, string> = { blocklist: "ser", id: "rev", compat: "rev", legacy: "rev", release: "nd", analysis: "nd" };
-const warns = p.notices.filter((n) => n.kind in WARN);
+const warns = p.notices.filter((n) => n.kind in WARN && !n.onPage);
 const k = p.gradeTone;
 ---
 
@@ -32,7 +32,6 @@ const k = p.gradeTone;
       <GradeTag grade={p.grade} size="md" />
       <span class="word" style={`color:var(--${k}-fg)`}>{p.gradeWord}</span>
     </div>
-    <p class="because">because {p.because}</p>
   </div>
   {
     rows.map((a) => {
@@ -89,14 +88,6 @@ const k = p.gradeTone;
     line-height: 1.1;
     font-weight: 720;
     letter-spacing: -0.015em;
-  }
-  .because {
-    margin: 0;
-    font-size: 14.5px;
-    line-height: 1.45;
-    color: var(--ink-2);
-    text-wrap: pretty;
-    overflow-wrap: anywhere;
   }
   .row {
     display: flex;

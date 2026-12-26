@@ -7,7 +7,6 @@ import GradeTag from "../../components/GradeTag.astro";
 import InstallSheet from "../../components/InstallSheet.astro";
 import PluginIcon from "../../components/PluginIcon.astro";
 import Ratings from "../../components/Ratings.astro";
-import ReadmeBadge from "../../components/ReadmeBadge.astro";
 import Scorecard from "../../components/Scorecard.astro";
 import SiteFooter from "../../components/SiteFooter.astro";
 import SiteHeader from "../../components/SiteHeader.astro";
@@ -31,7 +30,6 @@ import { jobNeighbours, similarFloor, similarPlugins } from "../../lib/similar.t
 import { GUIDES } from "../../lib/guides.ts";
 import PluginQuestions from "../../components/PluginQuestions.astro";
 import { FIXED_TIPS } from "../../lib/fixedTips.ts";
-import { USE_TIP } from "../../lib/usage.ts";
 
 export function getStaticPaths() {
   return allPlugins().map((p) => ({ params: { slug: p.slug }, props: { p } }));
@@ -100,10 +98,24 @@ const altHref = alt ? (alt.slug && all[alt.slug] ? `/p/${alt.slug}` : alt.url) :
 const owner = p.repo.split("/")[0];
 const ownerUrl = `https://github.com/${owner}`;
 // Information, in the sidebar: [label, value, tooltip, link, highlight].
+const forkSlug = p.forkOf?.slug && all[p.forkOf.slug] ? p.forkOf.slug : null;
+const crumbs: [string, string][] = [
+  ["Home", "/"],
+  ["Plugins", "/browse"],
+  ...(job0 ? ([[job0.title, `/c/${job0.slug}`]] as [string, string][]) : []),
+  [p.name, `/p/${p.slug}`],
+];
+const openAreas = p.grade === "B" || p.grade === "C" ? p.areas.filter((a) => a.level === "medium" || a.level === "high").map((a) => a.key) : [];
+// README screenshots, but not for a plugin Zotero blocks or whose repository is gone.
+const gallery = p.banner || p.removed ? null : galleryOf(p.repo);
+const starH = starHistory(p.repo);
+const rat = ratingsOf(p.slug);
+const ratedV = p.version && rat ? (rat.versions[p.version] ?? null) : null;
+// Once a version has MIN_SHOWN ratings, their average takes GitHub stars' place.
+const avg = ratedV && ratedV.count >= MIN_SHOWN && ratedV.average !== null ? { count: ratedV.count, average: ratedV.average } : null;
 const info: [string, string, string | null, string | null, boolean][] = [
   ["Developer", p.author, null, ownerUrl, false],
   ["Source", `github.com/${p.repo}`, null, p.repoUrl, false],
-  ["In use", p.inUseText || "—", USE_TIP, null, false],
   ["Downloads", p.downloads, FIXED_TIPS.downloads, null, false],
   [
     "This version",
@@ -120,29 +132,15 @@ const info: [string, string, string | null, string | null, boolean][] = [
     null,
     false,
   ],
-  ["Stars", p.stars, FIXED_TIPS.stars, null, false],
+  // In use, stars (unless ratings take their place), languages: already in the strip and the safety report.
+  ...(avg ? ([["Stars", p.stars, FIXED_TIPS.stars, null, false]] as [string, string, string | null, string | null, boolean][]) : []),
   ["Contributors", p.contributors, FIXED_TIPS.contributors, null, false],
   ["Licence", p.license, FIXED_TIPS.licence, null, false],
   ...(p.installUrl ? ([["Size", p.size, FIXED_TIPS.size, null, false]] as [string, string, string | null, string | null, boolean][]) : []),
-  ["Interface", p.ui, null, null, false],
-  ["Documentation", p.docs, null, null, Boolean(p.docsOnly)],
 ];
-const forkSlug = p.forkOf?.slug && all[p.forkOf.slug] ? p.forkOf.slug : null;
-const crumbs: [string, string][] = [
-  ["Home", "/"],
-  ["Plugins", "/browse"],
-  ...(job0 ? ([[job0.title, `/c/${job0.slug}`]] as [string, string][]) : []),
-  [p.name, `/p/${p.slug}`],
-];
-const openAreas = p.grade === "B" || p.grade === "C" ? p.areas.filter((a) => a.level === "medium" || a.level === "high").map((a) => a.key) : [];
-// README screenshots, but not for a plugin Zotero blocks or whose repository is gone.
-const gallery = p.banner || p.removed ? null : galleryOf(p.repo);
-const starH = starHistory(p.repo);
-const rat = ratingsOf(p.slug);
-const ratedV = p.version && rat ? (rat.versions[p.version] ?? null) : null;
-// Once a version has MIN_SHOWN ratings, their average takes GitHub stars' place.
-const avg = ratedV && ratedV.count >= MIN_SHOWN && ratedV.average !== null ? { count: ratedV.count, average: ratedV.average } : null;
-const showRatings = REVIEWS_OPEN || Boolean(rat) || Boolean(starH);
+// Stars show only when they moved lately: the count alone is already in the strip.
+const starMoved = Boolean(starH && starH.gain);
+const showRatings = REVIEWS_OPEN || Boolean(rat) || starMoved;
 const fromDev = allPlugins()
   .filter((x) => !x.hidden && x.slug !== p.slug && x.repo.split("/")[0].toLowerCase() === owner.toLowerCase())
   .sort((a, b) => (b.inUse ?? 0) - (a.inUse ?? 0) || b.downloadsN - a.downloadsN)
@@ -280,7 +278,6 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
               <a href={`/zotero-6-plugins#${p.slug}`}>What to use instead</a>.{" "}
             </>
           )}
-          <span class="checked">Last checked {checkedOn(p)}.</span>
         </p>
         {working.length > 0 && <div class="wv"><WorkingVersions p={p} versions={working} /></div>}
       </div>
@@ -295,10 +292,7 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
         <p class="atl-line" data-atlas-pitch>
           <AtlasIcon size={24} />
           <span>
-            <strong>Or skip the file:</strong> our free Zotero Atlas installs it in one click and backs up your library first.{" "}
-            <a href={atlasLink("plugin-page")}>
-              Get Zotero Atlas <span aria-hidden="true">→</span>
-            </a>
+            Or let <a href={atlasLink("plugin-page")}>Zotero Atlas</a> install {p.name} and back up your library first.
           </span>
         </p>
       )
@@ -370,19 +364,11 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
 
     <dl class="strip">
       <div class="sg">
-        <dt class="visually-hidden">Zotero Plugins grade</dt>
+        <dt class="visually-hidden">{p.name}'s grade</dt>
         <dd>
           <span class="gw"><GradeTag grade={p.grade} size="sm" /><strong>{p.gradeWord}</strong></span>
           <span class="sls">
             <a href="#safety" class="sl">Safety report <span aria-hidden="true">↓</span></a>
-            {
-              offersBadge(p.grade) && (
-                <a href="#readme-badge" class="sl sj" data-readme-jump>
-                  <GitHubMark size={12} />
-                  Add this grade to your README <span aria-hidden="true">↓</span>
-                </a>
-              )
-            }
           </span>
         </dd>
       </div>
@@ -476,7 +462,7 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
             <section id="reviews" class="o5">
               <h2>Ratings and reviews</h2>
               {(REVIEWS_OPEN || rat) && <Ratings slug={p.slug} name={p.name} version={p.version ?? null} />}
-              {starH && !avg && <StarsPanel h={starH} />}
+              {starH && starMoved && !avg && <StarsPanel h={starH} />}
             </section>
           )
         }
@@ -604,7 +590,7 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
           </div>
 
           <div class="sub">
-            <h3>Where your data goes</h3>
+            <h3>Where {p.name} sends your data</h3>
             <p class="prose"><strong>We found: {data.value.charAt(0).toLowerCase() + data.value.slice(1)}.</strong> {data.sub}</p>
             {
               data.groups.map((g) => (
@@ -721,11 +707,11 @@ const ctaNote = canInstall ? `${p.size} .xpi file${p.worksWith.length ? ` · Zot
           </dl>
         </section>
         <section id="readme-badge" class="o11">
-          <h2 class="h3">Is this your plugin?</h2>
-          <ReadmeBadge p={p} />
+          <h2 class="h3">Made {p.name}?</h2>
           <p class="small devlinks">
-            {p.responses.length === 0 && <><a href={RESPOND_URL} id="developer-response">Respond to this page</a> · </>}
-            <a href={REPORT_URL}>Report a problem</a> · <a href={`/p/${p.slug}/review`}>Review sheet for IT approval</a>
+            <a href={`/developers/${p.slug}`}>{offersBadge(p.grade) ? "Badge and checklist" : "Checklist"}</a>
+            {p.responses.length === 0 && <> · <a href={RESPOND_URL} id="developer-response">Respond</a></>}
+            {" · "}<a href={REPORT_URL}>Report a problem</a> · <a href={`/p/${p.slug}/review`}>IT review sheet</a>
           </p>
         </section>
       </div>

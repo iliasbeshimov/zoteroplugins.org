@@ -20,7 +20,7 @@ const qa: [string, string][] = [];
 qa.push([
   `Is ${n} safe to install?`,
   graded
-    ? `It has a Zotero Plugins grade of ${p.grade} (${p.gradeWord.toLowerCase()}) because ${p.because}.`
+    ? `${n} is graded ${p.grade}, ${p.gradeWord.toLowerCase()}, because ${p.because}.`
     : `It isn't graded yet: ${p.because}.`,
 ]);
 
@@ -33,8 +33,8 @@ else if (p.worksWith.length)
   qa.push([
     `Does ${n} work with Zotero ${p.currentMajor}?`,
     p.currentOk
-      ? `Yes. It works with Zotero ${p.worksRange}.`
-      : `Not with the current Zotero ${p.currentMajor}. It works with Zotero ${p.worksRange}.`,
+      ? `Yes, Zotero ${p.worksRange}.`
+      : `No, only Zotero ${p.worksRange}.`,
   ]);
 
 const local = p.localModel ? " It can also use a model on your own computer, such as Ollama." : "";
@@ -67,7 +67,7 @@ if (data && data.level !== "unknown") {
 if (p.installUrl && !p.banner && !p.alert && !p.retired && !p.removed)
   qa.push([
     `How do I install ${n}?`,
-    `Use the Install button above (version ${p.version}, ${p.size}), then Tools › Plugins in Zotero. ${p.autoText === "Updates automatically" ? "After that it updates itself." : "It won't update itself."}`,
+    `Install button above: version ${p.version}, ${p.size}. ${p.autoText === "Updates automatically" ? "It updates itself." : "It won't update itself."}`,
   ]);
 
 if (p.license && p.license !== "None stated")

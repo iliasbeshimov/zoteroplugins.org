@@ -4,7 +4,7 @@ import { type Area, type Plugin, testedText } from "../lib/atlas.ts";
 import GradeTag from "./GradeTag.astro";
 import StatusIcon from "./StatusIcon.astro";
 import Tip from "./Tip.astro";
-import { REPORT_URL } from "../lib/links.ts";
+import { checkedOn } from "../lib/meta.ts";
 
 interface Props {
   p: Plugin;
@@ -51,14 +51,18 @@ const toneVars = (t?: string | null) =>
       ? "background:var(--accent-soft);color:var(--ink);border-color:var(--accent)"
       : "background:var(--surface);color:var(--ink);border-color:var(--line-strong)";
 const code = p.areas.filter((a) => ["code", "data", "caps"].includes(a.key));
-const setup = p.areas.filter((a) => !["code", "data", "caps"].includes(a.key));
-const groups: { title: string; hint: string; tip: string; areas: Area[] }[] = [
-
-  { title: "What we found in the code", hint: "Sets the grade", tip: FIXED_TIPS.found, areas: code },
-  { title: "Before you install", hint: "Shown, not graded", tip: FIXED_TIPS.before, areas: setup },
+// What you'll need has its own section on the page, so it isn't repeated here.
+const setup = p.areas.filter((a) => !["code", "data", "caps", "needs"].includes(a.key));
+const groups: { title: string; tip: string; areas: Area[] }[] = [
+  { title: "What we found in the code", tip: FIXED_TIPS.found, areas: code },
+  { title: "Before you install", tip: FIXED_TIPS.before, areas: setup },
 ];
+// Notices the page already makes elsewhere (Doesn't work with the current Zotero) aren't repeated.
+const notices = p.notices.filter((n) => !n.onPage);
 const k = p.gradeTone;
-const checked = testedText(p);
+// The code is checked every night; a live test, where there is one, has its own date.
+const checked = `code checked ${checkedOn(p)}`;
+const live = p.liveTest ? testedText(p).replace(/^Code checked · /, "") : null;
 // A developer's response sits under the finding it's about, pointing to the conversation.
 const AREA_OF: Record<string, string> = {
   "source-transparency": "code",
@@ -90,24 +94,24 @@ const responseFor = (key: string) => p.responses.findLast((r) => AREA_OF[r.about
       <span class="ladder-wrap"><GradeTag grade={p.grade} variant="ladder" size="sm" /></span>
     </div>
     <div class="because"><span class="muted">because </span><strong>{p.because}</strong></div>
-    <div class="next">{p.next}</div>
   </div>
   <div class="meta">
     {
       p.version && (
         <span>
           {p.fromUpdateAddress
-            ? `Applies to v${p.version}, the file its update address serves (newer than its latest GitHub release), first seen ${p.released}`
-            : `Applies to v${p.version}, released ${p.released}`}
+            ? `Applies to v${p.version}, the file its update address serves (newer than its latest GitHub release), first seen ${p.released}; ${checked}`
+            : `Applies to v${p.version}, released ${p.released}; ${checked}`}
         </span>
       )
     }
-    <span>{checked}</span>
+    {!p.version && <span>{checked.charAt(0).toUpperCase() + checked.slice(1)}</span>}
+    {live && <span>{live.charAt(0).toUpperCase() + live.slice(1)}</span>}
   </div>
   {
-    p.notices.length > 0 && (
+    notices.length > 0 && (
       <div class="notices">
-        {p.notices.map((n) => {
+        {notices.map((n) => {
           const [icon, t] = NOTICE[n.kind] ?? ["info", "plain"];
           return (
             <div class="notice" style={toneVars(t)}>
@@ -131,8 +135,7 @@ const responseFor = (key: string) => p.responses.findLast((r) => AREA_OF[r.about
     groups.map((g) => (
       <>
         <div class="ghead eyebrow">
-          <span>{g.title}</span>
-          <Tip text={g.tip} class="tip-end">{g.hint}</Tip>
+          <Tip text={g.tip} class="tip-start">{g.title}</Tip>
         </div>
         {g.areas.map((a) => {
           const lv = LV[a.level] ?? LV.info;
@@ -223,7 +226,7 @@ const responseFor = (key: string) => p.responses.findLast((r) => AREA_OF[r.about
     ))
   }
   <div class="foot">
-    <span class="links"><a href="/how-we-grade">How we grade</a><a href={REPORT_URL}>Report a problem</a></span>
+    <span class="links"><a href="/how-we-grade">How we grade</a></span>
   </div>
 </div>
 
@@ -278,11 +281,6 @@ const responseFor = (key: string) => p.responses.findLast((r) => AREA_OF[r.about
     font-weight: 650;
   }
   .muted {
-    color: var(--ink-2);
-  }
-  .next {
-    font-size: 14px;
-    line-height: 1.4;
     color: var(--ink-2);
   }
   .meta {
