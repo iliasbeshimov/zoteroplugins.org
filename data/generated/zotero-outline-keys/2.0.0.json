@@ -1,0 +1,293 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-outline-keys",
+ "repo": "huangwennan/zotero-outline-keys",
+ "version": "2.0.0",
+ "tag": "v2.0.0",
+ "releaseAuthor": "HUANGWennan",
+ "publishedAt": "2026-12-27T07:04:15Z",
+ "prerelease": false,
+ "asset": {
+  "name": "zotero-outline-keys-2.0.0.xpi",
+  "url": "https://github.com/HUANGWennan/zotero-outline-keys/releases/download/v2.0.0/zotero-outline-keys-2.0.0.xpi",
+  "size": 21487,
+  "sha256": "3e758a2c307ed7c9bcf40779b826e836469a5dc9bce5ce2d9069f9f2b99e2130",
+  "githubAssetId": 950850185,
+  "uploader": "HUANGWennan",
+  "uploadedAt": "2026-12-27T07:04:14Z",
+  "fetchedAt": "2026-12-27T07:35:01.444Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "zotero-outline-keys@huangwennan.github.io",
+  "name": "Zotero Notes Workbench · 笔记工作台",
+  "version": "2.0.0",
+  "updateUrl": "https://raw.githubusercontent.com/HUANGWennan/zotero-outline-keys/main/updates.json",
+  "strictMinVersion": "10.0",
+  "strictMaxVersion": "11.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 65529,
+   "sha256": "9783334a62cbb61b25c1f3147f8da2707fa8958d9b3d4d3135edb7eee1ac95b8"
+  },
+  {
+   "path": "heading-math.js",
+   "size": 1232,
+   "sha256": "6b0d6e0f298b8ee0e84e27a1a21f7f7f6c10acdba7ca78006d6fc4965e568e85"
+  },
+  {
+   "path": "manifest.json",
+   "size": 387,
+   "sha256": "c227c4fa5b87c3aafa921f3d2b98cabdb2bee37a9984cd66af22bdb20f87c6b7"
+  },
+  {
+   "path": "settings.js",
+   "size": 1626,
+   "sha256": "345a56367e70f790419c37d4c1ab5bd7c1576c593272308a973c8385bee6801b"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.4",
+  "analyzedAt": "2026-12-27T07:35:01.444Z",
+  "input": {
+   "slug": "zotero-outline-keys",
+   "version": "2.0.0",
+   "sha256": "3e758a2c307ed7c9bcf40779b826e836469a5dc9bce5ce2d9069f9f2b99e2130"
+  },
+  "coverage": {
+   "filesTotal": 4,
+   "filesAnalyzed": 3,
+   "filesSkipped": [
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 68387,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [],
+   "hosts": [],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "filesystem",
+    "occurrences": 6,
+    "inVendoredCodeOnly": false,
+    "codeKey": "f34d420022b4",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 1083,
+      "column": 61,
+      "snippet": "const home=PathUtils.homeDir || Services.dirsvc.get(\"Home\",Components.interfaces.nsIFile).path;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 1093,
+      "column": 16,
+      "snippet": "if(!await IOUtils.exists(path))return;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 1094,
+      "column": 37,
+      "snippet": "const current=JSON.parse(await IOUtils.readUTF8(path));",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 1095,
+      "column": 37,
+      "snippet": "if(current.nonce===owned)await IOUtils.remove(path,{ignoreAbsent:true});",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 1110,
+      "column": 40,
+      "snippet": "if(nonce!==record.nonce || !await IOUtils.exists(dir) || nonce!==record.nonce)return;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 1111,
+      "column": 12,
+      "snippet": "await IOUtils.writeUTF8(path,JSON.stringify(record),{tmpPath:PathUtils.join(dir,\"note-\"+record.nonce+\".tmp\")});",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "IOUtils",
+      "nsIFile"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 10,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://raw.githubusercontent.com/HUANGWennan/zotero-outline-keys/main/updates.json\"",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://raw.githubusercontent.com/HUANGWennan/zotero-outline-keys/main/updates.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-27T07:35:01.444Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the HUANGWennan account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-27T07:35:01.444Z",
+  "appliesTo": {
+   "slug": "zotero-outline-keys",
+   "version": "2.0.0",
+   "sha256": "3e758a2c307ed7c9bcf40779b826e836469a5dc9bce5ce2d9069f9f2b99e2130"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.4",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "11.0.0",
+   "inputHash": "a0edf3163684d2520e31b5b85d82b974bac6660e3ca7df6f658eecb00462b406"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address has no version for Zotero 11"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "no-network-found",
+    "hosts": [],
+    "concern": "none",
+    "label": "No web requests found",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NONE"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-27T07:04:15Z",
+    "lastCommitAt": "2026-12-27T07:04:11Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "11.0.0",
+     "major": 11,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "10.0.11",
+     "major": 10,
+     "status": "compatible"
+    },
+    "next": null,
+    "blockedByZotero": null,
+    "label": "Works with Zotero 11",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "low-concern",
+   "ruleId": "OV-LOW",
+   "drivers": []
+  }
+ }
+}

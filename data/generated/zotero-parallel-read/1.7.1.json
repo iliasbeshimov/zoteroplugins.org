@@ -1,0 +1,484 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-parallel-read",
+ "repo": "hanzoe/zotero-parallel-read",
+ "version": "1.7.1",
+ "tag": "v1.7.1",
+ "releaseAuthor": "Hanzoe",
+ "publishedAt": "2026-12-25T01:51:06Z",
+ "prerelease": false,
+ "asset": {
+  "name": "Zotero-Parallel-Read-1.7.1.xpi",
+  "url": "https://github.com/Hanzoe/zotero-parallel-read/releases/download/v1.7.1/Zotero-Parallel-Read-1.7.1.xpi",
+  "size": 50139,
+  "sha256": "c297f98f8e14a8ffa2468fb8707ee04ea792b59d858cc624082fd49379b1c093",
+  "githubAssetId": 937882379,
+  "uploader": "Hanzoe",
+  "uploadedAt": "2026-12-25T01:51:06Z",
+  "fetchedAt": "2026-12-27T07:35:01.444Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "parallel-read@local.zotero",
+  "name": "__MSG_name__",
+  "version": "1.7.1",
+  "description": "__MSG_description__",
+  "updateUrl": "https://parallel-read.invalid/updates.json",
+  "strictMinVersion": "10.0",
+  "strictMaxVersion": "10.9.9"
+ },
+ "files": [
+  {
+   "path": "_locales/en/messages.json",
+   "size": 190,
+   "sha256": "85675a1865e8ecc2e894e05d729083a53ca59b7db71c36a338fde55b2c657831"
+  },
+  {
+   "path": "_locales/zh_CN/messages.json",
+   "size": 193,
+   "sha256": "9438a33fb7c91af94d251863d3d041a0fe7535dd42bcc9abe9281f24e94e0678"
+  },
+  {
+   "path": "bootstrap.js",
+   "size": 145803,
+   "sha256": "56a401ffea8daa8a1e4c4a5bb764f949d562fa5f4bf880042b8c5ddee07c45a5"
+  },
+  {
+   "path": "manifest.json",
+   "size": 397,
+   "sha256": "d4ff76be1c9b1508a28d63b61dfd482bbe7d606bba885a542c042f69af8e1721"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.4",
+  "analyzedAt": "2026-12-27T07:35:01.444Z",
+  "input": {
+   "slug": "zotero-parallel-read",
+   "version": "1.7.1",
+   "sha256": "c297f98f8e14a8ffa2468fb8707ee04ea792b59d858cc624082fd49379b1c093"
+  },
+  "coverage": {
+   "filesTotal": 4,
+   "filesAnalyzed": 1,
+   "filesSkipped": [
+    {
+     "path": "_locales/en/messages.json",
+     "reason": "not-code"
+    },
+    {
+     "path": "_locales/zh_CN/messages.json",
+     "reason": "not-code"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 145803,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "zotero-http",
+     "occurrences": 2,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 345,
+       "column": 11,
+       "snippet": "r=await Zotero.HTTP.request('POST',API,{body:JSON.stringify(body),headers:{'Content-Type':'application/json',Authorization:'Bearer '+job.key},responseType:'json',timeout:90000,logBodyLength:0,follo",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 963,
+       "column": 19,
+       "snippet": "const r=await Zotero.HTTP.request('POST',TEXT_URL,{",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [
+    {
+     "host": "ark.cn-beijing.volces.com",
+     "category": "llm-provider",
+     "provider": "ByteDance Doubao (Volcano Engine)",
+     "flags": [
+      "china-only"
+     ],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 2,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 3,
+       "column": 10,
+       "snippet": "const API='https://ark.cn-beijing.volces.com/api/v3/chat/completions';",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 4,
+       "column": 13,
+       "snippet": "const ORIGIN='https://ark.cn-beijing.volces.com', REALM='Zotero Parallel Read';",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "edge.microsoft.com",
+     "category": "translation",
+     "provider": "Microsoft Edge Translate",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 939,
+       "column": 15,
+       "snippet": "const TEXT_URL='https://edge.microsoft.com/translate/translatetext?from=&to=zh-Hans&isEnterpriseClient=false';",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "filesystem",
+    "occurrences": 31,
+    "inVendoredCodeOnly": false,
+    "codeKey": "0dbca86cff22",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 306,
+      "column": 23,
+      "snippet": "if(!file||!(await IOUtils.exists(file))||(await IOUtils.stat(file)).size>30000000)continue;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 306,
+      "column": 53,
+      "snippet": "if(!file||!(await IOUtils.exists(file))||(await IOUtils.stat(file)).size>30000000)continue;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 307,
+      "column": 22,
+      "snippet": "const text=await IOUtils.readUTF8(file);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 1470,
+      "column": 22,
+      "snippet": "const meta=await IOUtils.stat(path);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 1476,
+      "column": 27,
+      "snippet": "const savedText=await IOUtils.readJSON(this.textPath).catch(()=>({}));",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 1482,
+      "column": 14,
+      "snippet": "if(await IOUtils.exists(this.path))this.cached=await IOUtils.readJSON(this.path).catch(()=>({}));",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 1482,
+      "column": 58,
+      "snippet": "if(await IOUtils.exists(this.path))this.cached=await IOUtils.readJSON(this.path).catch(()=>({}));",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 1486,
+      "column": 21,
+      "snippet": "const ink=await IOUtils.readJSON(this.inkPath).catch(()=>({}));",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 1490,
+      "column": 25,
+      "snippet": "this.captions=await IOUtils.readJSON(this.captionPath).catch(()=>({}));",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 1565,
+      "column": 11,
+      "snippet": "await IOUtils.makeDirectory(PathUtils.parent(path),{ignoreExisting:true});",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "zotero-data-dir",
+     "apis": [
+      "IOUtils"
+     ]
+    }
+   },
+   {
+    "id": "login-manager",
+    "occurrences": 7,
+    "inVendoredCodeOnly": false,
+    "codeKey": "fdcd861e2f30",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 330,
+      "column": 29,
+      "snippet": "function savedLogin(){return Services.logins.findLogins(ORIGIN,null,REALM).find(x=>x.username==='parallel-read')}",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 335,
+      "column": 8,
+      "snippet": "if(old)Services.logins.modifyLogin(old,login);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 336,
+      "column": 12,
+      "snippet": "else await Services.logins.addLoginAsync(login);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 2574,
+      "column": 73,
+      "snippet": "else if(pref('remember','0')==='1'){const old=savedLogin();if(old)Services.logins.removeLogin(old)}",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 2579,
+      "column": 68,
+      "snippet": "this.button(row,T('清除密钥'),()=>{try{const old=savedLogin();if(old)Services.logins.removeLogin(old);sessionKey='';save('remember','0');this.settings(true);this.status(T('已清除密钥。'))}catch{msg.textConte",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 2746,
+      "column": 36,
+      "snippet": "try{const old=savedLogin();if(old)Services.logins.removeLogin(old)}catch{}",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "nsILoginManager"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 10,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://parallel-read.invalid/updates.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://parallel-read.invalid/updates.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-27T07:35:01.444Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the Hanzoe account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-27T07:35:01.444Z",
+  "appliesTo": {
+   "slug": "zotero-parallel-read",
+   "version": "1.7.1",
+   "sha256": "c297f98f8e14a8ffa2468fb8707ee04ea792b59d858cc624082fd49379b1c093"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.4",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "11.0.0",
+   "inputHash": "5bb6441d673e435a13cb8f24137903b93a620b0673687e77357d663ec5cbf048"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "none",
+     "label": "Doesn't update automatically: the update address is a placeholder"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "named-third-parties",
+    "hosts": [
+     {
+      "category": "llm-provider",
+      "hosts": [
+       "ark.cn-beijing.volces.com"
+      ]
+     },
+     {
+      "category": "translation",
+      "hosts": [
+       "edge.microsoft.com"
+      ]
+     }
+    ],
+    "concern": "low",
+    "label": "Only contacts services we could identify",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NAMED"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     },
+     {
+      "id": "login-manager",
+      "label": "Uses Zotero's password manager",
+      "concern": "low"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-25T01:51:06Z",
+    "lastCommitAt": "2026-12-25T01:50:52Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "11.0.0",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "previous": {
+     "zoteroVersion": "10.0.11",
+     "major": 10,
+     "status": "compatible"
+    },
+    "next": null,
+    "blockedByZotero": null,
+    "label": "Doesn't work with Zotero 11; works with Zotero 10",
+    "concern": "high"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "low-concern",
+   "ruleId": "OV-LOW",
+   "drivers": []
+  }
+ }
+}

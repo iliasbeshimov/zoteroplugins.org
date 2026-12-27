@@ -1,0 +1,416 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-pdf-autofill",
+ "repo": "izjxnxn/zotero-pdf-autofill",
+ "version": "2.0.0",
+ "tag": "v2.0.0",
+ "releaseAuthor": "izjxnxn",
+ "publishedAt": "2026-12-25T07:26:27Z",
+ "prerelease": false,
+ "asset": {
+  "name": "PDF-AutoFill-2.0.0.xpi",
+  "url": "https://github.com/izjxnxn/zotero-pdf-autofill/releases/download/v2.0.0/PDF-AutoFill-2.0.0.xpi",
+  "size": 24823,
+  "sha256": "3a1879808ba85f9971fe83fc3853b872c41cb5809ea5711b2d5695d17927a8c4",
+  "githubAssetId": 939219658,
+  "uploader": "izjxnxn",
+  "uploadedAt": "2026-12-25T07:26:25Z",
+  "fetchedAt": "2026-12-27T07:35:01.444Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "pdf-autofill@zotero-addon.invalid",
+  "name": "PDF AutoFill for Zotero",
+  "version": "2.0.0",
+  "description": "Matches new standalone PDFs to existing records or creates parent items after Zotero recognition finishes.",
+  "homepageUrl": "https://github.com/izjxnxn/zotero-pdf-autofill",
+  "updateUrl": "https://raw.githubusercontent.com/izjxnxn/zotero-pdf-autofill/main/updates.json",
+  "strictMinVersion": "11.0",
+  "strictMaxVersion": "11.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 19394,
+   "sha256": "a8d1b8d6b27601b3cd9c69d80ad51b46d8e12a021e1596fd4cda7f254c568513"
+  },
+  {
+   "path": "LICENSE",
+   "size": 4563,
+   "sha256": "ffcca38841adb694b6f380647e15f17c446a4d1656fed51a1e2041d064c94cc8"
+  },
+  {
+   "path": "manifest.json",
+   "size": 552,
+   "sha256": "380cc0ad17e7ad358380d97483d805e85393df50f4482a23d0145b6850be6d38"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.4",
+  "analyzedAt": "2026-12-27T07:35:01.444Z",
+  "input": {
+   "slug": "zotero-pdf-autofill",
+   "version": "2.0.0",
+   "sha256": "3a1879808ba85f9971fe83fc3853b872c41cb5809ea5711b2d5695d17927a8c4"
+  },
+  "coverage": {
+   "filesTotal": 3,
+   "filesAnalyzed": 1,
+   "filesSkipped": [
+    {
+     "path": "LICENSE",
+     "reason": "not-code"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 19394,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "zotero-http",
+     "occurrences": 1,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 266,
+       "column": 12,
+       "snippet": "await Zotero.HTTP.request(\"GET\", url, {",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [
+    {
+     "host": "api.crossref.org",
+     "category": "scholarly-api",
+     "provider": "Crossref",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 276,
+       "column": 32,
+       "snippet": "const raw = await request(\"https://api.crossref.org/works/\" + encodeURIComponent(doi));",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "api.datacite.org",
+     "category": "scholarly-api",
+     "provider": "DataCite",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 286,
+       "column": 8,
+       "snippet": "\"https://api.datacite.org/dois/10.48550/arxiv.\" + encodeURIComponent(p.arxiv),",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "arxiv.org",
+     "category": "scholarly-api",
+     "provider": "arXiv",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 191,
+       "column": 11,
+       "snippet": "url: \"https://arxiv.org/abs/\" + id,",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "doi.org",
+     "category": "scholarly-api",
+     "provider": "DOI resolver",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 152,
+       "column": 41,
+       "snippet": "const fields = { title, DOI: doi, url: \"https://doi.org/\" + doi };",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "filesystem",
+    "occurrences": 8,
+    "inVendoredCodeOnly": false,
+    "codeKey": "22eb9366baa0",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 343,
+      "column": 39,
+      "snippet": "entry = { path, size: (await IOUtils.stat(path)).size };",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 346,
+      "column": 42,
+      "snippet": "if (entry.size === size && (await IOUtils.computeHexDigest(path, \"sha256\")) === hash)",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 366,
+      "column": 16,
+      "snippet": ".then(() => IOUtils.writeJSON(pathQueue, snapshot, { tmpPath: pathQueue + \".tmp\" }))",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 414,
+      "column": 21,
+      "snippet": "const stat = await IOUtils.stat(path);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 415,
+      "column": 21,
+      "snippet": "const hash = await IOUtils.computeHexDigest(path, \"sha256\");",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 429,
+      "column": 41,
+      "snippet": "if (a.getFilePath() !== path || (await IOUtils.computeHexDigest(path, \"sha256\")) !== hash) {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 536,
+      "column": 23,
+      "snippet": "const saved = (await IOUtils.exists(pathQueue)) ? await IOUtils.readJSON(pathQueue) : [];",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 536,
+      "column": 58,
+      "snippet": "const saved = (await IOUtils.exists(pathQueue)) ? await IOUtils.readJSON(pathQueue) : [];",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "IOUtils"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 10,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://raw.githubusercontent.com/izjxnxn/zotero-pdf-autofill/main/updates.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://raw.githubusercontent.com/izjxnxn/zotero-pdf-autofill/main/updates.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-27T07:35:01.444Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the izjxnxn account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-27T07:35:01.444Z",
+  "appliesTo": {
+   "slug": "zotero-pdf-autofill",
+   "version": "2.0.0",
+   "sha256": "3a1879808ba85f9971fe83fc3853b872c41cb5809ea5711b2d5695d17927a8c4"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.4",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "11.0.0",
+   "inputHash": "36ac284c4daa9fd62797b2ecefdbc2d70abbce3cfcfd488d9fd2db6ab6d1b8bf"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers this version"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "named-third-parties",
+    "hosts": [
+     {
+      "category": "scholarly-api",
+      "hosts": [
+       "api.crossref.org",
+       "api.datacite.org",
+       "arxiv.org",
+       "doi.org"
+      ],
+      "unconfirmed": [
+       "arxiv.org",
+       "doi.org"
+      ]
+     }
+    ],
+    "concern": "low",
+    "label": "Only contacts services we could identify",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NAMED"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-25T07:26:27Z",
+    "lastCommitAt": "2026-12-25T07:26:04Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "11.0.0",
+     "major": 11,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "10.0.11",
+     "major": 10,
+     "status": "incompatible"
+    },
+    "next": null,
+    "blockedByZotero": null,
+    "label": "Works with Zotero 11",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "low-concern",
+   "ruleId": "OV-LOW",
+   "drivers": []
+  }
+ }
+}

@@ -1,0 +1,314 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-notes-mcp",
+ "repo": "huangwennan/zotero-notes-mcp",
+ "version": "1.0.3",
+ "tag": "v1.0.3",
+ "releaseAuthor": "HUANGWennan",
+ "publishedAt": "2026-12-27T07:04:21Z",
+ "prerelease": false,
+ "asset": {
+  "name": "zotero-notes-mcp-1.0.3.xpi",
+  "url": "https://github.com/HUANGWennan/zotero-notes-mcp/releases/download/v1.0.3/zotero-notes-mcp-1.0.3.xpi",
+  "size": 3052,
+  "sha256": "badf8f37ba5ea15c13b82b1330768aa41777fda9c611f787f91c25419a6b382c",
+  "githubAssetId": 950850469,
+  "uploader": "HUANGWennan",
+  "uploadedAt": "2026-12-27T07:04:20Z",
+  "fetchedAt": "2026-12-27T07:35:01.444Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "zotero-notes-mcp@huangwennan.github.io",
+  "name": "Zotero Notes MCP",
+  "version": "1.0.3",
+  "description": "Authenticated local note operations",
+  "updateUrl": "https://raw.githubusercontent.com/HUANGWennan/zotero-notes-mcp/main/updates.json",
+  "strictMinVersion": "10.0",
+  "strictMaxVersion": "11.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 6354,
+   "sha256": "fb8e16f526f2264a48296aeb5c2875b6eec94f0ce7328806b6e9db85739c7d4c"
+  },
+  {
+   "path": "manifest.json",
+   "size": 412,
+   "sha256": "e947856e44815997ae5d8632a03c21fb7100a27d85feb3b274a4741f60c3e661"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.4",
+  "analyzedAt": "2026-12-27T07:35:01.444Z",
+  "input": {
+   "slug": "zotero-notes-mcp",
+   "version": "1.0.3",
+   "sha256": "badf8f37ba5ea15c13b82b1330768aa41777fda9c611f787f91c25419a6b382c"
+  },
+  "coverage": {
+   "filesTotal": 2,
+   "filesAnalyzed": 1,
+   "filesSkipped": [
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 6354,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [],
+   "hosts": [],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "filesystem",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "0f3385a78b25",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 3,
+      "column": 58,
+      "snippet": "const base=w=>w.PathUtils.join(Services.dirsvc.get(\"Home\",Ci.nsIFile).path,\".local\",\"share\",\"zotero-notes-mcp\");",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 29,
+      "column": 78,
+      "snippet": "const w=Zotero.getMainWindow(),p=w.PathUtils.join(Services.dirsvc.get(\"Home\",Ci.nsIFile).path,\".local\",\"share\",\"zotero-notes-mcp\",\"token\");",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "nsIFile"
+     ]
+    }
+   },
+   {
+    "id": "local-http-server",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "codeKey": "ad751b6addd9",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 37,
+      "column": 1,
+      "snippet": "Zotero.Server.Endpoints[path]=E;",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "endpoints": [
+      "/zotero-notes-mcp/v1"
+     ],
+     "apis": [
+      "Zotero.Server.Endpoints"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 9,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://raw.githubusercontent.com/HUANGWennan/zotero-notes-mcp/main/updates.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://raw.githubusercontent.com/HUANGWennan/zotero-notes-mcp/main/updates.json"
+    }
+   },
+   {
+    "id": "server-edits-library",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "a76f9a23cd79",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 37,
+      "column": 1,
+      "snippet": "Zotero.Server.Endpoints[path]=E;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 72,
+      "column": 26,
+      "snippet": "t.setNote(a.html);await t.saveTx();return info(t);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "endpoints": [
+      "/zotero-notes-mcp/v1"
+     ]
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-27T07:35:01.444Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the HUANGWennan account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-27T07:35:01.444Z",
+  "appliesTo": {
+   "slug": "zotero-notes-mcp",
+   "version": "1.0.3",
+   "sha256": "badf8f37ba5ea15c13b82b1330768aa41777fda9c611f787f91c25419a6b382c"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.4",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "11.0.0",
+   "inputHash": "3bc20541ac87cee09ec3ea39ee5a85cd2dc1cdb8d198255921e36b1fc39da95c"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address has no version for Zotero 11"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "no-network-found",
+    "hosts": [],
+    "concern": "none",
+    "label": "No web requests found",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NONE"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     },
+     {
+      "id": "server-edits-library",
+      "label": "Other programs on this computer can change your library through it",
+      "concern": "low"
+     },
+     {
+      "id": "local-http-server",
+      "label": "Lets programs on this computer connect through Zotero's built-in server",
+      "concern": "none"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-27T07:04:21Z",
+    "lastCommitAt": "2026-12-27T07:04:16Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "11.0.0",
+     "major": 11,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "10.0.11",
+     "major": 10,
+     "status": "compatible"
+    },
+    "next": null,
+    "blockedByZotero": null,
+    "label": "Works with Zotero 11",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "low-concern",
+   "ruleId": "OV-LOW",
+   "drivers": []
+  }
+ }
+}

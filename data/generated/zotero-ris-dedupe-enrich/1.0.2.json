@@ -1,0 +1,493 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-ris-dedupe-enrich",
+ "repo": "ngokngo/zotero-ris-dedupe-enrich",
+ "version": "1.0.2",
+ "tag": "v1.0.2",
+ "releaseAuthor": "github-actions[bot]",
+ "publishedAt": "2026-12-23T10:22:53Z",
+ "prerelease": false,
+ "asset": {
+  "name": "zotero-ris-dedupe-enrich.xpi",
+  "url": "https://github.com/NgokNgo/zotero-ris-dedupe-enrich/releases/download/v1.0.2/zotero-ris-dedupe-enrich.xpi",
+  "size": 17499,
+  "sha256": "5d8895512feff85eb3712fc8780f2e655c81115e3be21f826d6b74b37a3c4736",
+  "githubAssetId": 927304380,
+  "uploader": "github-actions[bot]",
+  "uploadedAt": "2026-12-23T10:22:53Z",
+  "fetchedAt": "2026-12-27T07:35:01.444Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "zotero-ris-dedupe-enrich@local",
+  "name": "Zotero RIS Dedupe & Enrich",
+  "version": "1.0.2",
+  "description": "Dedupe RIS imports to avoid conflicts with Ethereal Style/Reading Flow, and enrich metadata without overwriting existing fields.",
+  "homepageUrl": "https://github.com/NgokNgo/zotero-ris-dedupe-enrich",
+  "updateUrl": "https://github.com/NgokNgo/zotero-ris-dedupe-enrich/releases/latest/download/updates.json",
+  "strictMinVersion": "7.0",
+  "strictMaxVersion": "10.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 68805,
+   "sha256": "a1f979f6a8702373c53460238ceba7a80ad189e138f83ebdf89f22f38f46cd77"
+  },
+  {
+   "path": "manifest.json",
+   "size": 630,
+   "sha256": "a3eca54c3b96debcd5a052dcd45f70d74cd9d4c5d4a577bd3e87c213dc8bae40"
+  },
+  {
+   "path": "prefs.js",
+   "size": 463,
+   "sha256": "4b31b1f106d626e39e31e038bcc56e7a35817691514d845008ebea2b320dec4d"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.4",
+  "analyzedAt": "2026-12-27T07:35:01.444Z",
+  "input": {
+   "slug": "zotero-ris-dedupe-enrich",
+   "version": "1.0.2",
+   "sha256": "5d8895512feff85eb3712fc8780f2e655c81115e3be21f826d6b74b37a3c4736"
+  },
+  "coverage": {
+   "filesTotal": 3,
+   "filesAnalyzed": 2,
+   "filesSkipped": [
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 69268,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "zotero-http",
+     "occurrences": 1,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 339,
+       "column": 26,
+       "snippet": "const xhr = await Zotero.HTTP.request(\"GET\", url, {",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [
+    {
+     "host": "api.crossref.org",
+     "category": "scholarly-api",
+     "provider": "Crossref",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 458,
+       "column": 14,
+       "snippet": "let url = `https://api.crossref.org/works/${encodeURIComponent(doi)}`;",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "api.semanticscholar.org",
+     "category": "scholarly-api",
+     "provider": "Semantic Scholar",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 583,
+       "column": 16,
+       "snippet": "const url = `https://api.semanticscholar.org/graph/v1/paper/${paperId}?fields=${fields}`;",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "arxiv.org",
+     "category": "scholarly-api",
+     "provider": "arXiv",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 2,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 473,
+       "column": 17,
+       "snippet": "var ARXIV_NS = \"http://arxiv.org/schemas/atom\";",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 532,
+       "column": 21,
+       "snippet": "url: arxivId ? `https://arxiv.org/abs/${arxivId}` : idUrl || void 0,",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "doi.org",
+     "category": "scholarly-api",
+     "provider": "DOI resolver",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 6,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 450,
+       "column": 45,
+       "snippet": "url: msg.URL ? String(msg.URL) : doi ? `https://doi.org/${doi}` : void 0,",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 1499,
+       "column": 50,
+       "snippet": "const url = metadata.url || record.urls[0] || `https://doi.org/${doi}`;",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 1600,
+       "column": 37,
+       "snippet": "url: record.urls[0] || `https://doi.org/${doi}`,",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 1612,
+       "column": 37,
+       "snippet": "url: record.urls[0] || `https://doi.org/${doi}`,",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 1625,
+       "column": 37,
+       "snippet": "url: record.urls[0] || `https://doi.org/${doi}`,",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 1643,
+       "column": 37,
+       "snippet": "url: record.urls[0] || `https://doi.org/${doi}`,",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "export.arxiv.org",
+     "category": "scholarly-api",
+     "provider": "arXiv",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 540,
+       "column": 16,
+       "snippet": "const url = `https://export.arxiv.org/api/query?id_list=${encodeURIComponent(id)}`;",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "credential-storage",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "prefs.js",
+      "line": 5,
+      "column": 0,
+      "snippet": "pref(\"extensions.zotero-ris-dedupe-enrich.semanticScholarApiKey\", \"\");",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "prefKeys": [
+      "extensions.zotero-ris-dedupe-enrich.semanticScholarApiKey"
+     ],
+     "apis": [
+      "preferences"
+     ]
+    }
+   },
+   {
+    "id": "filesystem",
+    "occurrences": 6,
+    "inVendoredCodeOnly": false,
+    "codeKey": "1fb1d6767ef8",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 230,
+      "column": 60,
+      "snippet": "if (typeof IOUtils !== \"undefined\" && IOUtils && typeof IOUtils.readUTF8 === \"function\") {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 231,
+      "column": 19,
+      "snippet": "text = await IOUtils.readUTF8(path);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 233,
+      "column": 19,
+      "snippet": "text = await Zotero.File.getContentsAsync(path);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 238,
+      "column": 60,
+      "snippet": "if (typeof IOUtils !== \"undefined\" && IOUtils && typeof IOUtils.writeUTF8 === \"function\") {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 239,
+      "column": 12,
+      "snippet": "await IOUtils.writeUTF8(path, text);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 241,
+      "column": 12,
+      "snippet": "await Zotero.File.putContentsAsync(path, text);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "zotero-data-dir",
+     "apis": [
+      "IOUtils",
+      "Zotero.File"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 11,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://github.com/NgokNgo/zotero-ris-dedupe-enrich/releases/latest/download/updates.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://github.com/NgokNgo/zotero-ris-dedupe-enrich/releases/latest/download/updates.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-27T07:35:01.444Z",
+  "level": "plausible",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The release file was uploaded by the project's automated GitHub build. We haven't yet rebuilt it from the source to compare."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-27T07:35:01.444Z",
+  "appliesTo": {
+   "slug": "zotero-ris-dedupe-enrich",
+   "version": "1.0.2",
+   "sha256": "5d8895512feff85eb3712fc8780f2e655c81115e3be21f826d6b74b37a3c4736"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.4",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "11.0.0",
+   "inputHash": "8448213cba8542be7230478b24eb6d11bc0174e097e1dc1c593a7b1f58d6103d"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "plausible",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers this version"
+    },
+    "partialAnalysis": null,
+    "concern": "low",
+    "label": "Readable code, uploaded by the project's automated GitHub build",
+    "drivers": [
+     "ST-PLAUSIBLE"
+    ]
+   },
+   "dataSharing": {
+    "value": "named-third-parties",
+    "hosts": [
+     {
+      "category": "scholarly-api",
+      "hosts": [
+       "api.crossref.org",
+       "api.semanticscholar.org",
+       "arxiv.org",
+       "doi.org",
+       "export.arxiv.org"
+      ],
+      "unconfirmed": [
+       "arxiv.org",
+       "doi.org"
+      ]
+     }
+    ],
+    "concern": "low",
+    "label": "Only contacts services we could identify",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NAMED"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "credential-storage",
+      "label": "Stores API keys or passwords",
+      "concern": "low"
+     },
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-23T10:22:53Z",
+    "lastCommitAt": "2026-12-23T10:19:51Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "11.0.0",
+     "major": 11,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "10.0.11",
+     "major": 10,
+     "status": "compatible"
+    },
+    "next": null,
+    "blockedByZotero": null,
+    "label": "Works with Zotero 11",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "low-concern",
+   "ruleId": "OV-LOW",
+   "drivers": []
+  }
+ }
+}

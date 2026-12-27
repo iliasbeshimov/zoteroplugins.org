@@ -1,0 +1,794 @@
+{
+ "schemaVersion": 1,
+ "slug": "better-reading-for-zotero",
+ "repo": "rzz123/better-reading-for-zotero",
+ "version": "1.5.1",
+ "tag": "v1.5.1",
+ "releaseAuthor": "RzZ123",
+ "publishedAt": "2026-12-26T10:06:41Z",
+ "prerelease": false,
+ "asset": {
+  "name": "Paperleaf-1.5.1.xpi",
+  "url": "https://github.com/RzZ123/Better-Reading-for-Zotero/releases/download/v1.5.1/Paperleaf-1.5.1.xpi",
+  "size": 228405,
+  "sha256": "e1205f21164fa29dd1278775e47416b92f8bab978ca577b844bf4283fec299cc",
+  "githubAssetId": 945719118,
+  "uploader": "RzZ123",
+  "uploadedAt": "2026-12-26T10:03:31Z",
+  "fetchedAt": "2026-12-27T07:35:01.444Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "paperleaf@yanjian.local",
+  "name": "研笺 · Paperleaf",
+  "version": "1.5.1",
+  "description": "多篇问答与本组对话历史、PDF 本文对话、ChatGPT 跨重启全文续问、划词翻译与公式排版、Zotero 笔记。",
+  "updateUrl": "https://paperleaf.invalid/updates.json",
+  "strictMinVersion": "10.0",
+  "strictMaxVersion": "10.0.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 719832,
+   "sha256": "fb717c7110a90175d27f404434a7d5928db4e1562259b3a99fec358bdb367fbd"
+  },
+  {
+   "path": "icon.svg",
+   "size": 401,
+   "sha256": "2e65dbf34b0d52806e443b84cdb62e4912bc81bc403e34831712dcd239d04141"
+  },
+  {
+   "path": "manifest.json",
+   "size": 544,
+   "sha256": "011faff891dbc775c42900b70972a45bdd5eb5d2a6861bc7a20913c95f455de9"
+  },
+  {
+   "path": "THIRD-PARTY-NOTICES.txt",
+   "size": 2336,
+   "sha256": "9e8071a3b9ec90185a13f831b01b7bff345ba757af54047a2707e673f3b8381f"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.4",
+  "analyzedAt": "2026-12-27T07:35:01.444Z",
+  "input": {
+   "slug": "better-reading-for-zotero",
+   "version": "1.5.1",
+   "sha256": "e1205f21164fa29dd1278775e47416b92f8bab978ca577b844bf4283fec299cc"
+  },
+  "coverage": {
+   "filesTotal": 4,
+   "filesAnalyzed": 1,
+   "filesSkipped": [
+    {
+     "path": "icon.svg",
+     "reason": "not-code"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    },
+    {
+     "path": "THIRD-PARTY-NOTICES.txt",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 719832,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": [
+    {
+     "name": "katex",
+     "version": "0.19.2",
+     "versionFrom": "constant",
+     "files": [
+      "bootstrap.js"
+     ],
+     "identifiedBy": "hash",
+     "match": "partial",
+     "unmatched": [
+      {
+       "file": "bootstrap.js",
+       "line": 23,
+       "snippet": "chema_names:Object.keys(this.__schemas__)})),this}normalize(e){e.schema||(e.url=`http://${e.url}`),e.schema===`mailto:`&&!/^mailto:/i.test(e.url)&&(e.url=`mailto:${e.url}`)}},J=0x7fffffff,Y=36,er=1,X="
+      },
+      {
+       "file": "bootstrap.js",
+       "line": 2221,
+       "snippet": "const base=\"https://api.openai.com/v1\",filesURL=base+\"/files\";"
+      },
+      {
+       "file": "bootstrap.js",
+       "line": 2247,
+       "snippet": "path=await item.getFilePathAsync();stat=await IOUtils.stat(path);"
+      },
+      {
+       "file": "bootstrap.js",
+       "line": 2254,
+       "snippet": "try{bytes=await IOUtils.read(path,{maxBytes:50000000});}"
+      }
+     ]
+    }
+   ]
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "fetch",
+     "occurrences": 2,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 293,
+       "column": 27,
+       "snippet": "const response=await fetch(url,{...options,signal:job.controller.signal,credentials:\"omit\",redirect:\"error\",",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [
+    {
+     "host": "127.0.0.1",
+     "category": "localhost",
+     "provider": "This computer",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 3,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 42,
+       "column": 11,
+       "snippet": "fail(\"远程服务请使用 HTTPS。本机可用 http://localhost 或 http://127.0.0.1。\");",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 901,
+       "column": 27,
+       "snippet": "const redirect_uri=\"http://127.0.0.1:\"+server.identity.primaryPort+\"/auth/callback\";",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 2865,
+       "column": 61,
+       "snippet": "openai:[\"https://api.openai.com/v1\",\"chat-latest\"],ollama:[\"http://127.0.0.1:11434/v1\",\"\"]",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "ai.youdao.com",
+     "category": "unknown",
+     "flags": [],
+     "usage": "link",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 3355,
+       "column": 67,
+       "snippet": "on(\"api-help\",()=>Zotero.launchURL(this.s.engine===\"youdaoapi\"?\"https://ai.youdao.com/DOCSIRMA/html/trans/api/wbfy/index.html\":\"https://docs.cloud.google.com/translate/docs/reference/rest/v2/trans",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "api.deepseek.com",
+     "category": "llm-provider",
+     "provider": "DeepSeek",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 2864,
+       "column": 43,
+       "snippet": "chatgpt:[\"\",\"\"],custom:[\"\",\"\"],deepseek:[\"https://api.deepseek.com\",\"deepseek-flash\"],",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "api.openai.com",
+     "category": "llm-provider",
+     "provider": "OpenAI",
+     "flags": [
+      "blocked-in-mainland-china"
+     ],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 6,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 73,
+       "column": 21,
+       "snippet": "const api=isChat?\"https://api.openai.com/v1/responses\":endpoint(input.api);",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 776,
+       "column": 80,
+       "snippet": "const issuer=\"https://auth.openai.com\", base=issuer+\"/api/accounts\", resource=\"https://api.openai.com/v1\";",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 2059,
+       "column": 17,
+       "snippet": "const endpoint=\"wss://api.openai.com/v1/responses\";",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 2060,
+       "column": 18,
+       "snippet": "const handshake=\"https://api.openai.com/v1/responses\";",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 2221,
+       "column": 13,
+       "snippet": "const base=\"https://api.openai.com/v1\",filesURL=base+\"/files\";",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 2865,
+       "column": 10,
+       "snippet": "openai:[\"https://api.openai.com/v1\",\"chat-latest\"],ollama:[\"http://127.0.0.1:11434/v1\",\"\"]",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "auth.openai.com",
+     "category": "llm-provider",
+     "provider": "OpenAI sign-in",
+     "flags": [
+      "account-oauth",
+      "blocked-in-mainland-china"
+     ],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 776,
+       "column": 15,
+       "snippet": "const issuer=\"https://auth.openai.com\", base=issuer+\"/api/accounts\", resource=\"https://api.openai.com/v1\";",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "chatgpt.com",
+     "category": "llm-provider",
+     "provider": "OpenAI ChatGPT",
+     "flags": [],
+     "usage": "link",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 778,
+       "column": 14,
+       "snippet": "const usage=\"https://chatgpt.com/settings/usage\";",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "docs.cloud.google.com",
+     "category": "unknown",
+     "flags": [],
+     "usage": "link",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 3355,
+       "column": 131,
+       "snippet": "e===\"youdaoapi\"?\"https://ai.youdao.com/DOCSIRMA/html/trans/api/wbfy/index.html\":\"https://docs.cloud.google.com/translate/docs/reference/rest/v2/translate\"));",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "localhost",
+     "category": "localhost",
+     "provider": "This computer",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 42,
+       "column": 11,
+       "snippet": "fail(\"远程服务请使用 HTTPS。本机可用 http://localhost 或 http://127.0.0.1。\");",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "openapi.youdao.com",
+     "category": "translation",
+     "provider": "Youdao",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 705,
+       "column": 45,
+       "snippet": "const data=await Transport.request(job,\"https://openapi.youdao.com/api\",Transport.post(body));",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "translation.googleapis.com",
+     "category": "translation",
+     "provider": "Google Cloud Translation",
+     "flags": [
+      "blocked-in-mainland-china"
+     ],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 717,
+       "column": 45,
+       "snippet": "const data=await Transport.request(job,\"https://translation.googleapis.com/language/translate/v2\",",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [
+    {
+     "pattern": "http://<expr>",
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 23,
+       "column": 44114,
+       "snippet": "chema_names:Object.keys(this.__schemas__)})),this}normalize(e){e.schema||(e.url=`http://${e.url}`),e.schema===`mailto:`&&!/^mailto:/i.test(e.url)&&(e.url=`mailto:${e.url}`)}},J=0x7fffffff,Y=36,er=1,X=",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "configurableEndpoints": [
+    {
+     "prefKey": "extensions.paperleaf.chatgpt.host",
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 789,
+       "column": 11,
+       "snippet": "let id=Services.prefs.getStringPref(hostPref,\"\");",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "clipboard",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "85d14d448969",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 1381,
+      "column": 23,
+      "snippet": "Components.classes[\"@mozilla.org/widget/clipboardhelper;1\"]",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 1382,
+      "column": 18,
+      "snippet": ".getService(Components.interfaces.nsIClipboardHelper).copyString(text);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "clipboard"
+     ]
+    }
+   },
+   {
+    "id": "filesystem",
+    "occurrences": 4,
+    "inVendoredCodeOnly": false,
+    "codeKey": "d30348ca9068",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 1274,
+      "column": 23,
+      "snippet": "const stat=await IOUtils.stat(path);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 1842,
+      "column": 12,
+      "snippet": "await IOUtils.setPermissions(path,0o600);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 2247,
+      "column": 52,
+      "snippet": "path=await item.getFilePathAsync();stat=await IOUtils.stat(path);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 2254,
+      "column": 20,
+      "snippet": "try{bytes=await IOUtils.read(path,{maxBytes:50000000});}",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "IOUtils"
+     ]
+    }
+   },
+   {
+    "id": "login-manager",
+    "occurrences": 5,
+    "inVendoredCodeOnly": false,
+    "codeKey": "8d6b80329c36",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 219,
+      "column": 16,
+      "snippet": "try {return Services.logins.findLogins(host,null,realms[domain]);}",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 230,
+      "column": 17,
+      "snippet": "try {if(old) Services.logins.removeLogin(old);}",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 243,
+      "column": 14,
+      "snippet": "if(old) Services.logins.modifyLogin(old,entry);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 244,
+      "column": 17,
+      "snippet": "else await Services.logins.addLoginAsync(entry);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 251,
+      "column": 42,
+      "snippet": "for(const entry of entries(domain)) Services.logins.removeLogin(entry);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "nsILoginManager"
+     ]
+    }
+   },
+   {
+    "id": "own-database",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "codeKey": "0c633d194458",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 1840,
+      "column": 19,
+      "snippet": "const db=await Sqlite.openConnection({path});",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "mozIStorageService"
+     ]
+    }
+   },
+   {
+    "id": "own-server",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "codeKey": "670c60fd8582",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 883,
+      "column": 54,
+      "snippet": "const {HttpServer}=ChromeUtils.importESModule(\"chrome://remote/content/server/httpd.sys.mjs\");",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "httpd.js"
+     ],
+     "web": "any"
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 16,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://paperleaf.invalid/updates.json\"",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://paperleaf.invalid/updates.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-27T07:35:01.444Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the RzZ123 account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-27T07:35:01.444Z",
+  "appliesTo": {
+   "slug": "better-reading-for-zotero",
+   "version": "1.5.1",
+   "sha256": "e1205f21164fa29dd1278775e47416b92f8bab978ca577b844bf4283fec299cc"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.4",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "11.0.0",
+   "inputHash": "115115803e8abc5685d84ab1d348c642dbae2fb1e91f196f302069c2de8db439"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "none",
+     "label": "Doesn't update automatically: the update address is a placeholder"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "named-third-parties",
+    "hosts": [
+     {
+      "category": "llm-provider",
+      "hosts": [
+       "api.deepseek.com",
+       "api.openai.com",
+       "auth.openai.com"
+      ],
+      "unconfirmed": [
+       "api.deepseek.com",
+       "api.openai.com",
+       "auth.openai.com"
+      ]
+     },
+     {
+      "category": "localhost",
+      "hosts": [
+       "127.0.0.1",
+       "localhost"
+      ],
+      "unconfirmed": [
+       "127.0.0.1",
+       "localhost"
+      ]
+     },
+     {
+      "category": "translation",
+      "hosts": [
+       "openapi.youdao.com",
+       "translation.googleapis.com"
+      ],
+      "unconfirmed": [
+       "openapi.youdao.com",
+       "translation.googleapis.com"
+      ]
+     }
+    ],
+    "concern": "low",
+    "label": "Its code only names services we could identify",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NAMED"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "clipboard",
+      "label": "Uses the clipboard",
+      "concern": "low"
+     },
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     },
+     {
+      "id": "login-manager",
+      "label": "Uses Zotero's password manager",
+      "concern": "low"
+     },
+     {
+      "id": "own-database",
+      "label": "Keeps its own database file",
+      "concern": "low"
+     },
+     {
+      "id": "own-server",
+      "label": "Runs its own server for programs on this computer",
+      "concern": "low"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-26T10:06:41Z",
+    "lastCommitAt": "2026-12-26T10:13:19Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "11.0.0",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "previous": {
+     "zoteroVersion": "10.0.11",
+     "major": 10,
+     "status": "compatible"
+    },
+    "next": null,
+    "blockedByZotero": null,
+    "label": "Doesn't work with Zotero 11; works with Zotero 10",
+    "concern": "high"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "low-concern",
+   "ruleId": "OV-LOW",
+   "drivers": []
+  }
+ }
+}

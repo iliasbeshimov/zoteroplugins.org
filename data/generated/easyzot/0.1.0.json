@@ -1,0 +1,344 @@
+{
+ "schemaVersion": 1,
+ "slug": "easyzot",
+ "repo": "rimagination/easyzot",
+ "version": "0.1.0",
+ "tag": "v0.1.0",
+ "releaseAuthor": "Rimagination",
+ "publishedAt": "2026-12-21T12:55:21Z",
+ "prerelease": false,
+ "asset": {
+  "name": "EasyZot-Native-0.1.0.xpi",
+  "url": "https://github.com/Rimagination/easyzot/releases/download/v0.1.0/EasyZot-Native-0.1.0.xpi",
+  "size": 21210,
+  "sha256": "8f46853fbb797ec91c01e31c6ffa4479377fecb3a4acc70379e67b1ad90b2023",
+  "githubAssetId": 916043371,
+  "uploader": "Rimagination",
+  "uploadedAt": "2026-12-21T13:38:55Z",
+  "fetchedAt": "2026-12-27T07:35:01.444Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "zot10-native@local.invalid",
+  "name": "EasyZot",
+  "version": "0.1.0",
+  "description": "为 EasyZot 增加 PDF 链接、原生查重与合并、WebDAV 附件核查和恢复。",
+  "updateUrl": "https://easyzot.invalid/updates.json",
+  "strictMinVersion": "10.0",
+  "strictMaxVersion": "10.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 29521,
+   "sha256": "b565aa0f60c3b0fcf2bda03d5909156babf429cd4782bf18b4b755947fb06f75"
+  },
+  {
+   "path": "icons/easyzot-48.png",
+   "size": 2538,
+   "sha256": "8ce152d944a3f65acd9d99f98268fedaf4bb62081f57ec85716f852cde5e6b91"
+  },
+  {
+   "path": "icons/easyzot-96.png",
+   "size": 7812,
+   "sha256": "ae4356462f5b41a61e87a060f18ad1088c2ae886c5fd32cc0d0a4ee6e07baa56"
+  },
+  {
+   "path": "manifest.json",
+   "size": 483,
+   "sha256": "dccfd49cd152c678f4163474156c37a9197519d8fba17ae8609cec8582034792"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.4",
+  "analyzedAt": "2026-12-27T07:35:01.444Z",
+  "input": {
+   "slug": "easyzot",
+   "version": "0.1.0",
+   "sha256": "8f46853fbb797ec91c01e31c6ffa4479377fecb3a4acc70379e67b1ad90b2023"
+  },
+  "coverage": {
+   "filesTotal": 4,
+   "filesAnalyzed": 1,
+   "filesSkipped": [
+    {
+     "path": "icons/easyzot-48.png",
+     "reason": "binary"
+    },
+    {
+     "path": "icons/easyzot-96.png",
+     "reason": "binary"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 29521,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "zotero-http",
+     "occurrences": 1,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 447,
+       "column": 15,
+       "snippet": "return Z.HTTP.request(method,uri,{headers,responseType:type,noCache:true,followRedirects:false,",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "api": "zotero-lookup",
+     "occurrences": 1,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 134,
+       "column": 10,
+       "snippet": "await Z.RecognizeDocument.recognizeItems([item]);",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "local-http-server",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "e62bd0f42842",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 566,
+      "column": 20,
+      "snippet": "const endpoints=Zotero.Server.Endpoints;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 572,
+      "column": 8,
+      "snippet": "endpoints[ROOT+action]=route;",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "endpoints": [
+      "/api/zot10/v2/status"
+     ],
+     "apis": [
+      "Zotero.Server.Endpoints"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 13,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://easyzot.invalid/updates.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://easyzot.invalid/updates.json"
+    }
+   },
+   {
+    "id": "server-edits-library",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "b841cbb94526",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 189,
+      "column": 18,
+      "snippet": "await item.saveTx();",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 572,
+      "column": 8,
+      "snippet": "endpoints[ROOT+action]=route;",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "endpoints": [
+      "/api/zot10/v2/status"
+     ],
+     "setting": "httpServer.localAPI.enabled"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-27T07:35:01.444Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the Rimagination account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-27T07:35:01.444Z",
+  "appliesTo": {
+   "slug": "easyzot",
+   "version": "0.1.0",
+   "sha256": "8f46853fbb797ec91c01e31c6ffa4479377fecb3a4acc70379e67b1ad90b2023"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.4",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "11.0.0",
+   "inputHash": "c53d6af1f99c560c4b8367cee479ddfe5996227e36262ce70ea04bc1f5950577"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "none",
+     "label": "Doesn't update automatically: the update address is a placeholder"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "named-third-parties",
+    "hosts": [
+     {
+      "category": "zotero",
+      "hosts": [
+       "Zotero lookup services"
+      ]
+     }
+    ],
+    "concern": "low",
+    "label": "Only contacts services we could identify",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NAMED"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "local-http-server",
+      "label": "Lets programs on this computer connect through Zotero's built-in server",
+      "concern": "none"
+     },
+     {
+      "id": "server-edits-library",
+      "label": "Other programs on this computer can change your library through it",
+      "concern": "none",
+      "detail": "Only while Zotero's local API is turned on (it's off by default)"
+     }
+    ],
+    "concern": "none",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-21T12:55:21Z",
+    "lastCommitAt": "2026-12-21T13:39:00Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "11.0.0",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "previous": {
+     "zoteroVersion": "10.0.11",
+     "major": 10,
+     "status": "compatible"
+    },
+    "next": null,
+    "blockedByZotero": null,
+    "label": "Doesn't work with Zotero 11; works with Zotero 10",
+    "concern": "high"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "low-concern",
+   "ruleId": "OV-LOW",
+   "drivers": []
+  }
+ }
+}

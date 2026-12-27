@@ -1,0 +1,326 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-kokoro-read-aloud-bridge",
+ "repo": "pcf566/zotero-kokoro-read-aloud-bridge",
+ "version": "0.2.0",
+ "tag": "v0.2.0",
+ "releaseAuthor": "pcf566",
+ "publishedAt": "2026-12-27T04:14:39Z",
+ "prerelease": false,
+ "asset": {
+  "name": "kokoro-read-aloud-bridge-0.2.0.xpi",
+  "url": "https://github.com/pcf566/zotero-kokoro-read-aloud-bridge/releases/download/v0.2.0/kokoro-read-aloud-bridge-0.2.0.xpi",
+  "size": 3067,
+  "sha256": "03891d80ce485ade21cbc228ed176beb1114abae45889e32a7c405b1a5484935",
+  "githubAssetId": 950243111,
+  "uploader": "pcf566",
+  "uploadedAt": "2026-12-27T04:14:39Z",
+  "fetchedAt": "2026-12-27T07:35:01.444Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "kokoro-read-aloud-bridge@pcf566.github.io",
+  "name": "Kokoro Read Aloud Bridge",
+  "version": "0.2.0",
+  "description": "Routes kokoro-* Zotero Read Aloud voices to a loopback Kokoro server.",
+  "homepageUrl": "https://github.com/pcf566/zotero-kokoro-read-aloud-bridge",
+  "updateUrl": "https://raw.githubusercontent.com/pcf566/zotero-kokoro-read-aloud-bridge/main/updates.json",
+  "strictMinVersion": "10.0",
+  "strictMaxVersion": "11.0.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 7571,
+   "sha256": "c053730a257c5cebbb9bb673614ee52f15d2db650ea7cb3155affd66f0fc9fbd"
+  },
+  {
+   "path": "manifest.json",
+   "size": 586,
+   "sha256": "bd1086160d69c2299e9cd882cd294ba519295c165fb0ff39df82f531f96e0d56"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.4",
+  "analyzedAt": "2026-12-27T07:35:01.444Z",
+  "input": {
+   "slug": "zotero-kokoro-read-aloud-bridge",
+   "version": "0.2.0",
+   "sha256": "03891d80ce485ade21cbc228ed176beb1114abae45889e32a7c405b1a5484935"
+  },
+  "coverage": {
+   "filesTotal": 2,
+   "filesAnalyzed": 1,
+   "filesSkipped": [
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 7571,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "zotero-http",
+     "occurrences": 2,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 84,
+       "column": 25,
+       "snippet": "let response = await Zotero.HTTP.request(\"GET\", `${this.baseURL}/v1/voices`, {",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 100,
+       "column": 27,
+       "snippet": "let response = await Zotero.HTTP.request(\"POST\", `${this.baseURL}/v1/audio/speech`, {",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [
+    {
+     "host": "127.0.0.1",
+     "port": 8880,
+     "category": "localhost",
+     "provider": "This computer",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 3,
+       "column": 23,
+       "snippet": "var DEFAULT_BASE_URL = \"http://127.0.0.1:8880\";",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [
+    {
+     "pattern": "<expr>/v1/audio/speech",
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 100,
+       "column": 27,
+       "snippet": "let response = await Zotero.HTTP.request(\"POST\", `${this.baseURL}/v1/audio/speech`, {",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "pattern": "<expr>/v1/voices",
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 84,
+       "column": 25,
+       "snippet": "let response = await Zotero.HTTP.request(\"GET\", `${this.baseURL}/v1/voices`, {",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "configurableEndpoints": [
+    {
+     "prefKey": "reader.readAloudKokoro.baseURL",
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 80,
+       "column": 28,
+       "snippet": "return normalizeBaseURL(Zotero.Prefs.get(PREF_NAME) || DEFAULT_BASE_URL);",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 125,
+       "column": 9,
+       "snippet": "if (!Zotero.Prefs.get(PREF_NAME)) Zotero.Prefs.set(PREF_NAME, DEFAULT_BASE_URL);",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 142,
+       "column": 9,
+       "snippet": "if (!Zotero.Prefs.get(PREF_NAME)) Zotero.Prefs.set(PREF_NAME, DEFAULT_BASE_URL);",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 13,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://raw.githubusercontent.com/pcf566/zotero-kokoro-read-aloud-bridge/main/updates.json\"",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://raw.githubusercontent.com/pcf566/zotero-kokoro-read-aloud-bridge/main/updates.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-27T07:35:01.444Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the pcf566 account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-27T07:35:01.444Z",
+  "appliesTo": {
+   "slug": "zotero-kokoro-read-aloud-bridge",
+   "version": "0.2.0",
+   "sha256": "03891d80ce485ade21cbc228ed176beb1114abae45889e32a7c405b1a5484935"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.4",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "11.0.0",
+   "inputHash": "2bc97b47acfdba1b95c0b5b895bd58d35735228d362e10be9a56f6812a8b437f"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers this version"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "user-configured-only",
+    "hosts": [
+     {
+      "category": "localhost",
+      "hosts": [
+       "127.0.0.1"
+      ],
+      "unconfirmed": [
+       "127.0.0.1"
+      ]
+     }
+    ],
+    "concern": "none",
+    "label": "Only contacts servers you set up",
+    "legalRisk": false,
+    "drivers": [
+     "DS-USER-CONFIGURED"
+    ]
+   },
+   "capabilities": {
+    "badges": [],
+    "concern": "none",
+    "drivers": []
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-27T04:14:39Z",
+    "lastCommitAt": "2026-12-27T04:14:29Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "11.0.0",
+     "major": 11,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "10.0.11",
+     "major": 10,
+     "status": "compatible"
+    },
+    "next": null,
+    "blockedByZotero": null,
+    "label": "Works with Zotero 11",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "low-concern",
+   "ruleId": "OV-LOW",
+   "drivers": []
+  }
+ }
+}

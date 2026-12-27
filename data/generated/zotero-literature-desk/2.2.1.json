@@ -1,0 +1,440 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-literature-desk",
+ "repo": "naluo12/zotero-literature-desk",
+ "version": "2.2.1",
+ "tag": "v2.2.1",
+ "releaseAuthor": "NaLuo12",
+ "publishedAt": "2026-12-21T04:50:10Z",
+ "prerelease": false,
+ "asset": {
+  "name": "zotero-literature-desk-2.2.1.xpi",
+  "url": "https://github.com/NaLuo12/zotero-literature-desk/releases/download/v2.2.1/zotero-literature-desk-2.2.1.xpi",
+  "size": 55602,
+  "sha256": "cabfacb8dd33666cc19f02b0e5283591e1487b59edc2161b5f7528eb09c4815b",
+  "githubAssetId": 914050503,
+  "uploader": "NaLuo12",
+  "uploadedAt": "2026-12-21T04:50:08Z",
+  "fetchedAt": "2026-12-27T07:35:01.444Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "zotero-literature-desk@zotero-tools.invalid",
+  "name": "文献追踪台 · Literature Desk",
+  "version": "2.2.1",
+  "description": "多主题检索、植物生态筛选、上海时间排程与分批归档",
+  "updateUrl": "https://zotero-literature-desk.invalid/updates.json",
+  "strictMinVersion": "10.0",
+  "strictMaxVersion": "10.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 54935,
+   "sha256": "69db224292d97e843bc1660ee518ae01ec52974ed76431003578d9f19fa7177d"
+  },
+  {
+   "path": "manifest.json",
+   "size": 443,
+   "sha256": "a6db7f72da94fa4b0ff02690d8e613b3360870d3f898e35c6376d8e0d759ca88"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.4",
+  "analyzedAt": "2026-12-27T07:35:01.444Z",
+  "input": {
+   "slug": "zotero-literature-desk",
+   "version": "2.2.1",
+   "sha256": "cabfacb8dd33666cc19f02b0e5283591e1487b59edc2161b5f7528eb09c4815b"
+  },
+  "coverage": {
+   "filesTotal": 2,
+   "filesAnalyzed": 1,
+   "filesSkipped": [
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 54935,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "zotero-http",
+     "occurrences": 2,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 607,
+       "column": 19,
+       "snippet": "const res=await Zotero.HTTP.request('GET',url,{responseType:'json',timeout:18000,errorDelayMax:0});",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 626,
+       "column": 20,
+       "snippet": "const doc=(await Zotero.HTTP.request('GET',url,{responseType:'document',timeout:18000,errorDelayMax:0})).response;",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "api": "zotero-lookup",
+     "occurrences": 1,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 28,
+       "column": 8,
+       "snippet": "await Zotero.Attachments.addAvailableFile(item,{methods:['doi','url','oa']});",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [
+    {
+     "host": "api.crossref.org",
+     "category": "scholarly-api",
+     "provider": "Crossref",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 603,
+       "column": 13,
+       "snippet": "const url='https://api.crossref.org/works?rows='+n+'&filter=type:journal-article,from-'+field+'-date:'+window.from+',until-'+field+'-date:'+window.to+'&query.bibliographic='+encodeURIComponent(q);",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "doi.org",
+     "category": "scholarly-api",
+     "provider": "DOI resolver",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 637,
+       "column": 131,
+       "snippet": "')[0],abstract:get('description').join(' '),journal:'Biogeosciences',doi:id,url:'https://doi.org/'+id,date:get('date')[0],names:names.join(', '),authors:names.map(name=>({name})),label});",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "oai-pmh.copernicus.org",
+     "category": "unknown",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 625,
+       "column": 13,
+       "snippet": "const url='https://oai-pmh.copernicus.org/oai.php?verb=ListRecords&metadataPrefix=oai_dc&set=bg&from='+window.from+'&until='+window.to;",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "clipboard",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "codeKey": "a2d2772c92b6",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 1050,
+      "column": 33,
+      "snippet": "btn(actions,'复制 Markdown',()=>{Zotero.Utilities.Internal.copyTextToClipboard(markdown(run,selected()));status.textContent='已复制 '+selected().length+' 篇';});",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "clipboard"
+     ]
+    }
+   },
+   {
+    "id": "filesystem",
+    "occurrences": 7,
+    "inVendoredCodeOnly": false,
+    "codeKey": "bf570e2b1cee",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 814,
+      "column": 20,
+      "snippet": "const put=(path,s)=>Zotero.File.putContentsAsync(path,s);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 815,
+      "column": 40,
+      "snippet": "const read=async path=>JSON.parse(await Zotero.File.getContentsAsync(path));",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 820,
+      "column": 7,
+      "snippet": "await Zotero.File.createDirectoryIfMissingAsync(dir(),{ignoreExisting:true,unixMode:0o700});",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 822,
+      "column": 4,
+      "snippet": "if(Zotero.File.pathToFile(path).exists())tasks=await read(path);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 885,
+      "column": 16,
+      "snippet": "if(t.cursor&&Zotero.File.pathToFile(path).exists()){",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 997,
+      "column": 24,
+      "snippet": "btn(title,'打开报告目录',()=>Zotero.File.reveal(dir()+'/tasks.json'));",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 1043,
+      "column": 63,
+      "snippet": "const bar=line(main);btn(bar,'返回设置',edit);btn(bar,'查看文件',()=>Zotero.File.reveal(run.path+'.json'));",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "Zotero.File"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 11,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://zotero-literature-desk.invalid/updates.json\"",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://zotero-literature-desk.invalid/updates.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-27T07:35:01.444Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the NaLuo12 account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-27T07:35:01.444Z",
+  "appliesTo": {
+   "slug": "zotero-literature-desk",
+   "version": "2.2.1",
+   "sha256": "cabfacb8dd33666cc19f02b0e5283591e1487b59edc2161b5f7528eb09c4815b"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.4",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "11.0.0",
+   "inputHash": "34d2e41e69ccf392f9652e290bda585810d4fcce645521a690ebcc8968dc7a96"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "none",
+     "label": "Doesn't update automatically: the update address is a placeholder"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "unknown-endpoints",
+    "hosts": [
+     {
+      "category": "scholarly-api",
+      "hosts": [
+       "api.crossref.org",
+       "doi.org"
+      ],
+      "unconfirmed": [
+       "doi.org"
+      ]
+     },
+     {
+      "category": "unknown",
+      "hosts": [
+       "oai-pmh.copernicus.org"
+      ]
+     },
+     {
+      "category": "zotero",
+      "hosts": [
+       "Zotero lookup services"
+      ]
+     }
+    ],
+    "concern": "medium",
+    "label": "Contacts a server we couldn't identify: oai-pmh.copernicus.org",
+    "legalRisk": false,
+    "drivers": [
+     "DS-UNKNOWN"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "clipboard",
+      "label": "Uses the clipboard",
+      "concern": "low"
+     },
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-21T04:50:10Z",
+    "lastCommitAt": "2026-12-21T04:43:21Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "11.0.0",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "previous": {
+     "zoteroVersion": "10.0.11",
+     "major": 10,
+     "status": "compatible"
+    },
+    "next": null,
+    "blockedByZotero": null,
+    "label": "Doesn't work with Zotero 11; works with Zotero 10",
+    "concern": "high"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "review-details",
+   "ruleId": "OV-REVIEW",
+   "drivers": [
+    "dataSharing"
+   ],
+   "reasons": [
+    "Contacts a server we couldn't identify: oai-pmh.copernicus.org"
+   ]
+  }
+ }
+}

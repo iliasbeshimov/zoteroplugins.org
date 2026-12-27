@@ -1,0 +1,494 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-scihub--diyaaalobaidy",
+ "repo": "diyaaalobaidy/zotero-scihub",
+ "version": "2.0.2",
+ "tag": "v2.0.2",
+ "releaseAuthor": "diyaaalobaidy",
+ "publishedAt": "2026-12-23T12:19:03Z",
+ "prerelease": false,
+ "asset": {
+  "name": "zotero-scihub-2.0.2.xpi",
+  "url": "https://github.com/diyaaalobaidy/zotero-scihub/releases/download/v2.0.2/zotero-scihub-2.0.2.xpi",
+  "size": 13984,
+  "sha256": "b4d8777c88efc6022a33ddce0ff0fd19be7b2e1ec2d1dc9fcd6e271cd3c387f1",
+  "githubAssetId": 927864315,
+  "uploader": "diyaaalobaidy",
+  "uploadedAt": "2026-12-23T12:19:02Z",
+  "fetchedAt": "2026-12-27T07:35:01.444Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "scihub@example.com",
+  "name": "Sci-Hub Plugin for Zotero",
+  "version": "2.0.2",
+  "description": "Download papers and books by DOI from Sci-Hub",
+  "homepageUrl": "https://github.com/ethanwillis/zotero-scihub",
+  "updateUrl": "https://github.com/ethanwillis/zotero-scihub/releases/latest/download/update.json",
+  "strictMinVersion": "7.0",
+  "strictMaxVersion": "11.0.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 896,
+   "sha256": "f9711187b203102c30f148fc068c0052d48369c5e86725bb69e0c609d115c233"
+  },
+  {
+   "path": "content/preferences.xhtml",
+   "size": 954,
+   "sha256": "e162d8483d972abe020862ce14454b259a64ea51be2bc13a7d524f62142c3937"
+  },
+  {
+   "path": "content/scihub.js",
+   "size": 15907,
+   "sha256": "c80db337a4a224c14bbbd07e179e075212ed0d4f8f9c4d38b20e624098057a2f"
+  },
+  {
+   "path": "locale/en-US/zotero-scihub.ftl",
+   "size": 556,
+   "sha256": "8a31b71f36ddc823953137f57284a754da0f8c186f0a66a579fabf2f16c58cbc"
+  },
+  {
+   "path": "manifest.json",
+   "size": 609,
+   "sha256": "9bdeaa9ebe211ef7f3d28809f7e1e5d119bf966239861c6b5ddb376c72314aff"
+  },
+  {
+   "path": "prefs.js",
+   "size": 218,
+   "sha256": "c6fb3fb05e28892df3d123029151eee88058bd38e3bacf4edecc04efbe5ee8ab"
+  },
+  {
+   "path": "skin/default/sci-hub-logo.svg",
+   "size": 15314,
+   "sha256": "0dec7635d4c322d5e83e11fb8eacbf27b1a3d7c59d9e67395e0eaa9c31cbda9b"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.4",
+  "analyzedAt": "2026-12-27T07:35:01.444Z",
+  "input": {
+   "slug": "zotero-scihub--diyaaalobaidy",
+   "version": "2.0.2",
+   "sha256": "b4d8777c88efc6022a33ddce0ff0fd19be7b2e1ec2d1dc9fcd6e271cd3c387f1"
+  },
+  "coverage": {
+   "filesTotal": 7,
+   "filesAnalyzed": 4,
+   "filesSkipped": [
+    {
+     "path": "locale/en-US/zotero-scihub.ftl",
+     "reason": "not-code"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    },
+    {
+     "path": "skin/default/sci-hub-logo.svg",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 17975,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "zotero-http",
+     "occurrences": 2,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scihub.js",
+       "line": 70,
+       "column": 27,
+       "snippet": "const result = await Zotero.Attachments.importFromURL(importOptions);",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scihub.js",
+       "line": 300,
+       "column": 24,
+       "snippet": "const xhr = await Zotero.HTTP.request(\"GET\", url.href, {",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "api": "zotero-lookup",
+     "occurrences": 1,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scihub.js",
+       "line": 293,
+       "column": 23,
+       "snippet": "return !!await Zotero.Attachments.addAvailableFile(item);",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [
+    {
+     "host": "sci-hub.box",
+     "category": "scholarly-api",
+     "provider": "Sci-Hub",
+     "flags": [
+      "legal-risk"
+     ],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scihub.js",
+       "line": 247,
+       "column": 14,
+       "snippet": "`Cannot reach ${error.host}.",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "sci-hub.ru",
+     "category": "scholarly-api",
+     "provider": "Sci-Hub",
+     "flags": [
+      "legal-risk"
+     ],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 3,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scihub.js",
+       "line": 126,
+       "column": 32,
+       "snippet": "this.DEFAULT_SCIHUB_URL = \"https://sci-hub.ru/\";",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "prefs.js",
+       "line": 1,
+       "column": 0,
+       "snippet": "pref(\"extensions.zotero.zoteroscihub.scihub_url\", \"https://sci-hub.ru/\");",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "prefs.js",
+       "line": 1,
+       "column": 50,
+       "snippet": "pref(\"extensions.zotero.zoteroscihub.scihub_url\", \"https://sci-hub.ru/\");",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "sci-net.xyz",
+     "category": "unknown",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 3,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scihub.js",
+       "line": 130,
+       "column": 32,
+       "snippet": "this.DEFAULT_SCINET_URL = \"https://sci-net.xyz/\";",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "prefs.js",
+       "line": 3,
+       "column": 0,
+       "snippet": "pref(\"extensions.zotero.zoteroscihub.scinet_url\", \"https://sci-net.xyz/\");",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "prefs.js",
+       "line": 3,
+       "column": 50,
+       "snippet": "pref(\"extensions.zotero.zoteroscihub.scinet_url\", \"https://sci-net.xyz/\");",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [],
+   "configurableEndpoints": [
+    {
+     "prefKey": "extensions.zotero.zoteroscihub.scihub_url",
+     "defaultValue": "https://sci-hub.ru/",
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/preferences.xhtml",
+       "line": 11,
+       "column": 16,
+       "snippet": "preference=\"extensions.zotero.zoteroscihub.scihub_url\"/>",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "prefs.js",
+       "line": 1,
+       "column": 0,
+       "snippet": "pref(\"extensions.zotero.zoteroscihub.scihub_url\", \"https://sci-hub.ru/\");",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "prefKey": "extensions.zotero.zoteroscihub.scinet_url",
+     "defaultValue": "https://sci-net.xyz/",
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/preferences.xhtml",
+       "line": 16,
+       "column": 16,
+       "snippet": "preference=\"extensions.zotero.zoteroscihub.scinet_url\"/>",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "prefs.js",
+       "line": 3,
+       "column": 0,
+       "snippet": "pref(\"extensions.zotero.zoteroscihub.scinet_url\", \"https://sci-net.xyz/\");",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "prefKey": "zoteroscihub.scihub_url",
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scihub.js",
+       "line": 146,
+       "column": 10,
+       "snippet": "if (Zotero.Prefs.get(\"zoteroscihub.scihub_url\") === void 0) {",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scihub.js",
+       "line": 149,
+       "column": 13,
+       "snippet": "return Zotero.Prefs.get(\"zoteroscihub.scihub_url\").trim();",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "prefKey": "zoteroscihub.scinet_url",
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "content/scihub.js",
+       "line": 152,
+       "column": 10,
+       "snippet": "if (Zotero.Prefs.get(\"zoteroscihub.scinet_url\") === void 0) {",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "content/scihub.js",
+       "line": 155,
+       "column": 13,
+       "snippet": "return Zotero.Prefs.get(\"zoteroscihub.scinet_url\").trim();",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 15,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://github.com/ethanwillis/zotero-scihub/releases/latest/download/update.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://github.com/ethanwillis/zotero-scihub/releases/latest/download/update.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-27T07:35:01.444Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the diyaaalobaidy account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-27T07:35:01.444Z",
+  "appliesTo": {
+   "slug": "zotero-scihub--diyaaalobaidy",
+   "version": "2.0.2",
+   "sha256": "b4d8777c88efc6022a33ddce0ff0fd19be7b2e1ec2d1dc9fcd6e271cd3c387f1"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.4",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "11.0.0",
+   "inputHash": "ee9b89734d8d150ce62e7bc4c23787b29f157a2a1cdb2f5b2e940bc685a11456"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "other-listed-project",
+     "label": "Updates come from ethanwillis/zotero-scihub, another listed project with the same add-on ID",
+     "check": "The update address has no version for Zotero 11"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "unknown-endpoints",
+    "hosts": [
+     {
+      "category": "scholarly-api",
+      "hosts": [
+       "sci-hub.box",
+       "sci-hub.ru"
+      ],
+      "unconfirmed": [
+       "sci-hub.box"
+      ]
+     },
+     {
+      "category": "unknown",
+      "hosts": [
+       "sci-net.xyz"
+      ]
+     },
+     {
+      "category": "zotero",
+      "hosts": [
+       "Zotero lookup services"
+      ]
+     }
+    ],
+    "concern": "medium",
+    "label": "Contacts a server we couldn't identify: sci-net.xyz",
+    "legalRisk": true,
+    "drivers": [
+     "DS-UNKNOWN"
+    ]
+   },
+   "capabilities": {
+    "badges": [],
+    "concern": "none",
+    "drivers": []
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-23T12:19:03Z",
+    "lastCommitAt": "2026-12-23T12:16:14Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "11.0.0",
+     "major": 11,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "10.0.11",
+     "major": 10,
+     "status": "compatible"
+    },
+    "next": null,
+    "blockedByZotero": null,
+    "label": "Works with Zotero 11",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "review-details",
+   "ruleId": "OV-REVIEW",
+   "drivers": [
+    "dataSharing"
+   ],
+   "reasons": [
+    "Contacts a server we couldn't identify: sci-net.xyz"
+   ]
+  }
+ }
+}
