@@ -1,0 +1,333 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-full-text-in-browser",
+ "repo": "horotat/zotero-full-text-in-browser",
+ "version": "1.0.1",
+ "tag": "v1.0.1",
+ "releaseAuthor": "horotat",
+ "publishedAt": "2026-12-22T18:58:07Z",
+ "prerelease": false,
+ "asset": {
+  "name": "FullTextBrowser-1.0.1.xpi",
+  "url": "https://github.com/horotat/zotero-full-text-in-browser/releases/download/v1.0.1/FullTextBrowser-1.0.1.xpi",
+  "size": 48388,
+  "sha256": "21a7e487bad115133308b3059efda8ef0afbed765024228ca205daf351cab6bf",
+  "githubAssetId": 923371276,
+  "uploader": "horotat",
+  "uploadedAt": "2026-12-22T18:58:06Z",
+  "fetchedAt": "2026-12-27T03:45:11.331Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "full-text-browser@ali.mk",
+  "name": "Full Text in Browser",
+  "version": "1.0.1",
+  "description": "Open failed Find Full Text results in your browser and attach a matching PDF to the original item.",
+  "homepageUrl": "https://github.com/horotat/zotero-full-text-in-browser",
+  "updateUrl": "https://github.com/horotat/zotero-full-text-in-browser/releases/latest/download/updates.json",
+  "strictMinVersion": "10.0",
+  "strictMaxVersion": "10.0.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 12960,
+   "sha256": "e3283bdcd73ddfc7f0fe9e816da613b114e643eaf7ce7b1c81b88ecbf6478188"
+  },
+  {
+   "path": "LICENSE",
+   "size": 34523,
+   "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
+  },
+  {
+   "path": "manifest.json",
+   "size": 591,
+   "sha256": "37370a91f71dd846827d1eb338044403a7de075a2ccb31754ed7897968852b78"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.4",
+  "analyzedAt": "2026-12-27T03:45:11.331Z",
+  "input": {
+   "slug": "zotero-full-text-in-browser",
+   "version": "1.0.1",
+   "sha256": "21a7e487bad115133308b3059efda8ef0afbed765024228ca205daf351cab6bf"
+  },
+  "coverage": {
+   "filesTotal": 3,
+   "filesAnalyzed": 1,
+   "filesSkipped": [
+    {
+     "path": "LICENSE",
+     "reason": "not-code"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 12960,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [],
+   "hosts": [
+    {
+     "host": "doi.org",
+     "category": "scholarly-api",
+     "provider": "DOI resolver",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 22,
+       "column": 22,
+       "snippet": "let article = doi ? 'https://doi.org/' + path : '';",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "onlinelibrary.wiley.com",
+     "category": "scholarly-api",
+     "provider": "Wiley Online Library",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 2,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 32,
+       "column": 14,
+       "snippet": "article = 'https://onlinelibrary.wiley.com/doi/' + path;",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 33,
+       "column": 10,
+       "snippet": "pdf = 'https://onlinelibrary.wiley.com/doi/pdfdirect/' + path;",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "filesystem",
+    "occurrences": 5,
+    "inVendoredCodeOnly": false,
+    "codeKey": "40fa380a748c",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 60,
+      "column": 58,
+      "snippet": "if (!/^[^.].*\\.pdf$/i.test(PathUtils.filename(path)) || Zotero.File.pathToFile(path).isSymlink()) return '';",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 61,
+      "column": 18,
+      "snippet": "const s = await IOUtils.stat(path);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 67,
+      "column": 22,
+      "snippet": "const bytes = await IOUtils.read(path, {maxBytes:LIMIT + 1});",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 250,
+      "column": 31,
+      "snippet": "for (const path of await IOUtils.getChildren(s.dir)) {",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 296,
+      "column": 35,
+      "snippet": "s.before = new Set(await IOUtils.getChildren(s.dir));",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "user-chosen",
+     "apis": [
+      "IOUtils",
+      "Zotero.File"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 11,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://github.com/horotat/zotero-full-text-in-browser/releases/latest/download/updates.json\"",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://github.com/horotat/zotero-full-text-in-browser/releases/latest/download/updates.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-27T03:45:11.331Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the horotat account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.1-preview",
+  "computedAt": "2026-12-27T03:45:11.331Z",
+  "appliesTo": {
+   "slug": "zotero-full-text-in-browser",
+   "version": "1.0.1",
+   "sha256": "21a7e487bad115133308b3059efda8ef0afbed765024228ca205daf351cab6bf"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.4",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "11.0.0",
+   "inputHash": "aeddffb3e7ba18cc91bd990ea018feaee1c360b0d6d9f4bd18b9581224d5466c"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers this version"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "no-network-found",
+    "hosts": [],
+    "concern": "none",
+    "label": "No web requests found; its code names known services",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NONE"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-22T18:58:07Z",
+    "lastCommitAt": "2026-12-22T18:56:43Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "11.0.0",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "previous": {
+     "zoteroVersion": "10.0.11",
+     "major": 10,
+     "status": "compatible"
+    },
+    "next": null,
+    "blockedByZotero": null,
+    "label": "Doesn't work with Zotero 11; works with Zotero 10",
+    "concern": "high"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "low-concern",
+   "ruleId": "OV-LOW",
+   "drivers": []
+  }
+ }
+}
