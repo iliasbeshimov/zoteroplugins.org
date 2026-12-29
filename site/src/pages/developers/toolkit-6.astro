@@ -76,6 +76,9 @@ const check = `Object.keys(Services.io.getProtocolHandler("zotero").wrappedJSObj
         <li><code class="inline">zotero://ztoolkit-debug</code> runs code from the link, after asking.</li>
       </ul>
       <p>
+        Zotero 10.0.8 (6 November 2026) and later block both links, so they only work in older versions. They're still worth removing if your plugin supports Zotero 10.0.7 or earlier.
+      </p>
+      <p>
         Web pages can open zotero:// links. Each link is registered once for the whole Zotero installation, so it takes only one plugin to put it there, and it stays until every plugin that registers it has been updated.
       </p>
       <p>
@@ -128,7 +131,7 @@ const check = `Object.keys(Services.io.getProtocolHandler("zotero").wrappedJSObj
     <section>
       <h2>Check your build</h2>
       <p>
-        In a Zotero profile with only your plugin installed, open Tools › Developer › Run JavaScript and run:
+        In Zotero 10.0.7 or earlier (later versions block the links, so the list is always empty there), in a profile with only your plugin installed, open Tools › Developer › Run JavaScript and run:
       </p>
       <pre><code>{check}</code></pre>
       <p>
