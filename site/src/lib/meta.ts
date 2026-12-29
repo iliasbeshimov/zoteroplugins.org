@@ -1,5 +1,5 @@
 import type { Job } from "@atlas/schema";
-import { allPlugins, fmtDate, type Plugin } from "./atlas.ts";
+import { allPlugins, basisText, fmtDate, type Plugin } from "./atlas.ts";
 import { BLUESKY, LINKEDIN, REPO, SITE } from "./links.ts";
 import { indexable } from "./seo.ts";
 
@@ -120,7 +120,7 @@ const shortBecause = (p: Plugin) => p.because.replace(/\s*\([^)]*\)/g, "").repla
 function compatShort(p: Plugin): string {
   if (p.legacy) return "Zotero 6 only.";
   if (!p.worksWith.length) return "";
-  return `Works with Zotero ${p.worksRange}.`;
+  return `Supports Zotero ${p.worksRange}.`;
 }
 
 export function pluginDescription(p: Plugin): string {
@@ -151,8 +151,8 @@ export function verdictSentence(p: Plugin): string {
     : !p.worksWith.length
       ? ""
       : p.currentOk
-        ? `It works with Zotero ${p.worksRange}.`
-        : `It works with Zotero ${p.worksRange}, not the current Zotero ${p.currentMajor}.`;
+        ? `It supports Zotero ${p.worksRange}. ${basisText(p)}`
+        : `It supports Zotero ${p.worksRange}, not the current Zotero ${p.currentMajor}.`;
   return [grade, compat].filter(Boolean).join(" ");
 }
 

@@ -297,6 +297,7 @@
   const META = DATA.meta;
   const CUR = META.currentMajor;
   const NEXT = META.nextMajor;
+  const MAJORS = Array.from({ length: (NEXT || CUR) - 5 }, (_, i) => i + 6);
   const TODAY = new Date(META.generatedAt);
   const DAY = 86400000;
   const CATS = [
@@ -540,7 +541,7 @@
   }
 
   function renderCompat(list) {
-    const majors = [6, 7, 8, 9, 10, 11].filter((m) => m <= (NEXT || CUR));
+    const majors = MAJORS;
     const data = majors.map((m) => {
       const n = list.filter((r) => r.z.includes(m)).length;
       const color = m >= CUR ? "--cat-current" : m >= 7 ? "--cat-older" : "--cat-legacy";
@@ -577,7 +578,7 @@
       if (r.v === "l") c1.append(el("span", "tag", "legacy"));
       c1.append(el("div", "p-repo", r.r));
       const cz = el("td"); const chips = el("span", "chips");
-      for (const m of [6, 7, 8, 9, 10, 11].filter((q) => q <= (NEXT || CUR))) {
+      for (const m of MAJORS) {
         const on = r.z.includes(m);
         chips.append(el("span", `zc${on ? " on" : ""}${on && m < CUR && m >= 7 ? " old" : ""}${on && m < 7 ? " leg" : ""}`, String(m)));
       }

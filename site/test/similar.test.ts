@@ -40,7 +40,7 @@ describe("similar plugins", () => {
     const shown = similarPlugins(zotfile).shown;
     const slugs = shown.map((s) => s.p.slug);
     expect(slugs.some((s) => s === "zotmoov" || s === "zotero-attanger")).toBe(true);
-    expect(shown[0].labels).toContain(`Works with Zotero ${zotfile.currentMajor}`);
+    expect(shown[0].labels).toContain(`Supports Zotero ${zotfile.currentMajor}`);
   });
 
   it("matches plugins on the job, not just the category", () => {

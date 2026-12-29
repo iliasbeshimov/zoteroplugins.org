@@ -7,7 +7,13 @@ import { DiskCache, mapLimit } from "../net/http.ts";
 import { paths } from "../paths.ts";
 import { submittedRepos } from "../submit/records.ts";
 import { detectZoteroVersions } from "../zotero-version.ts";
-import { newestRelease, supportedMajors, supportsVersion, type ZoteroVersions } from "./compat.ts";
+import {
+  knownMajors,
+  newestRelease,
+  supportedMajors,
+  supportsVersion,
+  type ZoteroVersions,
+} from "./compat.ts";
 import { countContributors } from "./contributors.ts";
 import { parseCsv, toCsv } from "./csv.ts";
 import { fetchFull, fetchLight, isXpi, type ReleaseInfo, type RepoFull } from "./metadata.ts";
@@ -379,7 +385,14 @@ export async function runCensus(
     queries: discovery.queries,
   };
   await writeFile(join(outDir, "census.json"), `${JSON.stringify({ ...meta, rows }, null, 1)}\n`);
-  await writeFile(join(outDir, "census.csv"), toCsv(rows.map(flatten), CSV_COLUMNS));
+  const majors = knownMajors(zv);
+  await writeFile(
+    join(outDir, "census.csv"),
+    toCsv(
+      rows.map((r) => flatten(r, majors)),
+      csvColumns(majors),
+    ),
+  );
   if (candidatesCsv) await writeFile(join(outDir, "candidates.csv"), candidatesCsv);
   await appendHistory(rows, today, funnel);
 
@@ -721,7 +734,7 @@ function unavailableRow(key: string, sources: Set<SourceId>, discovery: Discover
   };
 }
 
-const CSV_COLUMNS = [
+const csvColumns = (majors: number[]) => [
   "repo",
   "name",
   "verdict",
@@ -737,12 +750,7 @@ const CSV_COLUMNS = [
   "maintenance",
   "works_with_current",
   "supports",
-  "z6",
-  "z7",
-  "z8",
-  "z9",
-  "z10",
-  "z11",
+  ...majors.map((m) => `z${m}`),
   "min_version",
   "max_version",
   "manifest_format",
@@ -767,8 +775,8 @@ const CSV_COLUMNS = [
   "note",
 ];
 
-function flatten(r: CensusRow): Record<string, unknown> {
-  const z = Object.fromEntries([6, 7, 8, 9, 10, 11].map((n) => [`z${n}`, r.supports.includes(n)]));
+function flatten(r: CensusRow, majors: number[]): Record<string, unknown> {
+  const z = Object.fromEntries(majors.map((n) => [`z${n}`, r.supports.includes(n)]));
   return {
     repo: r.repo,
     name: r.name,

@@ -126,7 +126,7 @@ function matchedPhrase(p: Plugin, x: Plugin): string {
 
 function labels(p: Plugin, x: Plugin): string[] {
   const out: string[] = [];
-  if (!p.currentOk && x.currentOk) out.push(`Works with Zotero ${x.currentMajor}`);
+  if (!p.currentOk && x.currentOk) out.push(`Supports Zotero ${x.currentMajor}`);
   if (p.keyNeed === "required" && x.keyNeed === "none") out.push("No API key needed");
   if (!p.localModel && x.localModel) out.push("Can use a local model");
   if (p.maintStatus !== "active" && x.maintStatus === "active") out.push("Actively maintained");

@@ -38,8 +38,11 @@ export interface ZoteroVersions {
   lastTagPerMajor: Record<number, string>;
 }
 
-export const MAJORS = [6, 7, 8, 9, 10, 11] as const;
-export type Major = (typeof MAJORS)[number];
+/** Every major this code knows of, with room ahead: callers stop at the current or next one. */
+export const MAJORS: readonly number[] = Array.from({ length: 25 }, (_, i) => i + 6);
+/** The majors out or in beta today, from Zotero 6. */
+export const knownMajors = (zv: Pick<ZoteroVersions, "currentMajor" | "nextMajor">): number[] =>
+  MAJORS.filter((m) => m <= (zv.nextMajor ?? zv.currentMajor));
 
 /** The newest stable release of a major (its highest tag): the version a card names and checks. */
 export function newestRelease(major: number, zv: ZoteroVersions): string {
@@ -123,10 +126,7 @@ export function supportsVersion(m: XpiManifest, version: string): boolean {
 }
 
 export function supportedMajors(manifests: XpiManifest[], zv: ZoteroVersions): number[] {
-  const upTo = zv.nextMajor ?? zv.currentMajor;
-  return MAJORS.filter(
-    (major) => major <= upTo && manifests.some((m) => supportsMajor(m, major, zv)),
-  );
+  return knownMajors(zv).filter((major) => manifests.some((m) => supportsMajor(m, major, zv)));
 }
 
 /** An update file's entry, as much of it as Zotero's compatibility update reads (profile/updates.ts). */

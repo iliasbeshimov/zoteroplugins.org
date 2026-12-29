@@ -343,6 +343,7 @@ describe("previousReleases", () => {
         doc("1.3.0"),
       ],
       "1.2.0",
+      11,
     );
     expect(prev.map((p) => p.version)).toEqual(["1.1.0", "1.0.0", "0.9.0"]);
     expect(prev[0]?.grade).toBe("B");
@@ -376,7 +377,9 @@ describe("previousReleases", () => {
   it("takes a version's first document, so its own file wins over other builds", () => {
     const own = doc("1.0.0");
     const other = { ...doc("1.0.0"), asset: { ...doc("1.0.0").asset, name: "demo-z7.xpi" } };
-    expect(previousReleases([own, other as Release], "2.0.0")[0]?.file.name).toBe("demo-1.0.0.xpi");
+    expect(previousReleases([own, other as Release], "2.0.0", 11)[0]?.file.name).toBe(
+      "demo-1.0.0.xpi",
+    );
   });
 });
 

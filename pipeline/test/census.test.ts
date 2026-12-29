@@ -76,6 +76,12 @@ describe("supportedMajors", () => {
     expect(supportedMajors([manifest({ maxVersion: "*" })], zv)).toEqual([7, 8, 9, 10, 11]);
   });
 
+  it("follows Zotero to majors that aren't out yet", () => {
+    const later = { ...zv, currentMajor: 12, nextMajor: 13 };
+    expect(supportedMajors([manifest({ maxVersion: "12.*" })], later).at(-1)).toBe(12);
+    expect(supportedMajors([manifest({ maxVersion: "*" })], later).at(-1)).toBe(13);
+  });
+
   it("caps legacy install.rdf plugins at Zotero 6", () => {
     const legacy = manifest({ format: "install.rdf", minVersion: "5.0", maxVersion: "*" });
     expect(supportedMajors([legacy], zv)).toEqual([6]);

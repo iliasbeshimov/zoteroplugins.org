@@ -353,6 +353,39 @@ export function declaredMajor(max: string | null | undefined): number | "any" | 
   const n = Number.parseInt(v, 10);
   return Number.isFinite(n) ? n : null;
 }
+/**
+ * What stands behind "works with the current Zotero": our own test, or only what its file declares.
+ * "tested" needs a live test of this release in the current major, in which it loaded. "declared"
+ * names that major as its maximum; "open" accepts any version or one far ahead, so it doesn't show
+ * that its developer tried the current one. Null when it doesn't work with it at all.
+ */
+export function currentBasis(
+  p: Pick<Plugin, "currentOk" | "currentMajor" | "liveTest" | "declaredMax">,
+): "tested" | "declared" | "open" | null {
+  if (!p.currentOk) return null;
+  const t = p.liveTest;
+  if (
+    t &&
+    Number.parseInt(t.zotero, 10) === p.currentMajor &&
+    (t.verdict === "as-described" || t.verdict === "unexpected")
+  )
+    return "tested";
+  return p.declaredMax === p.currentMajor ? "declared" : "open";
+}
+/** currentBasis as a sentence, for tooltips and answers. */
+export function basisText(p: Plugin): string {
+  const z = `Zotero ${p.currentMajor}`;
+  switch (currentBasis(p)) {
+    case "tested":
+      return `We ran this release in Zotero ${p.liveTest?.zotero}.`;
+    case "declared":
+      return `That's what its developer declares; we haven't tested it in ${z} yet.`;
+    case "open":
+      return `Its file sets no real upper limit, so its developer may not have tried it in ${z}, and we haven't tested it there yet.`;
+    default:
+      return "";
+  }
+}
 /** Whether Zotero has opened compatibility testing for this major (see TESTING_OPEN). */
 export const testingOpen = (major: number) => TESTING_OPEN.has(major);
 
@@ -1052,7 +1085,7 @@ function build(
     notices.push({
       kind: "compat",
       t: `Doesn't work with the current Zotero (${currentMajor})`,
-      sub: okList.length ? `Works with Zotero ${okList.join(", ")}.` : "",
+      sub: okList.length ? `Supports Zotero ${okList.join(", ")}.` : "",
       onPage: true,
     });
   if (p.scan.status === "not-analyzed")
@@ -1122,7 +1155,7 @@ function build(
     passing.push(
       badges.length ? "No powerful capability above low concern" : "No powerful capabilities found",
     );
-  if (currentOk) passing.push(`Works with Zotero ${currentMajor}`);
+  if (currentOk) passing.push(`Supports Zotero ${currentMajor}`);
 
   const oneLiner =
     summary?.does.split(/(?<=\.)\s/)[0] ??

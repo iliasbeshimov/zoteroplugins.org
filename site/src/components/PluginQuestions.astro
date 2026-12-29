@@ -4,7 +4,7 @@
  * sentence from the plugin's own data, at the foot of its page. Kept small and quiet: the page
  * above already says all of it for people; this says it in the shape those questions take.
  */
-import { HOST_GROUP, listJoin, type Plugin } from "../lib/atlas.ts";
+import { basisText, HOST_GROUP, listJoin, type Plugin } from "../lib/atlas.ts";
 import { shortName } from "../lib/meta.ts";
 
 interface Props {
@@ -33,7 +33,7 @@ else if (p.worksWith.length)
   qa.push([
     `Does ${n} work with Zotero ${p.currentMajor}?`,
     p.currentOk
-      ? `Yes, Zotero ${p.worksRange}.`
+      ? `Its file says so: it supports Zotero ${p.worksRange}. ${basisText(p)}`
       : `No, only Zotero ${p.worksRange}.`,
   ]);
 
