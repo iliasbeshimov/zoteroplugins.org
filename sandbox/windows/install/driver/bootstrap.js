@@ -13,7 +13,7 @@
  *   slug   the plugin page it came from, or for-<pack> for a plugin pack's page: Atlas should then
  *          start its first-run screen on that pack, open the pack and install nothing
  *   over   an earlier Atlas file to install first (someone who has Atlas already gets the file)
- *   catalog  another address for the catalogue (to test this driver)
+ *   catalog, mirror  other addresses for the catalogue and its copy (to test this driver)
  * Files in io:
  *   ready-<step>.json  written here when there's something to photograph
  *   acted-<step>       written by the script once it has
@@ -39,6 +39,10 @@ const ATLAS = "atlas@zoteroatlas.com";
 const CATALOG =
   setting("catalog") ||
   "https://raw.githubusercontent.com/iliasbeshimov/zoteroplugins.org/main/data/generated/catalog.json";
+/** The same file from a CDN that copies GitHub. */
+const MIRROR =
+  setting("mirror") ||
+  "https://cdn.jsdelivr.net/gh/iliasbeshimov/zoteroplugins.org@main/data/generated/catalog.json";
 const INSTALLS = new Set(["A+", "A", "B"]);
 const out = { slug: SLUG, file: FILE, events: [], errors: [], console: [] };
 let AM;
@@ -127,14 +131,16 @@ async function step(name, data = {}) {
 }
 
 /**
- * The live catalogue. GitHub's raw files sometimes answer 503 for a while, and Zotero 10's own
- * retries then go on for up to an hour, past the script's limit, so the run ended with nothing
- * written. Here each try fails at once and is repeated for about three minutes.
+ * The live catalogue. GitHub's raw files answer 503 now and then, and 429 for minutes on end to a
+ * build machine whose address many jobs share. Zotero 10's own retries then go on for up to an
+ * hour, past the script's limit, so the run ended with nothing written. Here each try fails at
+ * once; after three, this Zotero (Atlas too) reads the CDN's copy instead, and the report says so.
  */
 async function liveCatalog() {
   let last;
-  for (let i = 0; i < 12; i++) {
-    if (i) await delay(15000);
+  for (let i = 0; i < 8; i++) {
+    if (i) await delay(10000);
+    if (i === 3) useMirror();
     try {
       const xhr = await Zotero.HTTP.request("GET", CATALOG, {
         responseType: "json",
@@ -150,6 +156,17 @@ async function liveCatalog() {
     ev("catalogue not served", { error: String(last?.message || last).slice(0, 200) });
   }
   throw new Error(`The catalogue couldn't be fetched, so nothing was checked: ${last}`);
+}
+
+/** From here on, every request in this Zotero for the catalogue goes to the CDN's copy. */
+function useMirror() {
+  const target = Services.io.newURI(MIRROR);
+  Services.obs.addObserver((subject) => {
+    const channel = subject.QueryInterface(Ci.nsIHttpChannel);
+    if (channel.URI.spec === CATALOG) channel.redirectTo(target);
+  }, "http-on-modify-request");
+  out.mirror = MIRROR;
+  ev("using the catalogue's copy", { from: MIRROR });
 }
 
 /** What Atlas should do for this plugin on this Zotero, by its own rule (handoffPlan). */
