@@ -76,7 +76,8 @@ function Calm { Get-Process WWAHost, CloudExperienceHostBroker, UserOOBEBroker, 
 $arm = [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq [Runtime.InteropServices.Architecture]::Arm64
 Calm
 
-$catalog = Invoke-RestMethod 'https://raw.githubusercontent.com/iliasbeshimov/zoteroplugins.org/main/data/generated/catalog.json'
+# GitHub's raw files sometimes answer 503 for a while.
+$catalog = Invoke-RestMethod -MaximumRetryCount 12 -RetryIntervalSec 15 'https://raw.githubusercontent.com/iliasbeshimov/zoteroplugins.org/main/data/generated/catalog.json'
 $entry = $catalog.plugins | Where-Object { $_.slug -eq $Slug } | Select-Object -First 1
 if (-not $entry) { throw "$Slug isn't in the catalogue" }
 $link = "zotero://select/atlas/plugin/$Slug"
