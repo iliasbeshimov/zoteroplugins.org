@@ -9,8 +9,10 @@ interface Props {
    * fifth of each page's text, the same on all of them.
    */
   links?: [string, string][];
+  /** The "not affiliated with Zotero" line: the homepage only, not repeated on every page. */
+  disclaimer?: boolean;
 }
-const { links } = Astro.props;
+const { links, disclaimer = false } = Astro.props;
 const site: [string, string][] = [
   ["All plugins A to Z", "/a-z"],
   ["Privacy", "/about#privacy"],
@@ -46,7 +48,6 @@ const cols = [
           <a href={href}>{t}</a>
         ))}
       </nav>
-      <span class="disclaimer">Independent, not affiliated with Zotero.</span>
     </footer>
   ) : (
 <footer class="site-footer">
@@ -61,7 +62,7 @@ const cols = [
       ))
   }
   <span class="disclaimer">
-    zoteroplugins.org is an independent project, not affiliated with Zotero or the Corporation for Digital Scholarship.
+    {disclaimer && "zoteroplugins.org is an independent project, not affiliated with Zotero or the Corporation for Digital Scholarship. "}
     It's free and open source: if it helped you, <a href={REPO}>a star on GitHub</a> helps other people find it.
   </span>
 </footer>
