@@ -30,7 +30,7 @@ const GROUPS: { re: RegExp; t: string; why: string; more?: [string, string] }[] 
   {
     re: /zotero:\/\/ link/,
     t: "A web page can trigger it through a zotero:// link",
-    why: "Web pages can open zotero:// links. Most of these come from zotero-plugin-toolkit 5, a library many plugins are built with. It adds two links the plugin may never use: one installs add-ons without asking, the other runs code after asking. Toolkit 6 removed them.",
+    why: "Web pages can open zotero:// links. Most of these come from zotero-plugin-toolkit 5, a library many plugins are built with. It adds two links the plugin may never use: one installs add-ons without asking, the other runs code after asking. Zotero has blocked both since version 10.0.8, so they lower the grade only of plugins that don't run in it. Toolkit 6 removed them.",
     more: ["/developers/toolkit-6", "How developers remove them"],
   },
   {
@@ -132,7 +132,7 @@ const graph = [
     <h2>What the grades mean</h2>
     <ul class="grades">
       <li><strong>A or A+ ({num(c.a)})</strong><span>Nothing in the code is more than a low concern. An A+ also behaved as described when we ran it in Zotero {cur} ({num(c.aPlus)} plugins).</span></li>
-      <li><strong>B ({num(c.b)})</strong><span>At least one finding is worth reading before you install. It isn't a verdict that the plugin is unsafe: for {num(toolkitOnly)} of them, the only finding is two zotero:// links added by a library the plugin is built with.</span></li>
+      <li><strong>B ({num(c.b)})</strong><span>At least one finding is worth reading before you install. It isn't a verdict that the plugin is unsafe: for {num(toolkitOnly)} of them, the only finding is two zotero:// links added by a library the plugin is built with, which Zotero blocks from version 10.0.8.</span></li>
       <li><strong>C ({num(c.c)})</strong><span>We found something serious, such as code scrambled so nobody can check it.</span></li>
     </ul>
     <p class="prose small">
