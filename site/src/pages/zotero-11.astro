@@ -1,7 +1,8 @@
 ---
+import { readFileSync } from "node:fs";
 import CompactCard from "../components/CompactCard.astro";
 import Guide from "../layouts/Guide.astro";
-import { currentBasis, fmtDate, type Plugin, shownPlugins } from "../lib/atlas.ts";
+import { currentBasis, fmtDate, type Plugin, ROOT, shownPlugins } from "../lib/atlas.ts";
 import { collectionPage, modifiedAt, num } from "../lib/guides.ts";
 import { atlasLink } from "../lib/links.ts";
 
@@ -23,6 +24,15 @@ const d = (p: Plugin) => p.declaredMax;
 const works = listed.filter((p) => runs(p, NOW));
 const tested = works.filter((p) => currentBasis(p) === "tested").length;
 const stopped = listed.filter((p) => runs(p, BEFORE) && !runs(p, NOW));
+// Read by us in the release named there; a newer release drops off the list until we read it.
+const issues = (
+  JSON.parse(readFileSync(`${ROOT}zotero-11-issues.json`, "utf8")) as {
+    plugins: { slug: string; version: string; effect: string }[];
+  }
+).plugins.flatMap((x) => {
+  const p = works.find((w) => w.slug === x.slug && w.version === x.version);
+  return p ? [{ p, effect: x.effect }] : [];
+});
 const SHOWN = 30;
 const groups = [
   {
@@ -103,6 +113,28 @@ const graph = collectionPage({ path, name: h1, description, plugins: groups[1].p
         )}
       </section>
     ))
+  }
+
+  {
+    issues.length > 0 && (
+      <section id="removed-functions">
+        <div class="rule-head">
+          <h2>
+            Supports Zotero {NOW}, but part of it can fail <span class="n">{num(issues.length)}</span>
+          </h2>
+        </div>
+        <p class="note">
+          Zotero {NOW} removed the functions these plugins use for saved keys and passwords. We found this by reading their code, not by running them; the rest of the plugin may work. An entry goes when the developer publishes a new version.
+        </p>
+        <ul class="todo">
+          {issues.map(({ p, effect }) => (
+            <li>
+              <a href={`/p/${p.slug}`}>{p.name}</a> {p.version}: {effect}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
   }
 
   <section class="end">
