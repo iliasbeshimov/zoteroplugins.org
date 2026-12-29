@@ -1,0 +1,36 @@
+---
+import type { Plugin } from "../lib/atlas.ts";
+import CompactCard from "./CompactCard.astro";
+
+/** One card in PluginList, with what its filters and sorts read; styled by PluginList. */
+interface Props {
+  p: Plugin;
+  compare: boolean;
+}
+const { p, compare } = Astro.props;
+---
+
+<div
+  class:list={["cell", { cmp: compare }]}
+  data-slug={p.slug}
+  data-name={p.name}
+  data-grade={p.grade}
+  data-works={`|${p.worksWith.join("|")}|`}
+  data-dmax={p.declaredMax ?? ""}
+  data-key={p.keyNeed}
+  data-local={p.localModel ? "1" : "0"}
+  data-noen={p.docsOnly ? "1" : "0"}
+  data-jobs={p.jobs.join(" ")}
+  data-dl={p.downloadsN}
+  data-use={p.inUse ?? 0}
+  data-created={p.createdAt ?? ""}
+>
+  {
+    compare && (
+      <button type="button" role="checkbox" aria-checked="false" aria-label={`Compare ${p.name}`} class="tick" data-tick>
+        ✓
+      </button>
+    )
+  }
+  <CompactCard p={p} />
+</div>

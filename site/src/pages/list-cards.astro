@@ -1,0 +1,23 @@
+---
+import PluginCell from "../components/PluginCell.astro";
+import { shownPlugins } from "../lib/atlas.ts";
+
+/**
+ * Every listed plugin's card, for PluginList to fetch: lists send only their first page of cards
+ * and fetch the rest from here the first time a filter, search, sort or "Show more" needs them.
+ * One file for every list, so a visitor's browser fetches it once. Not a page for people or search
+ * engines (noindex here and in public/_headers; not in the sitemap).
+ */
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>Plugin cards</title>
+  </head>
+  <body>
+    {shownPlugins().map((p) => <PluginCell p={p} compare={true} />)}
+  </body>
+</html>

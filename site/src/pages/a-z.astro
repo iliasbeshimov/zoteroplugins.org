@@ -4,16 +4,16 @@ import SiteHeader from "../components/SiteHeader.astro";
 import Base from "../layouts/Base.astro";
 import { allPlugins } from "../lib/atlas.ts";
 import { num } from "../lib/guides.ts";
-import { indexable } from "../lib/seo.ts";
+import { listable } from "../lib/seo.ts";
 
 /**
- * Every plugin page search engines should index, by name, in one light page. Browse lists them all
+ * Every listable plugin page (lib/seo.ts), by name, in one light page. Browse lists them all
  * too, but with every card in full it's several megabytes, and Googlebot reads only the first 2 MB
  * of a page, so most of its links went unseen. This page stays a few hundred kilobytes.
  * Styles are global under .az so the list's thousands of items carry no scoping attributes.
  */
 const plugins = allPlugins()
-  .filter(indexable)
+  .filter(listable)
   .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }) || a.slug.localeCompare(b.slug, "en"));
 const letterOf = (name: string) => {
   const c = name.normalize("NFD").charAt(0).toUpperCase();

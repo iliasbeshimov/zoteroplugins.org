@@ -1,7 +1,7 @@
 import type { Job } from "@atlas/schema";
 import { allPlugins, basisText, fmtDate, type Plugin } from "./atlas.ts";
 import { BLUESKY, LINKEDIN, REPO, SITE } from "./links.ts";
-import { indexable } from "./seo.ts";
+import { listable } from "./seo.ts";
 
 /**
  * Titles, meta descriptions, the plugin pages' verdict sentence and the JSON-LD blocks: what
@@ -48,12 +48,12 @@ export function clip(s: string, max = 155): string {
 
 // ---------- plugin pages ----------
 
-/** Names shared by more than one indexed plugin: all but the most downloaded get "by <owner>". */
+/** Names shared by more than one listed plugin: all but the most downloaded get "by <owner>". */
 let shared: Map<string, string> | null = null;
 function sharedName(p: Plugin): boolean {
   if (!shared) {
     shared = new Map();
-    for (const x of allPlugins().filter(indexable)) {
+    for (const x of allPlugins().filter(listable)) {
       const k = x.name.toLowerCase();
       if (!shared.has(k))
         shared.set(k, x.slug); // allPlugins() is sorted by downloads

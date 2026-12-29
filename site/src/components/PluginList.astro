@@ -1,7 +1,7 @@
 ---
 import { GRADES, type Plugin, testingOpen } from "../lib/atlas.ts";
 import { JOBS } from "@atlas/schema";
-import CompactCard from "./CompactCard.astro";
+import PluginCell from "./PluginCell.astro";
 import GradeTag from "./GradeTag.astro";
 
 /**
@@ -11,6 +11,12 @@ import GradeTag from "./GradeTag.astro";
  * is a filter but never the sort: a worse-graded plugin that does exactly the job still shows up.
  * The sort (?sort=used|downloads|new) is most downloaded by default, the order the cards render in;
  * a search sorts by best match until another sort is picked.
+ *
+ * Only the first page of cards is in the page as sent; the rest are fetched from /list-cards (every
+ * listed plugin's card, one file for all lists) the first time a filter, search, sort or "Show
+ * more" needs them, or as soon as the pointer or keyboard reaches the list. Lists of every plugin
+ * made /browse 4 MB and each job page a near-copy of it, which search engines read as duplicate
+ * text. Each plugin page stays linked from /a-z and the sitemap.
  */
 interface Props {
   plugins: Plugin[];
@@ -20,7 +26,11 @@ interface Props {
   /** Tick up to three plugins to compare (category pages). */
   compare?: boolean;
 }
-const { plugins, currentMajor, search = false, compare = false } = Astro.props;
+const { plugins: given, currentMajor, search = false, compare = false } = Astro.props;
+/** Cards in the page as sent: the script's PAGE. */
+const FIRST = 40;
+// Most downloaded first, the script's default sort, so the cards sent are the ones it would show.
+const plugins = [...given].sort((a, b) => b.downloadsN - a.downloadsN);
 /** Needs in a visitor's words, offered under the search box; a press searches for one. */
 const EXAMPLES = ["my PDFs have random file names", "I lose track of which papers I have read"];
 const noEnCount = plugins.filter((p) => p.docsOnly).length;
@@ -45,7 +55,7 @@ const versions: [string, string][] = [
 ];
 ---
 
-<div class="plist" data-plugin-list data-compare={compare ? "1" : undefined}>
+<div class="plist" data-plugin-list data-compare={compare ? "1" : undefined} data-rest={plugins.length > FIRST ? plugins.slice(FIRST).map((p) => p.slug).join(" ") : undefined}>
   {/* Before the first paint: a page opened with a search (?q=) must not show the whole unsorted list while the search runs. The script at the end clears the mark with the results. */}
   {
     search && (
@@ -142,29 +152,8 @@ const versions: [string, string][] = [
   </div>
   <div class="cards" data-cards>
     {
-      plugins.map((p) => (
-        <div
-          class:list={["cell", { cmp: compare }]}
-          data-slug={p.slug}
-          data-name={p.name}
-          data-grade={p.grade}
-          data-works={`|${p.worksWith.join("|")}|`}
-          data-dmax={p.declaredMax ?? ""}
-          data-key={p.keyNeed}
-          data-local={p.localModel ? "1" : "0"}
-          data-noen={p.docsOnly ? "1" : "0"}
-          data-jobs={p.jobs.join(" ")}
-          data-dl={p.downloadsN}
-          data-use={p.inUse ?? 0}
-          data-created={p.createdAt ?? ""}
-        >
-          {compare && (
-            <button type="button" role="checkbox" aria-checked="false" aria-label={`Compare ${p.name}`} class="tick" data-tick>
-              ✓
-            </button>
-          )}
-          <CompactCard p={p} />
-        </div>
+      plugins.slice(0, FIRST).map((p) => (
+        <PluginCell p={p} compare={compare} />
       ))
     }
   </div>
@@ -189,8 +178,47 @@ const versions: [string, string][] = [
 
   const PAGE = 40;
   for (const root of document.querySelectorAll<HTMLElement>("[data-plugin-list]")) {
-    const cells = [...root.querySelectorAll<HTMLElement>("[data-cards] > .cell")];
     const container = root.querySelector<HTMLElement>("[data-cards]")!;
+    let cells = [...container.querySelectorAll<HTMLElement>(":scope > .cell")];
+    // The cards after the first page, by slug in list order (see the note at the top): fetched
+    // once anything but the default first page is asked for. If the fetch fails, the list
+    // filters what it has.
+    let rest: string[] | null = root.dataset.rest ? root.dataset.rest.split(" ") : null;
+    const total = cells.length + (rest?.length ?? 0);
+    let restLoading: Promise<void> | null = null;
+    let afterRest = () => {};
+    const loadRest = () =>
+      (restLoading ??= fetch("/list-cards")
+        .then((r) => {
+          if (!r.ok) throw new Error(String(r.status));
+          return r.text();
+        })
+        .then((html) => {
+          const doc = new DOMParser().parseFromString(html, "text/html");
+          const bySlug = new Map([...doc.querySelectorAll<HTMLElement>("body > .cell")].map((c) => [c.dataset.slug, c]));
+          for (const slug of rest ?? []) {
+            const c = bySlug.get(slug);
+            if (!c) continue;
+            const cell = document.importNode(c, true);
+            if (!root.dataset.compare) {
+              cell.classList.remove("cmp");
+              cell.querySelector("[data-tick]")?.remove();
+            }
+            cell.hidden = true;
+            container.append(cell);
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          rest = null;
+          cells = [...container.querySelectorAll<HTMLElement>(":scope > .cell")];
+          afterRest();
+          render();
+        }));
+    if (rest) {
+      root.addEventListener("pointerover", () => void loadRest(), { once: true });
+      root.addEventListener("focusin", () => void loadRest(), { once: true });
+    }
     const qInput = root.querySelector<HTMLInputElement>("[data-q]");
     const jobSel = root.querySelector<HTMLSelectElement>("[data-job]");
     const zSel = root.querySelector<HTMLSelectElement>("[data-zotero]")!;
@@ -332,6 +360,16 @@ const versions: [string, string][] = [
       delete root.dataset.pending;
       const job = jobSel?.value ?? "";
       const zv = zSel.value;
+      if (rest) {
+        // Until the rest arrive: the first page as sent, already in order, with the counts the
+        // page has for the whole list. Anything else waits for them.
+        countEl.textContent = String(total);
+        none.hidden = true;
+        more.hidden = total <= PAGE;
+        more.textContent = `Show more (${total - PAGE} left)`;
+        if (q || job || zv || declares || on.size || grades.size || baseSort !== "downloads" || limit > PAGE) void loadRest();
+        return;
+      }
       if (zv) root.dataset.zv = zv;
       else delete root.dataset.zv;
       const pre: [HTMLElement, number][] = [];
@@ -500,14 +538,17 @@ const versions: [string, string][] = [
         go.textContent = picked.length < 2 ? "Pick one more" : `Compare ${picked.length} →`;
         go.toggleAttribute("aria-disabled", picked.length < 2);
       };
-      for (const c of cells)
-        c.querySelector("[data-tick]")!.addEventListener("click", () => {
-          const s = c.dataset.slug!;
-          const i = picked.indexOf(s);
-          if (i >= 0) picked.splice(i, 1);
-          else if (picked.length < 3) picked.push(s);
-          update();
-        });
+      afterRest = update;
+      // On the list, not each card: the cards after the first page join later.
+      container.addEventListener("click", (e) => {
+        const t = (e.target as Element).closest<HTMLElement>("[data-tick]");
+        const s = t?.closest<HTMLElement>(".cell")?.dataset.slug;
+        if (!s) return;
+        const i = picked.indexOf(s);
+        if (i >= 0) picked.splice(i, 1);
+        else if (picked.length < 3) picked.push(s);
+        update();
+      });
       go.addEventListener("click", (e) => {
         if (picked.length < 2) e.preventDefault();
       });
@@ -807,16 +848,16 @@ const versions: [string, string][] = [
     flex-direction: column;
     gap: 12px;
   }
-  .cell.cmp {
+  .plist :global(.cell.cmp) {
     display: grid;
     grid-template-columns: 36px minmax(0, 1fr);
     gap: 8px;
     align-items: start;
   }
-  .cell[hidden] {
+  .plist :global(.cell[hidden]) {
     display: none;
   }
-  .tick {
+  .plist :global(.tick) {
     margin-top: 18px;
     width: 26px;
     height: 26px;
@@ -830,12 +871,12 @@ const versions: [string, string][] = [
     place-items: center;
     padding: 0;
   }
-  .tick[aria-checked="true"] {
+  .plist :global(.tick[aria-checked="true"]) {
     background: var(--ink);
     border-color: var(--ink);
     color: var(--surface);
   }
-  .tick:disabled {
+  .plist :global(.tick:disabled) {
     opacity: 0.4;
     cursor: not-allowed;
   }
