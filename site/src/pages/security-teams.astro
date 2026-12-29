@@ -137,7 +137,7 @@ const POLICY = `{
   }
 }`;
 
-const description = `Zotero plugins run with full access and nobody reviews them. What we found in the code of ${num(working)} plugins that work with Zotero ${cur}, and how to find and check the ones on your computers.`;
+const description = `Zotero plugins run with full access and nobody reviews them. What we found in the code of ${num(working)} plugins that support Zotero ${cur}, and how to find and check the ones on your computers.`;
 const graph = [
   {
     "@type": "Article",
@@ -157,15 +157,15 @@ const graph = [
 <Guide title={`${h1} · Zotero Plugins Atlas`} description={description} h1={h1} crumb="For IT and security teams" graph={graph}>
   <Fragment slot="lead">
     <p>
-      Zotero plugins run with the same access to the computer as the person using Zotero. Zotero doesn't check their signatures and has no official directory, so nobody reviews them before people install them. We read the code of every Zotero plugin we can find on GitHub: {num(all.length)} so far, {num(working)} of which work with Zotero {cur}. This page sums up what matters on managed computers, how to find the plugins installed on yours, how to check each one, and how to allow only the ones you approve.
+      Zotero plugins run with the same access to the computer as the person using Zotero. Zotero doesn't check their signatures and has no official directory, so nobody reviews them before people install them. We read the code of every Zotero plugin we can find on GitHub: {num(all.length)} so far, {num(working)} of which support Zotero {cur}. This page sums up what matters on managed computers, how to find the plugins installed on yours, how to check each one, and how to allow only the ones you approve.
     </p>
-    <p class="tlp">Free to share (TLP:CLEAR). Rebuilt every night from our census; this copy is from {built}. Counts are of plugins that work with Zotero {cur}.</p>
+    <p class="tlp">Free to share (TLP:CLEAR). Rebuilt every night from our census; this copy is from {built}. Counts are of plugins that support Zotero {cur}.</p>
   </Fragment>
 
   <section>
     <h2>In short</h2>
     <ul class="short">
-      <li><strong>{num(linked.length)}</strong><span>carry zotero:// link handlers from version 5 of a shared toolkit. One installs any add-on named in a link, with no prompt from Zotero. The toolkit dropped it in October 2026, but each plugin keeps it until its developer rebuilds.</span></li>
+      <li><strong>{num(linked.length)}</strong><span>carry zotero:// link handlers from version 5 of a shared toolkit. In Zotero 10.0.7 and earlier, one installs any add-on named in a link, with no prompt. Zotero itself has blocked both since 10.0.8 (6 November 2026), so update Zotero.</span></li>
       <li><strong>{num(dl)}</strong><span>download a program and run it. We rate {num(dlHigh)} of them high.</span></li>
       <li><strong>{num(aiTraced)}</strong><span>send text to an AI service in requests we found in their code. {num(dsTraced)} send it to DeepSeek, and {num(cnTraced)} to an AI service run by a company based in China.</span></li>
       <li><strong>{num(obf + enc)}</strong><span>ship code that is obfuscated ({num(obf)}) or encrypted ({num(enc)}), so nobody can review it.</span></li>
@@ -188,6 +188,9 @@ const graph = [
 
     <h3>zotero:// links that install add-ons or run code</h3>
     <p class="prose">
+      <strong>Fixed in Zotero 10.0.8 (6 November 2026):</strong> from that version on, Zotero blocks both links described here, whatever plugins are installed. They still work in Zotero 10.0.7 and earlier, so the fix is to update Zotero. Its <a href="https://www.zotero.org/support/changelog">changelog</a> lists it as a security fix.
+    </p>
+    <p class="prose">
       Many plugins are built with a library, zotero-plugin-toolkit. Its version 5 registers two zotero:// link handlers when Zotero starts, in every plugin built with it, whether or not the plugin uses them:
     </p>
     <ul class="facts">
@@ -195,16 +198,16 @@ const graph = [
       <li><code>zotero://ztoolkit-debug</code> runs code from the link after a confirmation dialog whose sender name is taken from the link itself.</li>
     </ul>
     <p class="prose">
-      <strong>Affected:</strong> {num(install)} plugins carry the install link and {num(debug)} the debug link, {num(linked.length)} in all, with {num(linkedDownloads)} downloads between them on GitHub. The handler belongs to the whole Zotero installation, so one such plugin is enough.
+      <strong>Affected:</strong> {num(install)} plugins carry the install link and {num(debug)} the debug link, {num(linked.length)} in all, with {num(linkedDownloads)} downloads between them on GitHub. The handler belongs to the whole Zotero installation, so on an older Zotero one such plugin is enough.
     </p>
-    <p class="prose"><strong>How a link can reach it:</strong></p>
+    <p class="prose"><strong>How a link can reach it in Zotero 10.0.7 and earlier:</strong></p>
     <ul class="facts">
       <li>From another program, or <code>zotero -url</code> on the command line: the link reaches the handler with no prompt from Zotero (tested in Zotero 10.0.3, September 2026).</li>
-      <li>Inside Zotero: a link in a note runs on Ctrl+click, or on two clicks (tested the same way). Notes can come from anyone with access to a shared group library. Links in PDFs didn't trigger it.</li>
+      <li>Inside Zotero: a link in a note runs on Ctrl+click, or on two clicks (tested the same way). Notes can come from anyone with access to a shared group library. Links in PDFs didn't trigger it. We repeated these tests in Zotero 11.0 in December 2026 with an affected plugin installed: nothing was installed and no code ran.</li>
       <li>From a web page: browsers normally ask before passing a zotero:// link to Zotero, unless the user has told them to always allow it.</li>
     </ul>
     <p class="prose">
-      <strong>Status:</strong> we reported it to the toolkit's maintainer, and toolkit 6.0.0 (3 October 2026) removed the install link and registers the debug link only when a plugin asks for it. zotero-plugin-template, which many plugins start from, moved to 6.0.0 on 7 November 2026. Plugins built earlier keep both links until their developers publish a rebuilt release. No CVE or GitHub security advisory has been published.
+      <strong>Status:</strong> we reported it to the toolkit's maintainer, and toolkit 6.0.0 (3 October 2026) removed the install link and registers the debug link only when a plugin asks for it. zotero-plugin-template, which many plugins start from, moved to 6.0.0 on 7 November 2026. Plugins built earlier still carry the code, which does nothing from Zotero 10.0.8 on. No CVE or GitHub security advisory has been published.
     </p>
 
     <h3>Plugins that download and run programs</h3>
@@ -268,9 +271,9 @@ const graph = [
     <h2>What you can do</h2>
     <ol class="steps">
       <li><span class="n">1</span><span><strong>Take stock.</strong> Run the scripts above, or collect the same files with your endpoint tools.</span></li>
-      <li><span class="n">2</span><span><strong>Update.</strong> In Zotero, open Tools → Plugins, then the gear menu → Check for Updates. If a plugin's latest release still has a toolkit 5 link, only its developer can fix it; its card says so.</span></li>
+      <li><span class="n">2</span><span><strong>Update.</strong> In Zotero, open Tools → Plugins, then the gear menu → Check for Updates. Update Zotero itself to 10.0.8 or later too: that blocks the toolkit 5 links whatever plugins are installed.</span></li>
       <li><span class="n">3</span><span><strong>Check before installing.</strong> Each card shows the grade, what the code can do and where data goes, with links to the lines of code. <a href="/browse?grade=A%2B%2CA">The A and A+ plugins</a> passed every check, and each plugin has a <a href="/review-sheets">printable review sheet</a> for software approval.</span></li>
-      <li><span class="n">4</span><span><strong>Allow only the plugins you approve.</strong> Zotero 10 follows Firefox's enterprise policies, so one file can block every plugin except those on your list. <a href="#policy">How, below.</a></span></li>
+      <li><span class="n">4</span><span><strong>Allow only the plugins you approve.</strong> Zotero follows Firefox's enterprise policies, so one file can block every plugin except those on your list. <a href="#policy">How, below.</a></span></li>
     </ol>
   </section>
 
@@ -280,7 +283,7 @@ const graph = [
       Zotero reads Firefox's enterprise policies from <code>policies.json</code> in a <code>distribution</code> folder inside its install folder. On Windows that's <code>C:\Program Files\Zotero\distribution\</code>, the location <a href="https://forums.zotero.org/discussion/129576/zotero-8-0-2-upgraded-from-8-0-installed-as-system-how-to-disable-auto-updater">Zotero's developers give</a> for policies. On macOS it should be <code>Zotero.app/Contents/Resources/distribution/</code>, Firefox's convention, which we haven't tested. This file allows Better BibTeX and blocks every other plugin:
     </p>
     <pre><code>{POLICY}</code></pre>
-    <p class="prose">What we saw in Zotero 10.0.3, each time against a copy of Zotero without the policy:</p>
+    <p class="prose">What we saw in Zotero 10.0.3 and 11.0, each time against a copy of Zotero without the policy:</p>
     <ul class="facts">
       <li>With <code>"*"</code> blocked, no plugin outside the list runs, whether it was installed from a file, from a link or copied into a new profile's folder.</li>
       <li><strong>Plugins already installed that aren't on the list are deleted at the next start.</strong> Build the list from your inventory first, or people lose plugins they rely on.</li>

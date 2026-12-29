@@ -21,6 +21,8 @@ const { s } = Astro.props;
 const rows = resolveSetup(s);
 const cur = CURRENT_ZOTERO_MAJOR();
 const next = cur + 1;
+/** The next major is out as a beta; before that, what plugins declare about it says nothing. */
+const nextInBeta = allPlugins().some((p) => p.compat.some((c) => c.v === `${next} beta`));
 const n = rows.length;
 const working = rows.filter((r) => r.works).length;
 const ready = rows.filter((r) => r.works && r.next).length;
@@ -49,19 +51,21 @@ function offText(p: Plugin): string {
     : `It doesn't work with Zotero ${cur}.`;
 }
 
-/** How many work with the current Zotero, and how many of those already declare the next. */
+/** How many work with the current Zotero and, while the next is in beta, how many declare it. */
 function tally(): string {
   const now = `Zotero ${cur}, the current release`;
   const soon = `Zotero ${next}, now in beta`;
+  if (n === 1 && !nextInBeta) return `It ${working ? "supports" : "doesn't support"} ${now}.`;
   if (n === 1)
     return working
       ? `It works with ${now}${ready ? `, and already declares ${soon}` : `, but doesn't declare Zotero ${next} yet`}.`
       : `It doesn't work with ${now}.`;
-  if (working === 0) return `${n === 2 ? "Neither works" : `None of the ${n} work`} with ${now}.`;
+  if (working === 0) return `${n === 2 ? "Neither supports" : `None of the ${n} support`} ${now}.`;
   const first =
     working === n
-      ? `${n === 2 ? "Both" : `All ${n}`} work with ${now}`
-      : `${working} of ${n} ${working === 1 ? "works" : "work"} with ${now}`;
+      ? `${n === 2 ? "Both" : `All ${n}`} support ${now}`
+      : `${working} of ${n} ${working === 1 ? "supports" : "support"} ${now}`;
+  if (!nextInBeta) return `${first}.`;
   const one = working === 1;
   const second =
     ready === working
@@ -114,7 +118,7 @@ const settingOff = (x: SetupSetting) => !!x.plugin && rows.some((r) => r.p.slug 
               {r.row.as && r.row.as !== r.p.name && <span class="as">In the {kind}: {r.row.as}</span>}
               <p class="why">{r.p.line}</p>
               {r.works ? (
-                <p class="status ok">Works with Zotero {r.p.worksRange}</p>
+                <p class="status ok">Supports Zotero {r.p.worksRange}</p>
               ) : (
                 <p class="status off">{offText(r.p)}</p>
               )}

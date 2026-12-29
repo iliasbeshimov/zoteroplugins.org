@@ -24,7 +24,7 @@ import {
   weekPicks,
 } from "@atlas/schema";
 import { loadGrowth, loadUsage } from "@atlas/schema/usage";
-import { compareVersions } from "../census/compat.ts";
+import { compareVersions, MAJORS } from "../census/compat.ts";
 import { type Freezes, freezeOf, loadFreezes, unfrozen } from "../freeze.ts";
 import { paths, repoRoot } from "../paths.ts";
 import { RULES_VERSION } from "./score.ts";
@@ -76,13 +76,15 @@ const SHELF_LENGTH = 20;
 
 /** How many earlier releases a catalogue row carries for Atlas to go back to. */
 const PREVIOUS = 3;
-const MAJORS_NOW = [7, 8, 9, 10, 11];
 
-/** Zotero majors a manifest range reaches, read literally (Atlas compares the exact version). */
-function majorsOf(min: string | null, max: string | null): number[] {
-  return MAJORS_NOW.filter(
+/** Zotero majors up to `upTo` that a manifest range reaches, read literally (Atlas compares the exact version). */
+function majorsOf(min: string | null, max: string | null, upTo: number): number[] {
+  return MAJORS.filter(
     (m) =>
-      compareVersions(min ?? "0", `${m}.99999`) <= 0 && compareVersions(max ?? "*", `${m}.0`) >= 0,
+      m >= 7 &&
+      m <= upTo &&
+      compareVersions(min ?? "0", `${m}.99999`) <= 0 &&
+      compareVersions(max ?? "*", `${m}.0`) >= 0,
   );
 }
 
@@ -90,6 +92,8 @@ function majorsOf(min: string | null, max: string | null): number[] {
 export function previousReleases(
   docs: Release[],
   current: string,
+  /** The newest Zotero major that is out or in beta. */
+  upTo: number,
 ): NonNullable<CatalogEntry["previous"]> {
   const byVersion = new Map<string, Release>();
   for (const d of docs) {
@@ -110,7 +114,7 @@ export function previousReleases(
           name: d.asset.name,
           url: d.asset.url,
           sha256: d.asset.sha256,
-          supports: majorsOf(min, max),
+          supports: majorsOf(min, max, upTo),
           min,
           max,
         },
@@ -216,6 +220,8 @@ export function catalogEntry(p: PluginProfile, src: CatalogSources): CatalogEntr
     previous: previousReleases(
       unfrozen(src.releasesOf?.(p.slug) ?? [], freezeOf(src.freezes, p.repo)),
       inst.version,
+      (p.compatibility.next ?? p.compatibility.current)?.major ??
+        Math.max(0, ...p.compatibility.supports),
     ),
     ratings: ratingsOf(src.ratings?.[p.slug], inst.version),
     ...(line ? { line } : {}),

@@ -1,5 +1,5 @@
 ---
-import { GRADES, type Plugin, testedText } from "../lib/atlas.ts";
+import { basisText, GRADES, type Plugin, testedText } from "../lib/atlas.ts";
 import { FIXED_TIPS } from "../lib/fixedTips.ts";
 import { USE_TIP } from "../lib/usage.ts";
 import GradeTag from "./GradeTag.astro";
@@ -37,7 +37,7 @@ const tone = p.gradeTone;
 const gradeSub = GRADES.find((g) => g.g === p.grade)?.sub ?? "";
 const notCurrent = !p.currentOk && p.worksWith.length > 0;
 const compatTip = p.worksWith.length
-  ? `Installs and runs in Zotero ${p.worksRange}${notCurrent ? `, but not in the current Zotero (${p.currentMajor})` : ""}.`
+  ? `Its file supports Zotero ${p.worksRange}${notCurrent ? `, so the current Zotero (${p.currentMajor}) won't run it` : ""}. ${basisText(p)}`.trim()
   : "We don't know a Zotero version it works with.";
 const testTip = p.liveTest
   ? `We installed this exact release in a fresh Zotero ${p.liveTest.zotero} and recorded what it did, as well as checking its code.`

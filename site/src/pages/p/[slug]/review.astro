@@ -4,7 +4,7 @@ import GradeTag from "../../../components/GradeTag.astro";
 import SiteFooter from "../../../components/SiteFooter.astro";
 import SiteHeader from "../../../components/SiteHeader.astro";
 import Base from "../../../layouts/Base.astro";
-import { allPlugins, type Plugin, ROOT, testedText } from "../../../lib/atlas.ts";
+import { allPlugins, basisText, type Plugin, ROOT, testedText } from "../../../lib/atlas.ts";
 import { SITE } from "../../../lib/links.ts";
 import { checkedOn } from "../../../lib/meta.ts";
 
@@ -131,7 +131,7 @@ const anyNotice = notices.length > 0 || p.banner || p.retired || p.removed;
         <h2>Works with</h2>
         <p class="line">
           {p.legacy ? "Zotero 6 only: Zotero 7 and later can't load it." : p.worksWith.length ? `Zotero ${p.worksRange}.` : (compat?.value ?? "")}{" "}
-          {p.legacy || !p.worksWith.length ? "" : p.currentOk ? `It works with the current Zotero (${p.currentMajor}).` : `It doesn't work with the current Zotero (${p.currentMajor}).`}
+          {p.legacy || !p.worksWith.length ? "" : p.currentOk ? `That includes the current Zotero (${p.currentMajor}). ${basisText(p)}` : `It doesn't work with the current Zotero (${p.currentMajor}).`}
         </p>
         {compat?.sub && !p.legacy && <p class="small">{compat.sub}</p>}
       </section>

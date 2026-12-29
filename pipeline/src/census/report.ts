@@ -1,4 +1,4 @@
-import type { ZoteroVersions } from "./compat.ts";
+import { knownMajors, type ZoteroVersions } from "./compat.ts";
 import type { CensusRow } from "./run.ts";
 import { SOURCE_IDS } from "./sources.ts";
 
@@ -92,7 +92,7 @@ export function buildReport(rows: CensusRow[], meta: Meta): string {
   );
 
   out.push("## Compatibility (latest release with an .xpi)");
-  const majors = [6, 7, 8, 9, 10, 11].filter((m) => m <= (zv.nextMajor ?? current));
+  const majors = knownMajors(zv);
   out.push(
     table(
       ["Zotero major", "Plugins whose latest release supports it", "Share"],

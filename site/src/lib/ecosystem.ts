@@ -292,7 +292,7 @@ function compute() {
     raised(r) ? r.prof.compatibility.supports.includes(v) : r.c[`z${v}`] === "true";
   const maxOf = (r: Censused) =>
     raised(r) ? (r.prof.compatibility.maxVersion ?? "") : (r.c.max_version ?? "");
-  const majors = [6, 7, 8, 9, 10, 11, 12].filter((v) =>
+  const majors = Array.from({ length: 25 }, (_, i) => i + 6).filter((v) =>
     installable.some((r) => r.c[`z${v}`] !== undefined),
   );
   const versions = majors.map((v) => ({

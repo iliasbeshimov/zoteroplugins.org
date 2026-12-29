@@ -163,6 +163,8 @@ zotero:// links count only when the plugin actually sets them up; many plugins c
 without doing so.
 
 The toolkit's install link (zotero://plugin) installs an add-on from the link without asking.
+Zotero has blocked it, and the toolkit's debug link, since 10.0.8 (6 November 2026); both still work
+in earlier versions, and the findings and their ratings describe those.
 In a plugin's own code that's high; from the toolkit we rate it medium. The toolkit registers one
 handler for the whole Zotero installation, shared by every plugin built with it, so the risk
 belongs to the installation rather than to the plugin you're choosing: anyone with one toolkit

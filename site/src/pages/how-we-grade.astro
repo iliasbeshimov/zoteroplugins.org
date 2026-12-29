@@ -3,11 +3,10 @@ import GradeTag from "../components/GradeTag.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import Base from "../layouts/Base.astro";
-import { CURRENT_ZOTERO_MAJOR, GRADES, shownPlugins } from "../lib/atlas.ts";
+import { GRADES, shownPlugins } from "../lib/atlas.ts";
 import { checkChanges } from "../lib/checkChanges.ts";
 import { REPO, REPORT_URL, RESPOND_URL } from "../lib/links.ts";
 
-const cur = CURRENT_ZOTERO_MAJOR();
 const plugins = shownPlugins();
 const counts = Object.fromEntries(GRADES.map((g) => [g.g, plugins.filter((p) => p.grade === g.g).length]));
 const toc = [
@@ -22,7 +21,7 @@ const checks = [
   ["Code transparency", "Can the code be read, and was the release file built from the public source?"],
   ["Where your data goes", "Which servers it contacts, and whether they're named services or the developer's own."],
   ["Powerful capabilities", "Native code, launching programs, running code built at runtime, reading files, storing passwords."],
-  ["Works with", "Which Zotero versions it installs on and runs in.", true],
+  ["Works with", "Which Zotero versions its file supports. Zotero won't run it on any other. This is what the developer declares, unless we've tested it.", true],
   ["What you'll need", "API keys, accounts or other software.", true],
   ["Maintenance", "How recently it was released, and by how many people.", true],
   ["Languages", "Documentation and interface languages.", true],
@@ -31,10 +30,10 @@ const changes = checkChanges();
 const recent = changes.slice(0, 5);
 const earlier = changes.slice(5);
 const live = [
-  `We install the exact release file in a fresh copy of Zotero ${cur}, with a small sample library.`,
+  `We install the exact release file in a fresh copy of Zotero, with a small sample library.`,
   "We select items, open the reader and the plugin's settings, and click its menu items.",
   "We record every server it contacts and what it sends, including any of the sample library's text.",
-  "If it loaded, and everything it did is something its card already describes, an A becomes A+.",
+  "If it loaded, and everything it did is something its card already describes, an A becomes A+. The test has to be in the current Zotero, so every A+ starts again when a new major version comes out.",
 ];
 ---
 

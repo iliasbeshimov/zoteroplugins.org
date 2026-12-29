@@ -1,32 +1,36 @@
 ---
 import CompactCard from "../components/CompactCard.astro";
 import Guide from "../layouts/Guide.astro";
-import { CURRENT_ZOTERO_MAJOR, RANK, shownPlugins } from "../lib/atlas.ts";
+import { CURRENT_ZOTERO_MAJOR, currentBasis, RANK, shownPlugins } from "../lib/atlas.ts";
 import { collectionPage, num } from "../lib/guides.ts";
 import { JOBS } from "@atlas/schema";
 
 const path = "/works-with-zotero";
 const cur = CURRENT_ZOTERO_MAJOR();
-const h1 = `Plugins that work with Zotero ${cur}`;
+const h1 = `Plugins that support Zotero ${cur}`;
 const listed = shownPlugins();
 const works = listed.filter((p) => p.currentOk);
 const recommended = works.filter((p) => RANK[p.grade] >= RANK.A).length;
+const tested = works.filter((p) => currentBasis(p) === "tested").length;
 /** The most downloaded are shown here; the rest are a filter away on the browse page. */
 const SHOWN = 50;
 const top = works.slice(0, SHOWN);
 const byJob = JOBS.map((j) => ({ j, n: works.filter((p) => p.jobs.includes(j.slug)).length }));
 const browseAll = `/browse?zotero=${cur}`;
 
-const description = `${num(works.length)} of the ${num(listed.length)} Zotero plugins we list install and run in Zotero ${cur}, the current version. ${num(recommended)} are graded A or A+.`;
+const description = `${num(works.length)} of the ${num(listed.length)} Zotero plugins we list support Zotero ${cur}, the current version. ${num(recommended)} are graded A or A+.`;
 const graph = collectionPage({ path, name: h1, description, plugins: works });
 ---
 
 <Guide title={`${h1} · Zotero Plugins Atlas`} description={description} h1={h1} crumb={`Zotero ${cur} plugins`} graph={graph}>
   <Fragment slot="lead">
     <p>
-      {num(works.length)} of the {num(listed.length)} plugins we list install and run in Zotero {cur}, the current version. {num(recommended)} of them are graded A or A+. Each card's "Works with" line shows every version a plugin supports.
+      {num(works.length)} of the {num(listed.length)} plugins we list support Zotero {cur}, the current version. {num(recommended)} of them are graded A or A+. Each card shows every version a plugin supports.
     </p>
-    <p>Getting ready for Zotero 11? <a href="/zotero-11">See which plugins say they support it.</a></p>
+    <p>
+      This is what each plugin's file declares, which Zotero follows when it decides whether to run it. {tested > 0 ? `We've run ${num(tested)} of them in Zotero ${cur} ourselves.` : `We haven't tested them in Zotero ${cur} ourselves yet.`}
+    </p>
+    <p>Just updated to Zotero 11 and lost a plugin? <a href="/zotero-11">See which ones stopped, and what to do.</a></p>
   </Fragment>
 
   <section>
