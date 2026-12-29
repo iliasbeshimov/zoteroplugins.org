@@ -43,11 +43,14 @@ describe("working versions", () => {
 
   it("points DOI Manager to the copy that updates itself first", () => {
     const doi = by["zotero-shortdoi--bwiernik"];
-    // Only while one of its same-ID copies works with the current Zotero (none did with Zotero 11).
+    // Only while one of its same-ID copies clears workingVersions' bar on the current Zotero: a
+    // days-old copy with a few downloads doesn't (none did when Zotero 11 came out).
+    const suggestible = (x: (typeof plugins)[number]) =>
+      x.currentOk && !!x.installUrl && RANK[x.grade] >= RANK.A && x.downloadsN >= 50;
     if (
       !doi ||
       doi.currentOk ||
-      !plugins.some((x) => x.addonId === doi.addonId && x.slug !== doi.slug && x.currentOk)
+      !plugins.some((x) => x.addonId === doi.addonId && x.slug !== doi.slug && suggestible(x))
     )
       return;
     const shown = workingVersions(doi);
