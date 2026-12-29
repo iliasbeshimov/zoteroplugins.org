@@ -22,7 +22,7 @@ IO="$ROOT/.cache/sandbox-io"            # shared with the machine as /io, and no
 CACHE="$ROOT/.cache/sandbox"
 PM=(podman --connection atlas-sandbox)
 MITM=docker.io/mitmproxy/mitmproxy@sha256:62d266a86ee95187217866c0e35487837498daa3aa1cdce37d256f07e198a47b
-VERSIONS=(10.0.3 9.0.6 8.0.4 7.0.32)
+VERSIONS=(11.0 10.0.3 9.0.6 8.0.4 7.0.32)
 SLOT=${SLOT:-1}
 TIMEOUT=${ATLAS_TIMEOUT:-360}
 
@@ -63,7 +63,12 @@ setup() {
   for v in "${VERSIONS[@]}"; do
     local tar ctx="$CACHE/ctx-$v" platform=linux/arm64
     tar=$(tarball "$v")
-    [ -f "$CACHE/zotero/$tar" ] || die "missing $CACHE/zotero/$tar"
+    if [ ! -f "$CACHE/zotero/$tar" ]; then
+      tar="Zotero-${v}_linux-arm64.tar.xz"
+      mkdir -p "$CACHE/zotero"
+      curl -sSfL -o "$CACHE/zotero/$tar.part" "https://download.zotero.org/client/release/$v/$tar" \
+        && mv "$CACHE/zotero/$tar.part" "$CACHE/zotero/$tar" || die "couldn't download $tar"
+    fi
     case "$tar" in *x86_64*) platform=linux/amd64 ;; esac
     rm -rf "$ctx" && mkdir -p "$ctx"
     cp -R "$ROOT/sandbox/zotero/." "$ctx/"

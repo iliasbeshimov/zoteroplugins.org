@@ -309,7 +309,8 @@ if (existsSync(file)) {
   const handled = new Set();
   const finished = join(IO, "finished.json");
   const app = resolve(dirname(ZOTERO), "../..");
-  const deadline = Date.now() + 8 * 60000;
+  // Room for the driver's retries on the catalogue.
+  const deadline = Date.now() + 12 * 60000;
   while (Date.now() < deadline && !existsSync(finished)) {
     for (const f of readdirSync(IO).filter((n) => /^ready-.+\.json$/.test(n))) {
       if (handled.has(f)) continue;

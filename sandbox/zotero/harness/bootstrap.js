@@ -498,9 +498,15 @@ async function checkClicks() {
     const r = el.getBoundingClientRect();
     const x = r.left + Math.min(r.width / 2, 12);
     const y = r.top + r.height / 2;
-    el.ownerGlobal.focus();
-    el.ownerGlobal.windowUtils.sendMouseEvent("mousedown", x, y, 0, 1, modifiers);
-    el.ownerGlobal.windowUtils.sendMouseEvent("mouseup", x, y, 0, 1, modifiers);
+    const owner = el.ownerDocument.defaultView;
+    owner.focus();
+    // Zotero 11 (Firefox 153) replaced windowUtils.sendMouseEvent.
+    const mouse = (type) =>
+      owner.synthesizeMouseEvent
+        ? owner.synthesizeMouseEvent(type, x, y, { button: 0, clickCount: 1, modifiers })
+        : owner.windowUtils.sendMouseEvent(type, x, y, 0, 1, modifiers);
+    mouse("mousedown");
+    mouse("mouseup");
   };
   // One user action, measured on its own.
   const act = async (where, link, how, el, modifiers = 0) => {

@@ -5,10 +5,11 @@ name: Zotero Atlas install path on Windows and Mac
 # the plugin, or only open its page, as the live catalogue says (sandbox/windows/install/).
 #   as downloaded: Zotero installs exactly what the browser saved (the release people get today)
 #   this commit:   the build under test, under the name the browser gave (before a release)
-# Rows: Zotero 10 on x64 and on ARM; Zotero 7, where Zoplicate has no file (Atlas only opens it);
+# Rows: Zotero 11 on x64 and on ARM, with Linter for Zotero; Zoplicate, which stops at Zotero 10, on
+# 10 (installed), and on 11 and 7, where it has no file (Atlas only opens it);
 # a C plugin (the dialog warns first; Atlas only opens it); and someone who has Atlas already,
 # 1.6.3 (before Atlas read the file name) or the release the site lists, then gets the file.
-# A plugin pack's file (zotero-atlas+for-<pack>.xpi, this commit) on Zotero 10, 7 and the current
+# A plugin pack's file (zotero-atlas+for-<pack>.xpi, this commit) on Zotero 11, 7 and the current
 # beta: the first-run screen starts on the pack, then Atlas opens it and installs nothing. The beta
 # row may fail without failing the run.
 # On a Mac, Safari downloads it and Zotero installs it the same way (sandbox/mac/install/).
@@ -40,14 +41,16 @@ jobs:
         # browsers: only where they add something (each run's downloads count on the site, tagged
         # "zoteroplugins-check"); without them Zotero installs the file under the name they give.
         include:
-          - { os: windows-2025, arch: x64, zotero: "10.0.10", xpi: as-downloaded, slug: zoplicate, browsers: "edge,chrome" }
+          - { os: windows-2025, arch: x64, zotero: "11.0", xpi: as-downloaded, slug: zotero-format-metadata, browsers: "edge,chrome" }
+          - { os: windows-2025, arch: x64, zotero: "11.0", xpi: this-commit, slug: zotero-format-metadata, browsers: none }
+          - { os: windows-11-arm, arch: arm64, zotero: "11.0", xpi: this-commit, slug: zotero-format-metadata, browsers: "edge,chrome" }
+          - { os: windows-2025, arch: x64, zotero: "11.0", xpi: this-commit, slug: zoplicate, browsers: none }
           - { os: windows-2025, arch: x64, zotero: "10.0.10", xpi: this-commit, slug: zoplicate, browsers: none }
-          - { os: windows-11-arm, arch: arm64, zotero: "10.0.10", xpi: this-commit, slug: zoplicate, browsers: "edge,chrome" }
           - { os: windows-2025, arch: x64, zotero: "7.0.32", xpi: this-commit, slug: zoplicate, browsers: none }
-          - { os: windows-2025, arch: x64, zotero: "10.0.10", xpi: this-commit, slug: zotero-if, grade: C, browsers: edge }
-          - { os: windows-2025, arch: x64, zotero: "10.0.10", xpi: this-commit, slug: zoplicate, over: "1.6.3", browsers: none }
-          - { os: windows-2025, arch: x64, zotero: "10.0.10", xpi: this-commit, slug: zoplicate, over: listed, browsers: none }
-          - { os: windows-2025, arch: x64, zotero: "10.0.10", xpi: this-commit, slug: for-phd-students, browsers: none }
+          - { os: windows-2025, arch: x64, zotero: "11.0", xpi: this-commit, slug: zotero-if, grade: C, browsers: edge }
+          - { os: windows-2025, arch: x64, zotero: "11.0", xpi: this-commit, slug: zotero-format-metadata, over: "1.6.3", browsers: none }
+          - { os: windows-2025, arch: x64, zotero: "11.0", xpi: this-commit, slug: zotero-format-metadata, over: listed, browsers: none }
+          - { os: windows-2025, arch: x64, zotero: "11.0", xpi: this-commit, slug: for-phd-students, browsers: none }
           - { os: windows-2025, arch: x64, zotero: "7.0.32", xpi: this-commit, slug: for-undergraduates, browsers: none }
           - { os: windows-2025, arch: x64, zotero: beta, xpi: this-commit, slug: for-researchers, browsers: none }
     steps:
@@ -132,7 +135,7 @@ jobs:
 
   # "Open in Zotero Atlas": zotero://select/atlas/plugin/<slug> through Windows, with Zotero
   # installed by its installer (it registers zotero://) and its default profile; warm, from Edge,
-  # cold, with Atlas 1.6.3 and with no Atlas (sandbox/windows/install/link.ps1). Zotero 10 on x64
+  # cold, with Atlas 1.6.3 and with no Atlas (sandbox/windows/install/link.ps1). Zotero 11 on x64
   # and on ARM, and Zotero 7.
   link:
     name: Open in Zotero Atlas, ${{ matrix.os }}, Zotero ${{ matrix.zotero }}, ${{ matrix.xpi }}
@@ -142,9 +145,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-2025, arch: x64, zotero: "10.0.10", xpi: released }
-          - { os: windows-2025, arch: x64, zotero: "10.0.10", xpi: this-commit }
-          - { os: windows-11-arm, arch: arm64, zotero: "10.0.10", xpi: this-commit }
+          - { os: windows-2025, arch: x64, zotero: "11.0", xpi: released }
+          - { os: windows-2025, arch: x64, zotero: "11.0", xpi: this-commit }
+          - { os: windows-11-arm, arch: arm64, zotero: "11.0", xpi: this-commit }
           - { os: windows-2025, arch: x64, zotero: "7.0.32", xpi: this-commit }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -215,8 +218,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { zotero: "10.0.10", xpi: as-downloaded, safari: true }
-          - { zotero: "10.0.10", xpi: this-commit, safari: false }
+          - { zotero: "11.0", xpi: as-downloaded, safari: true }
+          - { zotero: "11.0", xpi: this-commit, safari: false }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -264,7 +267,8 @@ jobs:
           set -- --zotero "$ZOTERO_BIN" --out "$RUNNER_TEMP/out" --must-pass
           if [ "${{ matrix.safari }}" = "true" ]; then set -- "$@" --safari; fi
           if [ -n "$ATLAS_XPI" ]; then set -- "$@" --xpi "$ATLAS_XPI"; fi
-          node sandbox/mac/install/run.mjs "$@"
+          # Linter for Zotero supports Zotero 11, so Atlas installs it.
+          node sandbox/mac/install/run.mjs --slug zotero-format-metadata "$@"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

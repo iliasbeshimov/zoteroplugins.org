@@ -30,7 +30,11 @@ import { type ObservedHost, testedSummary, withObserved } from "./sandbox.ts";
  * Preview rules: the overall label ignores "source match not checked yet", because that is
  * a gap in our checks rather than something the plugin did. The facet still says it.
  */
-export const RULES_VERSION = "0.9.1-preview";
+export const RULES_VERSION = "0.9.2-preview";
+
+/** zotero:// addresses Zotero refuses to let plugins handle, since this version (6 Nov 2026). */
+const BLOCKED_LINKS = new Set(["zotero://plugin", "zotero://ztoolkit-debug"]);
+const LINKS_BLOCKED_SINCE = "10.0.8";
 
 const RANK: Record<Concern, number> = { none: 0, low: 1, unknown: 2, medium: 2, high: 3 };
 const worst = (cs: Concern[]): Concern =>
@@ -400,6 +404,35 @@ function applyFindingReview(p: Preview, review: FindingReviewInput): void {
   }
   p.capabilities[i] = { ...was, concern: review.concern };
   p.drivers.push(review.rule);
+}
+
+/**
+ * zotero-plugin-toolkit's links do nothing where Zotero blocks them, so they rate low for a plugin
+ * that runs in such a version. One that only runs in older versions keeps its level: everyone who
+ * uses it has a Zotero where the links work. Returns the findings it lowered.
+ */
+function lowerBlockedLinks(
+  p: Preview,
+  a: Analysis,
+  compat: ScoreInput["compatibility"],
+  reviewed: ReadonlyMap<string, unknown>,
+): Set<string> {
+  const lowered = new Set<string>();
+  const runsWhereBlocked = [compat.current, compat.previous].some(
+    (t) => t?.status === "compatible" && compareVersions(t.zoteroVersion, LINKS_BLOCKED_SINCE) >= 0,
+  );
+  if (!runsWhereBlocked) return lowered;
+  p.capabilities = p.capabilities.map((c) => {
+    if (c.id !== "link-runs-code" && c.id !== "link-installs-addons") return c;
+    const links = a.capabilities.find((x) => x.id === c.id)?.details?.apis ?? [];
+    if (reviewed.has(c.id) || !links.length) return c;
+    if (!links.every((l) => BLOCKED_LINKS.has(l.replace(/ \(.*\)$/, "")))) return c;
+    const fired = p.capabilityRules[c.id];
+    p.drivers = p.drivers.filter((d) => d !== fired);
+    lowered.add(c.id);
+    return { ...c, concern: "low" as const };
+  });
+  return lowered;
 }
 
 /** Which of a plugin's reviews apply to the analysed release, each capability's by file or code. */
@@ -844,6 +877,7 @@ export function score(input: ScoreInput): TrustCard {
   const p = preview(a, input.updateHost);
   const applied = appliedReviews(input.findingReviews, a);
   for (const { review } of applied.values()) applyFindingReview(p, review);
+  const blockedLinks = lowerBlockedLinks(p, a, input.compatibility, applied);
 
   // It turns Zotero's automatic updates on for itself at every start (literature-review-with-llm).
   const forcesAutoUpdate = a.capabilities.some(
@@ -933,7 +967,8 @@ export function score(input: ScoreInput): TrustCard {
       const variant =
         c.id === "db-write" && c.concern === "high"
           ? "db-write-zotero"
-          : c.id === "link-runs-code" && c.concern === "medium"
+          : c.id === "link-runs-code" &&
+              (c.concern === "medium" || (blockedLinks.has(c.id) && found?.details?.asksFirst))
             ? "link-runs-code-asks"
             : c.id === "process-launch" && c.concern === "low"
               ? "process-launch-openers"
@@ -996,6 +1031,7 @@ export function score(input: ScoreInput): TrustCard {
           ? `We reviewed version ${reviewed.review.version}; this release has the same code.`
           : "";
       const facts = scanned ? `${scanned}. ` : "";
+      const blocked = blockedLinks.has(c.id);
       const detail =
         c.id === "download-exec"
           ? reviewed
@@ -1007,7 +1043,9 @@ export function score(input: ScoreInput): TrustCard {
                 : `We haven't yet reviewed who publishes the file or whether anything stops it changing, so it counts as a high concern until we do. ${facts}`.trimEnd()
           : reviewed
             ? [reviewed.review.summary, carryOver].filter(Boolean).join(" ")
-            : scanned;
+            : blocked
+              ? `Zotero ${LINKS_BLOCKED_SINCE} and later block this link; it still works in older versions. ${facts}`.trimEnd()
+              : scanned;
       // A reviewed download has no generic label to fall back on: the unreviewed one says it's unreviewed.
       const base =
         reviewed?.review.label ??
@@ -1021,7 +1059,7 @@ export function score(input: ScoreInput): TrustCard {
           : "";
       return {
         id: c.id as CapabilityId,
-        label: `${base}${reviewed?.review.labelEnd ?? ""}${to}`,
+        label: `${base}${reviewed?.review.labelEnd ?? ""}${to}${blocked ? `, in Zotero before ${LINKS_BLOCKED_SINCE}` : ""}`,
         concern: c.concern,
         ...(c.libraries ? { libraries: c.libraries } : {}),
         ...(detail ? { detail } : {}),

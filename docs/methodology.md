@@ -164,7 +164,9 @@ without doing so.
 
 The toolkit's install link (zotero://plugin) installs an add-on from the link without asking.
 Zotero has blocked it, and the toolkit's debug link, since 10.0.8 (6 November 2026); both still work
-in earlier versions, and the findings and their ratings describe those.
+in earlier versions. For a plugin that runs in a Zotero that blocks them, these two links rate low and
+the card says which versions they still work in. A plugin that only runs in older versions keeps the
+ratings below, because everyone who uses it has a Zotero where the links work.
 In a plugin's own code that's high; from the toolkit we rate it medium. The toolkit registers one
 handler for the whole Zotero installation, shared by every plugin built with it, so the risk
 belongs to the installation rather than to the plugin you're choosing: anyone with one toolkit
@@ -235,9 +237,9 @@ file's own card says whether that file does.
 For some plugins we also run the release file in a throwaway copy of Zotero and record what it
 does. A run:
 
-1. Starts a fresh Zotero (10.0.3, or 9.0.6 for plugins that stop at Zotero 9) with a small test
-   library: two articles (one with a PDF and a note), a book, a collection, tags, and an item with
-   a Chinese title.
+1. Starts a fresh Zotero (11.0, or 10.0.3 for plugins that stop at Zotero 10; tests before
+   29 December 2026 ran in 10.0.3 or 9.0.6) with a small test library: two articles (one with a
+   PDF and a note), a book, a collection, tags, and an item with a Chinese title.
 2. Uses the plugin the way a person might: it waits for Zotero to start, selects each item, opens
    the PDF in the reader, opens Zotero's settings at the plugin's own pane, and clicks every menu
    item the plugin adds, with an item selected, closing any window or dialog that opens. Then it
@@ -317,6 +319,7 @@ for others too, so we fix the analysis for everyone and the card changes with it
 
 | Date | Analyzer | Rules | What changed |
 |---|---|---|---|
+| 2026-12-29 | 0.13.4 | 0.9.2-preview | Zotero has blocked zotero-plugin-toolkit's two zotero:// links (`zotero://plugin`, which installs an add-on, and `zotero://ztoolkit-debug`, which runs code) since version 10.0.8. They now rate low for plugins that run in 10.0.8 or later, and the card says the links still work in older versions. Plugins that only run in older versions keep their level, and so do links at any other address. |
 | 2026-12-25 | 0.13.4 | 0.9.1-preview | A server on the same domain as the homepage in the plugin's own manifest (`homepage_url`, or `homepageURL` in install.rdf) now counts as the developer's own, like one on the domain of its add-on ID. Sites many developers share (code hosts such as github.com, gitlab.com and codeberg.org, mail, social and community sites) never count, and on a hosting platform that gives each site its own address (vercel.app, netlify.app, pages.dev and the like) only that one site counts. Renota for Zotero's cloud.werenota.com and YouyaTranslate's api.lumenverba.cc and update.lumenverba.cc move from "a server we couldn't identify" to "the developer's server"; both levels are medium, so no grade changed. A link from the README to a README in another language now counts when it is written in HTML (`<a href="README.en.md">English</a>`), not only in Markdown: Folio's card lists English documentation and no longer says it is in Chinese only. README languages are read again when a repository gets a new commit, so other cards that link translations this way update then. |
 | 2026-12-14 | 0.13.3 | 0.9.1-preview | `uv run --no-project python …` with no package named (no `--with`, no requirements file) installs nothing: it starts a Python that is already set up, so it no longer counts as an unpinned package install. A web address the plugin keeps only to compute a fingerprint from (every read of it goes into a SHA hash, directly or through a helper that only hashes it, as a key for data it stored earlier) is not a place the plugin sends data, so it is no longer listed as one; any other read of it, or its name showing up in another file, keeps it listed. Across the catalogue: Zotero PDF Pair goes from C to B (its other installs use a locked set of packages), and LitFinch from B to A (papermindapp.com only names its old storage), both after their developers' responses. |
 | 2026-12-10 | 0.13.2 | 0.9.1-preview | Warnings we find in a plugin's own code, an address it reaches over plain http or an account written into a webhook address, are no longer lost when our list of known websites changes. An update of that list had dropped them from 65 cards: 64 show their plain-http addresses again, and Mdnotes for Zotero goes from A to B because it sends notes into a flomo account written into its code. A plugin that turns off or uninstalls only itself, by the add-on ID Zotero hands its startup (passed on to a helper, or set where its scripts load), no longer gets "Changes other plugins": Paper Companion loses it (still B, for loading native code). A comment naming one of a library's own files (KaTeX's `// Parser.js`) no longer ends that library's code, so the rest of it isn't read as the plugin's own: the three zotero-ai-butler cards now say their code is readable and list the KaTeX 0.18.1 copy they carry. 2,154 plugins were checked again with this version (one more at the next census), which also applies the changes listed below since 2026-11-05 to releases checked before them: more bundled libraries have a version, two KaTeX versions now match what the file ships, and Rhapsode for Zotero now shows "Changes other plugins" (it uninstalls an add-on ID none of its own releases uses; still B). No other grade changed. |
