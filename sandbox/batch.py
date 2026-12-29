@@ -4,7 +4,7 @@
     python3 sandbox/batch.py [--jobs 4] --file slugs.txt
 
 Each plugin runs its current release (the file its card describes) on the newest Zotero it says
-it supports: 10.0.3, else 9.0.6; older plugins are skipped. Reports go to
+it supports: 11.0, else 10.0.3; older plugins are skipped. Reports go to
 .cache/sandbox-io/reports/<slug>.json; the raw run stays in .cache/sandbox-io/runs/.
 """
 
@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 IO = ROOT / ".cache" / "sandbox-io"
-ZOTERO = {10: "10.0.3", 9: "9.0.6"}
+ZOTERO = {11: "11.0", 10: "10.0.3"}
 
 
 def latest(pattern: str) -> Path | None:
@@ -42,7 +42,7 @@ def plan(slug: str) -> tuple[str, Path] | str:
         c = compat.get(key) or {}
         if c.get("status") == "compatible" and c.get("major") in ZOTERO:
             return ZOTERO[c["major"]], xpi
-    return "doesn't support Zotero 9 or 10"
+    return "doesn't support Zotero 10 or 11"
 
 
 def run(slug: str, slot: int) -> dict:

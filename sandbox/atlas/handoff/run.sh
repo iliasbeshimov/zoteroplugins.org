@@ -22,7 +22,7 @@ cd "$(git rev-parse --show-toplevel)"
 CAND=$1
 PREV=$2
 shift 2
-VERSIONS=${*:-10.0.3 7.0.32}
+VERSIONS=${*:-11.0 7.0.32}
 HERE=sandbox/atlas/handoff
 pm() { podman --connection atlas-sandbox "$@"; }
 MITM=docker.io/mitmproxy/mitmproxy@sha256:62d266a86ee95187217866c0e35487837498daa3aa1cdce37d256f07e198a47b
