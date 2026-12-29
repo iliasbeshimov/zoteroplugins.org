@@ -235,9 +235,9 @@ file's own card says whether that file does.
 For some plugins we also run the release file in a throwaway copy of Zotero and record what it
 does. A run:
 
-1. Starts a fresh Zotero (10.0.3, or 9.0.6 for plugins that stop at Zotero 9) with a small test
-   library: two articles (one with a PDF and a note), a book, a collection, tags, and an item with
-   a Chinese title.
+1. Starts a fresh Zotero (11.0, or 10.0.3 for plugins that stop at Zotero 10; tests before
+   29 December 2026 ran in 10.0.3 or 9.0.6) with a small test library: two articles (one with a
+   PDF and a note), a book, a collection, tags, and an item with a Chinese title.
 2. Uses the plugin the way a person might: it waits for Zotero to start, selects each item, opens
    the PDF in the reader, opens Zotero's settings at the plugin's own pane, and clicks every menu
    item the plugin adds, with an item selected, closing any window or dialog that opens. Then it

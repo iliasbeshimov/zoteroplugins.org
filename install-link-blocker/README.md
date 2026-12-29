@@ -3,6 +3,9 @@
 A very small Zotero plugin with one job: it blocks two zotero:// links that can install plugins or
 run code. It has one switch, On or Off, in Zotero's settings.
 
+**You only need this in Zotero 7 to 10.0.7.** Since version 10.0.8 (6 November 2026) Zotero blocks
+both links itself, and this plugin can't start there. Update Zotero instead if you can.
+
 ## Why
 
 Many Zotero plugins are built with a library called zotero-plugin-toolkit. Most plugins built with
@@ -81,7 +84,7 @@ the link and choose Save Link As…, or Firefox will try to install it itself.) 
 Tools → Plugins, then drag the file onto the window, or use the gear menu → Install Plugin From
 File….
 
-Works with Zotero 7 to 10.
+For Zotero 7 to 10.0.7. Later versions block the links themselves.
 
 ## About
 

@@ -7,7 +7,7 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 IO="$ROOT/.cache/sandbox-io"
 PM=(podman --connection atlas-sandbox)
-SC=${1:?scenario}; V=${2:-10.0.3}; SLOT=${SLOT:-150}
+SC=${1:?scenario}; V=${2:-11.0}; SLOT=${SLOT:-150}
 podman machine inspect atlas-sandbox --format '{{.State}}' | grep -q running || podman machine start atlas-sandbox > /dev/null
 W="$IO/policy-$SLOT"; ID="$SC-$V-$(date +%H%M%S)"
 mkdir -p "$W/$ID/in/plugins" "$W/$ID/results" "$W/$ID/dist" "$W/code"

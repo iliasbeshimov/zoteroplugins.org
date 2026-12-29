@@ -6,7 +6,7 @@ everything it did during the test is something its card already says.
 
 ## What a run does
 
-1. A fresh Zotero (10.0.3, or 9.0.6 for plugins that stop at Zotero 9) starts with a small test
+1. A fresh Zotero (11.0, or 10.0.3 for plugins that stop at Zotero 10) starts with a small test
    library: two articles (one with a PDF and a note), a book, a collection, tags, and one item
    with a Chinese title.
 2. Our harness add-on walks through ordinary use: 25 seconds of startup, selecting each item,
@@ -58,8 +58,8 @@ It can't reach your files, your Zotero, or anything on your network.
 
 ```sh
 sandbox/run.sh setup                         # build the images, seed the test libraries
-sandbox/run.sh baseline 10.0.3               # Zotero with no plugin
-sandbox/run.sh test 10.0.3 path/to/plugin.xpi name
+sandbox/run.sh baseline 11.0                 # Zotero with no plugin
+sandbox/run.sh test 11.0 path/to/plugin.xpi name
 python3 sandbox/report.py <run> <baseline> data/generated/<slug>/profile.json
 python3 sandbox/batch.py --jobs 4 <slug> ...  # current release of each, one report per plugin
 EXTRA=install-link-blocker/dist/install-link-blocker-1.0.0.xpi \
@@ -67,7 +67,7 @@ EXTRA=install-link-blocker/dist/install-link-blocker-1.0.0.xpi \
 sandbox/run.sh clicks 10.0.3 path/to/plugin.xpi name   # clicking those links in a note and a PDF
 python3 sandbox/atlas/prepare.py                       # inputs for Zotero Atlas's walk-through
 EXTRA_DIR=.cache/atlas-sandbox/extra ATLAS_DATA=.cache/atlas-sandbox/data \
-  sandbox/run.sh atlas 10.0.3 zotero-atlas/dist/zotero-atlas-1.0.0.xpi
+  sandbox/run.sh atlas 11.0 zotero-atlas/dist/zotero-atlas-1.0.0.xpi
 ```
 
 `sandbox/run.sh atlas` walks through Zotero Atlas itself, beside three test plugins
@@ -92,6 +92,9 @@ debug link's test code ran, and every prompt, window and popup.
 
 ## The link check (Install Link Blocker)
 
+Zotero has blocked both links itself since 10.0.8, so this check is for older versions; on 10.0.8
+and later it shows that the links do nothing, and the blocker can't start there.
+
 `sandbox/run.sh links` runs a plugin built on zotero-plugin-toolkit, optionally with
 [Install Link Blocker](../install-link-blocker/) beside it (`EXTRA=`), and instead of the usual walk
 through it tries the toolkit's two zotero:// links by both routes Zotero hands an address to its
@@ -103,5 +106,6 @@ starts, before anything downloads, and its address is on `.invalid`, which never
 debug link's test code only sets a setting.
 
 Needs podman with the `atlas-sandbox` machine
-(`podman machine init atlas-sandbox --cpus 6 --memory 12288 --volume "$PWD/.cache/sandbox-io:/io"`)
-and the Zotero Linux ARM64 tarballs in `.cache/sandbox/zotero/`.
+(`podman machine init atlas-sandbox --cpus 6 --memory 12288 --volume "$PWD/.cache/sandbox-io:/io"`).
+`sandbox/run.sh setup` downloads any Zotero Linux ARM64 tarball that isn't in
+`.cache/sandbox/zotero/` yet.
