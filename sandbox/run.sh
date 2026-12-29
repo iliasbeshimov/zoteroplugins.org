@@ -14,6 +14,9 @@
 # ATLAS_SCALE=2 runs Zotero on a screen twice as dense (sharp pictures for a README; frames are then
 # 2800x1800). ATLAS_IMAGE=<image> uses another build of the Zotero image, e.g. one made from a branch.
 #
+# ATLAS_IGNORE_MAX=11.0 loads a plugin whose own file stops at an earlier Zotero, for one whose update
+# file allows this version (batch.py sets it; the card says which those are).
+#
 # Runs in parallel need different SLOT values (1-200): each run gets its own internal network.
 set -euo pipefail
 
@@ -140,6 +143,7 @@ run_one() {
     --network "$net:ip=$zotero_ip" --dns none \
     --cap-drop ALL --security-opt no-new-privileges --memory 4g --cpus 2 --pids-limit 1024 \
     -e "ATLAS_MODE=$mode" -e "ATLAS_PROXY=$proxy_ip:8080" -e "ATLAS_TIMEOUT=$TIMEOUT" \
+    -e "ATLAS_IGNORE_MAX=${ATLAS_IGNORE_MAX:-}" \
     -e "ATLAS_PROMPT=${ATLAS_PROMPT:-accept}" -e "ATLAS_SCALE=${ATLAS_SCALE:-1}" \
     -v "/io/runs/$id/in:/in:ro" -v "/io/runs/$id/results:/results" ${template[@]+"${template[@]}"} \
     "${ATLAS_IMAGE:-atlas-zotero:$v}" > /dev/null
