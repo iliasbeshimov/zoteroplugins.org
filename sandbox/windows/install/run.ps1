@@ -197,7 +197,8 @@ user_pref("extensions.atlas-win-install.loose-front", "$(if ($arm) { 'yes' })");
   Write-Host "Zotero started (pid $($zotero.Id))"
   $handled = @{}
   $finished = Join-Path $IO 'finished.json'
-  $deadline = (Get-Date).AddMinutes(8)
+  # Room for the driver's three minutes of retries on the catalogue.
+  $deadline = (Get-Date).AddMinutes(12)
   while ((Get-Date) -lt $deadline -and -not (Test-Path $finished)) {
     foreach ($f in Get-ChildItem $IO -Filter 'ready-*.json') {
       if ($handled.ContainsKey($f.Name)) { continue }

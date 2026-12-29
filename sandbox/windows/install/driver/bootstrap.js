@@ -13,6 +13,7 @@
  *   slug   the plugin page it came from, or for-<pack> for a plugin pack's page: Atlas should then
  *          start its first-run screen on that pack, open the pack and install nothing
  *   over   an earlier Atlas file to install first (someone who has Atlas already gets the file)
+ *   catalog  another address for the catalogue (to test this driver)
  * Files in io:
  *   ready-<step>.json  written here when there's something to photograph
  *   acted-<step>       written by the script once it has
@@ -36,6 +37,7 @@ const OVER = setting("over");
 const LOOSE_FRONT = setting("loose-front") === "yes";
 const ATLAS = "atlas@zoteroatlas.com";
 const CATALOG =
+  setting("catalog") ||
   "https://raw.githubusercontent.com/iliasbeshimov/zoteroplugins.org/main/data/generated/catalog.json";
 const INSTALLS = new Set(["A+", "A", "B"]);
 const out = { slug: SLUG, file: FILE, events: [], errors: [], console: [] };
@@ -124,11 +126,36 @@ async function step(name, data = {}) {
   await waitFor(() => IOUtils.exists(PathUtils.join(IO, `acted-${name}`)), 30000);
 }
 
+/**
+ * The live catalogue. GitHub's raw files sometimes answer 503 for a while, and Zotero 10's own
+ * retries then go on for up to an hour, past the script's limit, so the run ended with nothing
+ * written. Here each try fails at once and is repeated for about three minutes.
+ */
+async function liveCatalog() {
+  let last;
+  for (let i = 0; i < 12; i++) {
+    if (i) await delay(15000);
+    try {
+      const xhr = await Zotero.HTTP.request("GET", CATALOG, {
+        responseType: "json",
+        timeout: 30000,
+        errorDelayMax: 0,
+        noRetryOnThrottle: true,
+      });
+      if (xhr.response?.plugins) return xhr.response;
+      last = new Error("no plugins in it");
+    } catch (e) {
+      last = e;
+    }
+    ev("catalogue not served", { error: String(last?.message || last).slice(0, 200) });
+  }
+  throw new Error(`The catalogue couldn't be fetched, so nothing was checked: ${last}`);
+}
+
 /** What Atlas should do for this plugin on this Zotero, by its own rule (handoffPlan). */
 async function expectation() {
   if (PACK) return { listed: false, install: false, pack: PACK, name: `the ${PACK} pack` };
-  const xhr = await Zotero.HTTP.request("GET", CATALOG, { responseType: "json", timeout: 60000 });
-  const entry = xhr.response?.plugins?.find((p) => p.slug === SLUG);
+  const entry = (await liveCatalog()).plugins.find((p) => p.slug === SLUG);
   if (!entry) return { listed: false, install: false };
   const zv = Zotero.version;
   const works = (b) =>
