@@ -1063,6 +1063,57 @@ describe("badge wording for zotero-plugin-toolkit's install link", () => {
         "zotero://plugin. zotero-plugin-toolkit removed this link in version 6.0.0; this plugin is built with an older version",
     });
   });
+
+  describe("where Zotero blocks the link (10.0.8 and later)", () => {
+    const at = (zoteroVersion: string, status: "compatible" | "incompatible") => ({
+      major: Number.parseInt(zoteroVersion, 10),
+      zoteroVersion,
+      status,
+    });
+    const card = (
+      code: string,
+      current: ReturnType<typeof at>,
+      previous = null as null | typeof current,
+    ) =>
+      cardFor("", {
+        analysis: analyze(code),
+        compatibility: { ...compat, current, previous },
+      });
+    const link = (c: ReturnType<typeof card>) =>
+      c.facets.capabilities.badges.find((x) => x.id === "link-installs-addons");
+
+    it("rates it low for a plugin that runs there, and says where it still works", () => {
+      for (const c of [
+        card(toolkit, at("11.0.0", "compatible")),
+        card(toolkit, at("11.0.0", "incompatible"), at("10.0.11", "compatible")),
+      ]) {
+        expect(link(c)?.concern).toBe("low");
+        expect(link(c)?.label).toMatch(/, in Zotero before 10\.0\.8$/);
+        expect(link(c)?.detail).toMatch(
+          /^Zotero 10\.0\.8 and later block this link; it still works/,
+        );
+        expect(c.overall.label).toBe("low-concern");
+      }
+    });
+
+    it("keeps it at medium for a plugin that only runs in older versions", () => {
+      const c = card(toolkit, at("11.0.0", "incompatible"), at("10.0.11", "incompatible"));
+      expect(link(c)?.concern).toBe("medium");
+      expect(c.overall.label).toBe("review-details");
+      expect(link(card(toolkit, at("10.0.7", "compatible")))?.concern).toBe("medium");
+    });
+
+    it("keeps a link at an address Zotero doesn't block", () => {
+      const own = toolkit.replaceAll("zotero://plugin", "zotero://my-plugin");
+      const b = link(card(own, at("11.0.0", "compatible")));
+      if (b) expect(b.concern).not.toBe("low");
+      const c = card(
+        `Services.io.getProtocolHandler("zotero").wrappedJSObject._extensions["zotero://my-plugin"] = { noContent: true, doAction: async (uri) => { const x = await AddonManager.getInstallForURL(uri.spec.split("?")[1]); x.install(); }, newChannel(uri) { this.doAction(uri); } };`,
+        at("11.0.0", "compatible"),
+      );
+      expect(link(c)?.concern).toBe("medium");
+    });
+  });
 });
 
 describe("badge wording for add-on installs", () => {
