@@ -13,8 +13,10 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import json
+import re
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -45,6 +47,23 @@ def plan(slug: str) -> tuple[str, Path] | str:
     return "doesn't support Zotero 10 or 11"
 
 
+def stops_before(xpi: Path, version: str) -> bool:
+    """Whether the plugin's own file stops at a Zotero older than this one. Its card can still say it
+    supports this version: the developer's update file may allow it, and Zotero goes by that."""
+    try:
+        with zipfile.ZipFile(xpi) as z:
+            m = json.loads(z.read("manifest.json").decode("utf-8-sig"))
+        limit = str(m["applications"]["zotero"].get("strict_max_version") or "")
+    except (KeyError, TypeError, AttributeError, ValueError, OSError, zipfile.BadZipFile):
+        return False
+    parts = re.match(r"(\d+)(?:\.(\d+|\*))?", limit)
+    if not parts:
+        return False
+    minor = 999 if parts[2] == "*" else int(parts[2] or 0)
+    major, _, rest = version.partition(".")
+    return (int(parts[1]), minor) < (int(major), int(rest.split(".")[0] or 0))
+
+
 def run(slug: str, slot: int) -> dict:
     planned = plan(slug)
     out = IO / "reports" / f"{slug}.json"
@@ -53,6 +72,8 @@ def run(slug: str, slot: int) -> dict:
     else:
         version, xpi = planned
         env = {"SLOT": str(slot), "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"}
+        if stops_before(xpi, version):
+            env["ATLAS_IGNORE_MAX"] = ".".join(version.split(".")[:2])
         done = subprocess.run(
             [str(ROOT / "sandbox" / "run.sh"), "test", version, str(xpi), slug],
             capture_output=True, text=True, env=env, timeout=900,

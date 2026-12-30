@@ -107,5 +107,10 @@ debug link's test code only sets a setting.
 
 Needs podman with the `atlas-sandbox` machine
 (`podman machine init atlas-sandbox --cpus 6 --memory 12288 --volume "$PWD/.cache/sandbox-io:/io"`).
+A plugin's own file can stop at an earlier Zotero while its update file allows this one; Zotero goes by
+the update file, so its card says it's supported. The sandbox puts plugins straight in the profile,
+where Zotero sees only the file, so `batch.py` has Zotero ignore the limit for those
+(`ATLAS_IGNORE_MAX`). Without it they'd be recorded as "didn't load".
+
 `sandbox/run.sh setup` downloads any Zotero Linux ARM64 tarball that isn't in
 `.cache/sandbox/zotero/` yet.

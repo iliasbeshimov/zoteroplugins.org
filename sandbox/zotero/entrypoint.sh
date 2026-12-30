@@ -6,6 +6,8 @@
 #                  | atlas (Zotero Atlas's walk-through: its driver add-on in /in/extra)
 #   ATLAS_PROXY    host:port of the logging proxy (the only way out of this container)
 #   ATLAS_TIMEOUT  seconds before Zotero is killed
+#   ATLAS_IGNORE_MAX  a Zotero version, as "11.0": load the plugin even though its file stops at an
+#                  earlier one, because the developer's update file allows this one (batch.py)
 #   ATLAS_SCALE    1 (default) or 2: a screen twice as dense, for sharp README pictures
 set -u
 MODE=${ATLAS_MODE:-test}
@@ -65,6 +67,12 @@ user_pref("network.proxy.ssl_port", $PORT);
 user_pref("network.proxy.share_proxy_settings", true);
 user_pref("network.proxy.no_proxies_on", "localhost, 127.0.0.1");
 PREFS
+# Zotero reads the update file when it installs a plugin, and goes by the newest version it allows.
+# Here the plugin is put straight in the profile, so Zotero sees only the limit in the file itself.
+# Before prefs.before.js, so it isn't counted as a change the plugin made.
+if [ -n "${ATLAS_IGNORE_MAX:-}" ]; then
+  echo "user_pref(\"extensions.checkCompatibility.$ATLAS_IGNORE_MAX\", false);" >> "$P/prefs.js"
+fi
 # The click check answers prompts itself, so they open as their own windows rather than inside the
 # main window (how a prompt is shown, not whether it is).
 [ "$MODE" = clicks ] && echo 'user_pref("prompts.windowPromptSubDialog", false);' >> "$P/prefs.js"
