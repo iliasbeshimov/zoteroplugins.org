@@ -729,8 +729,8 @@
  "dataFlow": null,
  "trustCard": {
   "schemaVersion": 1,
-  "rulesVersion": "0.9.1-preview",
-  "computedAt": "2026-12-27T03:45:11.331Z",
+  "rulesVersion": "0.9.2-preview",
+  "computedAt": "2026-12-30T03:42:59.238Z",
   "appliesTo": {
    "slug": "zotero-copy-anything--shjdgwj",
    "version": "1.0.9",
@@ -741,7 +741,7 @@
    "provenanceCheckerVersion": "lite-0.4",
    "hostsTableVersion": "2026.12.17",
    "currentZotero": "11.0.0",
-   "inputHash": "765accb24962b99a7e0bc81da4d74382d3e2d2a0931040e2446a419cb6861f14"
+   "inputHash": "6cb244878e5ff159aa3eb34b8155d4fb161c2a8ac6f530b68c3248caae344908"
   },
   "facets": {
    "sourceTransparency": {
@@ -794,24 +794,6 @@
       "detail": "The file belongs to windheartyolo, the developer of the original zotero-copy-anything, not this plugin's developer: they can replace it at any time, and nothing checks it before it runs, and what they put there runs on your computer. On first start it downloads a small helper program from the original developer's gitee.com page, then runs it when you copy attachments. The README says so; we can't read the program itself."
      },
      {
-      "id": "link-installs-addons",
-      "label": "A zotero:// link (a web page can open one) can make it install add-ons without asking you",
-      "concern": "medium",
-      "libraries": [
-       "zotero-plugin-toolkit"
-      ],
-      "detail": "zotero://plugin. zotero-plugin-toolkit removed this link in version 6.0.0; this plugin is built with an older version"
-     },
-     {
-      "id": "link-runs-code",
-      "label": "A zotero:// link can make it run code if you approve a prompt",
-      "concern": "medium",
-      "libraries": [
-       "zotero-plugin-toolkit"
-      ],
-      "detail": "zotero://ztoolkit-debug"
-     },
-     {
       "id": "process-launch",
       "label": "Launches programs on your computer",
       "concern": "medium",
@@ -821,13 +803,29 @@
       "id": "filesystem",
       "label": "Works with files on your computer",
       "concern": "low"
+     },
+     {
+      "id": "link-installs-addons",
+      "label": "A zotero:// link (a web page can open one) can make it install add-ons without asking you, in Zotero before 10.0.8",
+      "concern": "low",
+      "libraries": [
+       "zotero-plugin-toolkit"
+      ],
+      "detail": "Zotero 10.0.8 and later block this link; it still works in older versions. zotero://plugin. zotero-plugin-toolkit removed this link in version 6.0.0; this plugin is built with an older version."
+     },
+     {
+      "id": "link-runs-code",
+      "label": "A zotero:// link can make it run code if you approve a prompt, in Zotero before 10.0.8",
+      "concern": "low",
+      "libraries": [
+       "zotero-plugin-toolkit"
+      ],
+      "detail": "Zotero 10.0.8 and later block this link; it still works in older versions. zotero://ztoolkit-debug."
      }
     ],
     "concern": "medium",
     "drivers": [
      "CAP-MINOR",
-     "CAP-LINK-INSTALL",
-     "CAP-LINK-CODE",
      "CAP-PROCESS",
      "CAP-DOWNLOAD-EXEC-OTHER"
     ]
@@ -871,8 +869,6 @@
    ],
    "reasons": [
     "Downloads a helper program on first start and runs it when you copy attachments; someone other than its developer can change what runs at any time",
-    "A zotero:// link (a web page can open one) can make it install add-ons without asking you (from zotero-plugin-toolkit)",
-    "A zotero:// link can make it run code if you approve a prompt (from zotero-plugin-toolkit)",
     "Launches programs on your computer"
    ]
   }

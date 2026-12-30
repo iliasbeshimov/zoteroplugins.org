@@ -2605,8 +2605,8 @@
  "dataFlow": null,
  "trustCard": {
   "schemaVersion": 1,
-  "rulesVersion": "0.9.1-preview",
-  "computedAt": "2026-12-27T03:45:11.331Z",
+  "rulesVersion": "0.9.2-preview",
+  "computedAt": "2026-12-30T03:42:59.238Z",
   "appliesTo": {
    "slug": "paper-chat-for-zotero",
    "version": "3.10.2",
@@ -2617,7 +2617,7 @@
    "provenanceCheckerVersion": "lite-0.4",
    "hostsTableVersion": "2026.12.17",
    "currentZotero": "11.0.0",
-   "inputHash": "19cb36c8cecef9e108cead6f0462b5921e74a87d5f428606ec41496959bda11c"
+   "inputHash": "dea057613dc7148f7ea5d5715b513645a41c3d70e8628a8b131d346e98dc26f0"
   },
   "facets": {
    "sourceTransparency": {
@@ -2746,24 +2746,6 @@
       "detail": "From its own update feed at github.com via gh-proxy.com, gh-proxy.org, ghfast.top and 1 more, by itself, not checked against a hash"
      },
      {
-      "id": "link-installs-addons",
-      "label": "A zotero:// link (a web page can open one) can make it install add-ons without asking you",
-      "concern": "medium",
-      "libraries": [
-       "zotero-plugin-toolkit"
-      ],
-      "detail": "zotero://plugin. zotero-plugin-toolkit removed this link in version 6.0.0; this plugin is built with an older version"
-     },
-     {
-      "id": "link-runs-code",
-      "label": "A zotero:// link can make it run code if you approve a prompt",
-      "concern": "medium",
-      "libraries": [
-       "zotero-plugin-toolkit"
-      ],
-      "detail": "zotero://ztoolkit-debug"
-     },
-     {
       "id": "network-intercept",
       "label": "Watches Zotero's network traffic",
       "concern": "medium"
@@ -2784,6 +2766,24 @@
       "concern": "low"
      },
      {
+      "id": "link-installs-addons",
+      "label": "A zotero:// link (a web page can open one) can make it install add-ons without asking you, in Zotero before 10.0.8",
+      "concern": "low",
+      "libraries": [
+       "zotero-plugin-toolkit"
+      ],
+      "detail": "Zotero 10.0.8 and later block this link; it still works in older versions. zotero://plugin. zotero-plugin-toolkit removed this link in version 6.0.0; this plugin is built with an older version."
+     },
+     {
+      "id": "link-runs-code",
+      "label": "A zotero:// link can make it run code if you approve a prompt, in Zotero before 10.0.8",
+      "concern": "low",
+      "libraries": [
+       "zotero-plugin-toolkit"
+      ],
+      "detail": "Zotero 10.0.8 and later block this link; it still works in older versions. zotero://ztoolkit-debug."
+     },
+     {
       "id": "own-database",
       "label": "Keeps its own database file",
       "concern": "low"
@@ -2792,8 +2792,6 @@
     "concern": "high",
     "drivers": [
      "CAP-MINOR",
-     "CAP-LINK-INSTALL",
-     "CAP-LINK-CODE",
      "CAP-INTERCEPT",
      "CAP-SELF-UPDATE-UNASKED"
     ]

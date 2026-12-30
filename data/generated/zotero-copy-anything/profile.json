@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
  "profilerVersion": "0.1.2",
- "generatedAt": "2026-12-29T03:38:18.653Z",
+ "generatedAt": "2026-12-30T03:42:59.238Z",
  "slug": "zotero-copy-anything",
  "repo": "windfollowingheart/zotero-copy-anything",
  "repoName": "windfollowingheart/zotero-copy-anything",
@@ -49,8 +49,8 @@
   "stars": 60,
   "forks": 5,
   "contributors": 1,
-  "downloads": 4342,
-  "latestDownloads": 2839,
+  "downloads": 4345,
+  "latestDownloads": 2842,
   "releaseCount": 9,
   "createdAt": "2026-02-25T14:42:40Z"
  },
@@ -104,7 +104,7 @@
    "project": null,
    "label": "Updates come from this project's GitHub repository",
    "check": {
-    "checkedAt": "2026-12-29T03:38:18.653Z",
+    "checkedAt": "2026-12-30T03:42:59.238Z",
     "status": 200,
     "result": "same-file",
     "version": "1.0.8",
@@ -133,8 +133,8 @@
  ],
  "trust": {
   "schemaVersion": 1,
-  "rulesVersion": "0.9.1-preview",
-  "computedAt": "2026-12-29T03:38:18.653Z",
+  "rulesVersion": "0.9.2-preview",
+  "computedAt": "2026-12-30T03:42:59.238Z",
   "appliesTo": {
    "slug": "zotero-copy-anything",
    "version": "1.0.8",
@@ -145,7 +145,7 @@
    "provenanceCheckerVersion": "lite-0.4",
    "hostsTableVersion": "2026.12.17",
    "currentZotero": "11.0.0",
-   "inputHash": "1a3e4620a58a67cd7758c1eea52a4a65ff0530631a450260af488513c34f3991"
+   "inputHash": "1b9bf3df4b047319a7bae61e34a47e50a4b1d7697ab855447678ddcfca3aa52e"
   },
   "facets": {
    "sourceTransparency": {
@@ -211,24 +211,6 @@
       "detail": "Its developer can replace the file at any time without releasing a new version, and nothing checks it before it runs, so our check of the plugin doesn't cover what runs. On first start it downloads a small helper program from the developer's gitee.com page, then runs it when you copy attachments. The README says so; we can't read the program itself."
      },
      {
-      "id": "link-installs-addons",
-      "label": "A zotero:// link (a web page can open one) can make it install add-ons without asking you",
-      "concern": "medium",
-      "libraries": [
-       "zotero-plugin-toolkit"
-      ],
-      "detail": "zotero://plugin. zotero-plugin-toolkit removed this link in version 6.0.0; this plugin is built with an older version"
-     },
-     {
-      "id": "link-runs-code",
-      "label": "A zotero:// link can make it run code if you approve a prompt",
-      "concern": "medium",
-      "libraries": [
-       "zotero-plugin-toolkit"
-      ],
-      "detail": "zotero://ztoolkit-debug"
-     },
-     {
       "id": "process-launch",
       "label": "Launches programs on your computer",
       "concern": "medium",
@@ -238,13 +220,29 @@
       "id": "filesystem",
       "label": "Works with files on your computer",
       "concern": "low"
+     },
+     {
+      "id": "link-installs-addons",
+      "label": "A zotero:// link (a web page can open one) can make it install add-ons without asking you, in Zotero before 10.0.8",
+      "concern": "low",
+      "libraries": [
+       "zotero-plugin-toolkit"
+      ],
+      "detail": "Zotero 10.0.8 and later block this link; it still works in older versions. zotero://plugin. zotero-plugin-toolkit removed this link in version 6.0.0; this plugin is built with an older version."
+     },
+     {
+      "id": "link-runs-code",
+      "label": "A zotero:// link can make it run code if you approve a prompt, in Zotero before 10.0.8",
+      "concern": "low",
+      "libraries": [
+       "zotero-plugin-toolkit"
+      ],
+      "detail": "Zotero 10.0.8 and later block this link; it still works in older versions. zotero://ztoolkit-debug."
      }
     ],
     "concern": "medium",
     "drivers": [
      "CAP-MINOR",
-     "CAP-LINK-INSTALL",
-     "CAP-LINK-CODE",
      "CAP-PROCESS",
      "CAP-DOWNLOAD-EXEC-DEVELOPER"
     ]
@@ -290,8 +288,6 @@
    "reasons": [
     "Contacts a server we couldn't identify: foruda.gitee.com",
     "Downloads a helper program on first start and runs it when you copy attachments; its developer can change what runs at any time",
-    "A zotero:// link (a web page can open one) can make it install add-ons without asking you (from zotero-plugin-toolkit)",
-    "A zotero:// link can make it run code if you approve a prompt (from zotero-plugin-toolkit)",
     "Launches programs on your computer"
    ]
   },

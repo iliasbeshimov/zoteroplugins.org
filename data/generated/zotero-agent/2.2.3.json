@@ -2097,8 +2097,8 @@
  "dataFlow": null,
  "trustCard": {
   "schemaVersion": 1,
-  "rulesVersion": "0.9.1-preview",
-  "computedAt": "2026-12-27T03:45:11.331Z",
+  "rulesVersion": "0.9.2-preview",
+  "computedAt": "2026-12-30T03:42:59.238Z",
   "appliesTo": {
    "slug": "zotero-agent",
    "version": "2.2.3",
@@ -2109,7 +2109,7 @@
    "provenanceCheckerVersion": "lite-0.4",
    "hostsTableVersion": "2026.12.17",
    "currentZotero": "11.0.0",
-   "inputHash": "0da8d465838d19ae566fcd6f7dd28c63e882b438270cb43ba3f9a0210ed0d17e"
+   "inputHash": "e67c5e7f864db8fa5901be346b4b8c16bf5d31c7ab18eceed27fc5ba78245f1a"
   },
   "facets": {
    "sourceTransparency": {
@@ -2217,24 +2217,6 @@
       "detail": "From an address another program or an AI tool sends, without asking, only while its \"eval.enabled\" setting is on (it's off by default)"
      },
      {
-      "id": "link-installs-addons",
-      "label": "A zotero:// link (a web page can open one) can make it install add-ons without asking you",
-      "concern": "medium",
-      "libraries": [
-       "zotero-plugin-toolkit"
-      ],
-      "detail": "zotero://plugin. zotero-plugin-toolkit removed this link in version 6.0.0; this plugin is built with an older version"
-     },
-     {
-      "id": "link-runs-code",
-      "label": "A zotero:// link can make it run code if you approve a prompt",
-      "concern": "medium",
-      "libraries": [
-       "zotero-plugin-toolkit"
-      ],
-      "detail": "zotero://ztoolkit-debug"
-     },
-     {
       "id": "own-server",
       "label": "Runs a local server; a setting (off by default) opens it to your network",
       "concern": "medium"
@@ -2265,6 +2247,24 @@
       "concern": "low"
      },
      {
+      "id": "link-installs-addons",
+      "label": "A zotero:// link (a web page can open one) can make it install add-ons without asking you, in Zotero before 10.0.8",
+      "concern": "low",
+      "libraries": [
+       "zotero-plugin-toolkit"
+      ],
+      "detail": "Zotero 10.0.8 and later block this link; it still works in older versions. zotero://plugin. zotero-plugin-toolkit removed this link in version 6.0.0; this plugin is built with an older version."
+     },
+     {
+      "id": "link-runs-code",
+      "label": "A zotero:// link can make it run code if you approve a prompt, in Zotero before 10.0.8",
+      "concern": "low",
+      "libraries": [
+       "zotero-plugin-toolkit"
+      ],
+      "detail": "Zotero 10.0.8 and later block this link; it still works in older versions. zotero://ztoolkit-debug."
+     },
+     {
       "id": "own-database",
       "label": "Keeps its own database file",
       "concern": "low"
@@ -2275,8 +2275,6 @@
      "CAP-CHANGES-SETTINGS",
      "CAP-MINOR",
      "CAP-INSTALLS-ADDONS",
-     "CAP-LINK-INSTALL",
-     "CAP-LINK-CODE",
      "CAP-OPEN-SERVER",
      "CAP-SENT-CODE"
     ]
@@ -2323,8 +2321,6 @@
     "Contacts servers we couldn't identify: sci-hub.usualwant.com, www.pismin.com and 2 more",
     "Changes Zotero settings that aren't its own",
     "Installs other add-ons",
-    "A zotero:// link (a web page can open one) can make it install add-ons without asking you (from zotero-plugin-toolkit)",
-    "A zotero:// link can make it run code if you approve a prompt (from zotero-plugin-toolkit)",
     "Runs a local server; a setting (off by default) opens it to your network",
     "Runs code other programs on this computer send it"
    ]

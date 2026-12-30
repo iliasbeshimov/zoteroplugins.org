@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
  "profilerVersion": "0.1.2",
- "generatedAt": "2026-12-27T03:45:11.331Z",
+ "generatedAt": "2026-12-30T03:42:59.238Z",
  "slug": "zotero-plugin-hjfy-desktop",
  "repo": "c-9-shen/zotero-plugin-hjfy-desktop",
  "repoName": "C-9-shen/zotero-plugin-hjfy-desktop",
@@ -101,7 +101,7 @@
    "project": null,
    "label": "Updates come from this project's GitHub repository",
    "check": {
-    "checkedAt": "2026-12-27T03:45:11.331Z",
+    "checkedAt": "2026-12-30T03:42:59.238Z",
     "status": 200,
     "result": "same-file",
     "version": "0.3.31",
@@ -130,8 +130,8 @@
  ],
  "trust": {
   "schemaVersion": 1,
-  "rulesVersion": "0.9.1-preview",
-  "computedAt": "2026-12-27T03:45:11.331Z",
+  "rulesVersion": "0.9.2-preview",
+  "computedAt": "2026-12-30T03:42:59.238Z",
   "appliesTo": {
    "slug": "zotero-plugin-hjfy-desktop",
    "version": "0.3.31",
@@ -142,7 +142,7 @@
    "provenanceCheckerVersion": "lite-0.4",
    "hostsTableVersion": "2026.12.17",
    "currentZotero": "11.0.0",
-   "inputHash": "fa8aaf93245292c521d777b009a6d724ec20193fb4986a9d09675821764f0caf"
+   "inputHash": "5a0cfbd6f46546529e88653af21a93832bc4c8a21922acfeef151c7dd278de2e"
   },
   "facets": {
    "sourceTransparency": {
@@ -201,24 +201,6 @@
       "detail": "We haven't yet reviewed who publishes the file or whether anything stops it changing, so it counts as a high concern until we do. Not checked against a fingerprint fixed in the plugin."
      },
      {
-      "id": "link-installs-addons",
-      "label": "A zotero:// link (a web page can open one) can make it install add-ons without asking you",
-      "concern": "medium",
-      "libraries": [
-       "zotero-plugin-toolkit"
-      ],
-      "detail": "zotero://plugin. zotero-plugin-toolkit removed this link in version 6.0.0; this plugin is built with an older version"
-     },
-     {
-      "id": "link-runs-code",
-      "label": "A zotero:// link can make it run code if you approve a prompt",
-      "concern": "medium",
-      "libraries": [
-       "zotero-plugin-toolkit"
-      ],
-      "detail": "zotero://ztoolkit-debug"
-     },
-     {
       "id": "native-code",
       "label": "Loads native code",
       "concern": "medium"
@@ -235,6 +217,24 @@
       "concern": "low"
      },
      {
+      "id": "link-installs-addons",
+      "label": "A zotero:// link (a web page can open one) can make it install add-ons without asking you, in Zotero before 10.0.8",
+      "concern": "low",
+      "libraries": [
+       "zotero-plugin-toolkit"
+      ],
+      "detail": "Zotero 10.0.8 and later block this link; it still works in older versions. zotero://plugin. zotero-plugin-toolkit removed this link in version 6.0.0; this plugin is built with an older version."
+     },
+     {
+      "id": "link-runs-code",
+      "label": "A zotero:// link can make it run code if you approve a prompt, in Zotero before 10.0.8",
+      "concern": "low",
+      "libraries": [
+       "zotero-plugin-toolkit"
+      ],
+      "detail": "Zotero 10.0.8 and later block this link; it still works in older versions. zotero://ztoolkit-debug."
+     },
+     {
       "id": "login-manager",
       "label": "Uses Zotero's password manager",
       "concern": "low"
@@ -244,8 +244,6 @@
     "drivers": [
      "CAP-DOWNLOAD-EXEC",
      "CAP-MINOR",
-     "CAP-LINK-INSTALL",
-     "CAP-LINK-CODE",
      "CAP-PROCESS",
      "CAP-PROCESS"
     ]

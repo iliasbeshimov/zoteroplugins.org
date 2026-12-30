@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
  "profilerVersion": "0.1.2",
- "generatedAt": "2026-12-27T03:45:11.331Z",
+ "generatedAt": "2026-12-30T03:42:59.238Z",
  "slug": "llm-for-zotero-paper-companion",
  "repo": "jerry-li-j/llm-for-zotero-paper-companion",
  "repoName": "Jerry-Li-J/llm-for-zotero-paper-companion",
@@ -102,7 +102,7 @@
    "project": null,
    "label": "Updates come from this project's GitHub repository",
    "check": {
-    "checkedAt": "2026-12-27T03:45:11.331Z",
+    "checkedAt": "2026-12-30T03:42:59.238Z",
     "status": 200,
     "result": "not-listed",
     "version": null,
@@ -141,8 +141,8 @@
  ],
  "trust": {
   "schemaVersion": 1,
-  "rulesVersion": "0.9.1-preview",
-  "computedAt": "2026-12-27T03:45:11.331Z",
+  "rulesVersion": "0.9.2-preview",
+  "computedAt": "2026-12-30T03:42:59.238Z",
   "appliesTo": {
    "slug": "llm-for-zotero-paper-companion",
    "version": "3.9.8.9",
@@ -153,7 +153,7 @@
    "provenanceCheckerVersion": "lite-0.4",
    "hostsTableVersion": "2026.12.17",
    "currentZotero": "11.0.0",
-   "inputHash": "99ccecd612f5143ceb1ede21eb1e10440cc6914c8ec6f7c40da196300bea0bf4"
+   "inputHash": "c8a51ec340adbe7a4fe5b196902b58532890b9d8b458667b4fffb6280aa7f7a1"
   },
   "facets": {
    "sourceTransparency": {
@@ -299,24 +299,6 @@
       "detail": "The file belongs to yilewang, the developer of the original llm-for-zotero, not this plugin's developer: they can replace it at any time, and nothing checks it before it runs, and what they put there runs on your computer. The first time you ask about a figure, it downloads a 265–491 MB bundle of Python and the Poppler PDF tools from the original llm-for-zotero's GitHub release and runs it, without asking; the README doesn't mention it. What's there now is standard software: we checked the macOS (Apple silicon) bundle, and every file is from conda-forge."
      },
      {
-      "id": "link-installs-addons",
-      "label": "A zotero:// link (a web page can open one) can make it install add-ons without asking you",
-      "concern": "medium",
-      "libraries": [
-       "zotero-plugin-toolkit"
-      ],
-      "detail": "zotero://plugin. zotero-plugin-toolkit removed this link in version 6.0.0; this plugin is built with an older version"
-     },
-     {
-      "id": "link-runs-code",
-      "label": "A zotero:// link can make it run code if you approve a prompt",
-      "concern": "medium",
-      "libraries": [
-       "zotero-plugin-toolkit"
-      ],
-      "detail": "zotero://ztoolkit-debug"
-     },
-     {
       "id": "process-launch",
       "label": "Launches programs on your computer",
       "concern": "medium",
@@ -349,6 +331,24 @@
       "concern": "low"
      },
      {
+      "id": "link-installs-addons",
+      "label": "A zotero:// link (a web page can open one) can make it install add-ons without asking you, in Zotero before 10.0.8",
+      "concern": "low",
+      "libraries": [
+       "zotero-plugin-toolkit"
+      ],
+      "detail": "Zotero 10.0.8 and later block this link; it still works in older versions. zotero://plugin. zotero-plugin-toolkit removed this link in version 6.0.0; this plugin is built with an older version."
+     },
+     {
+      "id": "link-runs-code",
+      "label": "A zotero:// link can make it run code if you approve a prompt, in Zotero before 10.0.8",
+      "concern": "low",
+      "libraries": [
+       "zotero-plugin-toolkit"
+      ],
+      "detail": "Zotero 10.0.8 and later block this link; it still works in older versions. zotero://ztoolkit-debug."
+     },
+     {
       "id": "server-edits-library",
       "label": "Other programs on this computer can change your library through it",
       "concern": "low"
@@ -364,8 +364,6 @@
      "CAP-BORROWED-IDENTITY",
      "CAP-MINOR",
      "CAP-DB-WRITE-OWN",
-     "CAP-LINK-INSTALL",
-     "CAP-LINK-CODE",
      "CAP-AGENT-FEWER-PROMPTS",
      "CAP-REUSED-APP-LOGIN",
      "CAP-SENT-CODE-UNASKED",

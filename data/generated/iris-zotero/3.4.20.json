@@ -3443,8 +3443,8 @@
  "dataFlow": null,
  "trustCard": {
   "schemaVersion": 1,
-  "rulesVersion": "0.9.1-preview",
-  "computedAt": "2026-12-27T03:45:11.331Z",
+  "rulesVersion": "0.9.2-preview",
+  "computedAt": "2026-12-30T03:42:59.238Z",
   "appliesTo": {
    "slug": "iris-zotero",
    "version": "3.4.20",
@@ -3455,7 +3455,7 @@
    "provenanceCheckerVersion": "lite-0.4",
    "hostsTableVersion": "2026.12.17",
    "currentZotero": "11.0.0",
-   "inputHash": "90d1eeb9d315c53e9176c4ddfbad484c5337e7c0574f576fd9a4e19fdc62f13f"
+   "inputHash": "901d9d29c5e15567885e8e89e5faeea63cfe2b6cc06b30deb20bc9a867fb9904"
   },
   "facets": {
    "sourceTransparency": {
@@ -3579,24 +3579,6 @@
       "concern": "medium"
      },
      {
-      "id": "link-installs-addons",
-      "label": "A zotero:// link (a web page can open one) can make it install add-ons without asking you",
-      "concern": "medium",
-      "libraries": [
-       "zotero-plugin-toolkit"
-      ],
-      "detail": "zotero://plugin. zotero-plugin-toolkit removed this link in version 6.0.0; this plugin is built with an older version"
-     },
-     {
-      "id": "link-runs-code",
-      "label": "A zotero:// link can make it run code if you approve a prompt",
-      "concern": "medium",
-      "libraries": [
-       "zotero-plugin-toolkit"
-      ],
-      "detail": "zotero://ztoolkit-debug"
-     },
-     {
       "id": "process-launch",
       "label": "Launches programs on your computer",
       "concern": "medium",
@@ -3630,6 +3612,24 @@
       "concern": "low"
      },
      {
+      "id": "link-installs-addons",
+      "label": "A zotero:// link (a web page can open one) can make it install add-ons without asking you, in Zotero before 10.0.8",
+      "concern": "low",
+      "libraries": [
+       "zotero-plugin-toolkit"
+      ],
+      "detail": "Zotero 10.0.8 and later block this link; it still works in older versions. zotero://plugin. zotero-plugin-toolkit removed this link in version 6.0.0; this plugin is built with an older version."
+     },
+     {
+      "id": "link-runs-code",
+      "label": "A zotero:// link can make it run code if you approve a prompt, in Zotero before 10.0.8",
+      "concern": "low",
+      "libraries": [
+       "zotero-plugin-toolkit"
+      ],
+      "detail": "Zotero 10.0.8 and later block this link; it still works in older versions. zotero://ztoolkit-debug."
+     },
+     {
       "id": "own-server",
       "label": "Runs its own server for programs on this computer",
       "concern": "low"
@@ -3641,8 +3641,6 @@
      "CAP-CHANGES-SETTINGS",
      "CAP-MINOR",
      "CAP-DB-WRITE-OWN",
-     "CAP-LINK-INSTALL",
-     "CAP-LINK-CODE",
      "CAP-PACKAGE-UNPINNED",
      "CAP-PROCESS",
      "CAP-REUSED-APP-LOGIN",

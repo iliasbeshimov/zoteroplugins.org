@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
  "profilerVersion": "0.1.2",
- "generatedAt": "2026-12-27T03:45:11.331Z",
+ "generatedAt": "2026-12-30T03:42:59.238Z",
  "slug": "zotero-research-copilot--chrislucy838-colla",
  "repo": "chrislucy838-collab/zotero-research-copilot",
  "repoName": "chrislucy838-collab/zotero-research-copilot",
@@ -47,8 +47,8 @@
   "stars": 4,
   "forks": 0,
   "contributors": 1,
-  "downloads": 198,
-  "latestDownloads": 46,
+  "downloads": 201,
+  "latestDownloads": 49,
   "releaseCount": 34,
   "createdAt": "2026-08-29T16:18:29Z"
  },
@@ -98,7 +98,7 @@
    "project": null,
    "label": "Updates come from this project's GitHub repository",
    "check": {
-    "checkedAt": "2026-12-27T03:45:11.331Z",
+    "checkedAt": "2026-12-30T03:42:59.238Z",
     "status": 200,
     "result": "same-file",
     "version": "0.10.42",
@@ -121,8 +121,8 @@
  "addonIdSharedWith": [],
  "trust": {
   "schemaVersion": 1,
-  "rulesVersion": "0.9.1-preview",
-  "computedAt": "2026-12-27T03:45:11.331Z",
+  "rulesVersion": "0.9.2-preview",
+  "computedAt": "2026-12-30T03:42:59.238Z",
   "appliesTo": {
    "slug": "zotero-research-copilot--chrislucy838-colla",
    "version": "0.10.42",
@@ -133,7 +133,7 @@
    "provenanceCheckerVersion": "lite-0.4",
    "hostsTableVersion": "2026.12.17",
    "currentZotero": "11.0.0",
-   "inputHash": "7959e361017630348405da9e84f2ec048397993ec657bc953ab90734eb7f7fd6"
+   "inputHash": "a8c50441862d257ed7d0a80735083d5ddab490bf2e0e208f32914dde5d9f9724"
   },
   "facets": {
    "sourceTransparency": {
@@ -195,24 +195,6 @@
       "concern": "medium"
      },
      {
-      "id": "link-installs-addons",
-      "label": "A zotero:// link (a web page can open one) can make it install add-ons without asking you",
-      "concern": "medium",
-      "libraries": [
-       "zotero-plugin-toolkit"
-      ],
-      "detail": "zotero://plugin. zotero-plugin-toolkit removed this link in version 6.0.0; this plugin is built with an older version"
-     },
-     {
-      "id": "link-runs-code",
-      "label": "A zotero:// link can make it run code if you approve a prompt",
-      "concern": "medium",
-      "libraries": [
-       "zotero-plugin-toolkit"
-      ],
-      "detail": "zotero://ztoolkit-debug"
-     },
-     {
       "id": "clipboard",
       "label": "Uses the clipboard",
       "concern": "low"
@@ -226,14 +208,30 @@
       "id": "filesystem",
       "label": "Works with files on your computer",
       "concern": "low"
+     },
+     {
+      "id": "link-installs-addons",
+      "label": "A zotero:// link (a web page can open one) can make it install add-ons without asking you, in Zotero before 10.0.8",
+      "concern": "low",
+      "libraries": [
+       "zotero-plugin-toolkit"
+      ],
+      "detail": "Zotero 10.0.8 and later block this link; it still works in older versions. zotero://plugin. zotero-plugin-toolkit removed this link in version 6.0.0; this plugin is built with an older version."
+     },
+     {
+      "id": "link-runs-code",
+      "label": "A zotero:// link can make it run code if you approve a prompt, in Zotero before 10.0.8",
+      "concern": "low",
+      "libraries": [
+       "zotero-plugin-toolkit"
+      ],
+      "detail": "Zotero 10.0.8 and later block this link; it still works in older versions. zotero://ztoolkit-debug."
      }
     ],
     "concern": "medium",
     "drivers": [
      "CAP-MINOR",
-     "CAP-DB-WRITE-OWN",
-     "CAP-LINK-INSTALL",
-     "CAP-LINK-CODE"
+     "CAP-DB-WRITE-OWN"
     ]
    },
    "requirements": {
@@ -274,9 +272,7 @@
     "capabilities"
    ],
    "reasons": [
-    "Keeps its own tables in Zotero's database",
-    "A zotero:// link (a web page can open one) can make it install add-ons without asking you (from zotero-plugin-toolkit)",
-    "A zotero:// link can make it run code if you approve a prompt (from zotero-plugin-toolkit)"
+    "Keeps its own tables in Zotero's database"
    ]
   },
   "tested": {

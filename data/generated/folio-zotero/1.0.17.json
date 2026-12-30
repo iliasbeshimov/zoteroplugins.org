@@ -1,0 +1,492 @@
+{
+ "schemaVersion": 1,
+ "slug": "folio-zotero",
+ "repo": "panhh0804/folio-zotero",
+ "version": "1.0.17",
+ "tag": "v1.0.17",
+ "releaseAuthor": "panhh0804",
+ "publishedAt": "2026-12-29T10:25:35Z",
+ "prerelease": false,
+ "asset": {
+  "name": "Folio-1.0.17.xpi",
+  "url": "https://github.com/panhh0804/folio-zotero/releases/download/v1.0.17/Folio-1.0.17.xpi",
+  "size": 44393,
+  "sha256": "9eaecbfe85b86be7921313263050b8563de6b73799b16de49560068a15f795c3",
+  "githubAssetId": 964390431,
+  "uploader": "github-actions[bot]",
+  "uploadedAt": "2026-12-29T10:26:15Z",
+  "fetchedAt": "2026-12-30T03:42:59.238Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "folio@folio.local",
+  "name": "Folio",
+  "version": "1.0.17",
+  "description": "Read the argument. AI and manual semantic highlights with margin labels.",
+  "updateUrl": "https://github.com/panhh0804/folio-zotero/releases/latest/download/updates.json",
+  "strictMinVersion": "10.0.7",
+  "strictMaxVersion": "11.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 487,
+   "sha256": "17904b07e2e2338734d3cd9432e4b7e1acccba94459e7cd4fb0b275760daaab8"
+  },
+  {
+   "path": "LICENSE",
+   "size": 11358,
+   "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+   "path": "manifest.json",
+   "size": 445,
+   "sha256": "7cf0dfd7765a795b119bb0c5d847a233763d59984434cbfbb1c0ed4077bda658"
+  },
+  {
+   "path": "NOTICE",
+   "size": 579,
+   "sha256": "ee670e8a470986064e565133ff6c4df0ac653c4a37513bcd0459d4b102202080"
+  },
+  {
+   "path": "src/core.js",
+   "size": 23978,
+   "sha256": "fe9554692305ec896dbd37975996bfd9b7caf75891730b6dbf6be00e4faf990d"
+  },
+  {
+   "path": "src/panel.js",
+   "size": 31680,
+   "sha256": "cc08a66f3fae43bc4176d2a55469cfe8295624fca7cd5a5eb1646fb6b2309482"
+  },
+  {
+   "path": "src/plugin.js",
+   "size": 46404,
+   "sha256": "650ef4aace910e546d9b05014e29a72e31c89b6ac975dc539650bca387b56871"
+  },
+  {
+   "path": "src/style.css",
+   "size": 13113,
+   "sha256": "4fbbc73f84af3c3afa10bdb87afd97aacf64069ecb38b34b40a054d9e8f94e07"
+  },
+  {
+   "path": "src/translation.js",
+   "size": 2188,
+   "sha256": "49dd39cc49a105987fe5b2fc58c47ad2d68470cd5639c9617692b97796e51e33"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.4",
+  "analyzedAt": "2026-12-30T03:42:59.238Z",
+  "input": {
+   "slug": "folio-zotero",
+   "version": "1.0.17",
+   "sha256": "9eaecbfe85b86be7921313263050b8563de6b73799b16de49560068a15f795c3"
+  },
+  "coverage": {
+   "filesTotal": 9,
+   "filesAnalyzed": 5,
+   "filesSkipped": [
+    {
+     "path": "LICENSE",
+     "reason": "not-code"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    },
+    {
+     "path": "NOTICE",
+     "reason": "not-code"
+    },
+    {
+     "path": "src/style.css",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 104737,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "zotero-http",
+     "occurrences": 1,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "src/plugin.js",
+       "line": 339,
+       "column": 33,
+       "snippet": "async function send(){return Zotero.HTTP.request('POST',url,{headers:{'Content-Type':'application/json',...(key?{Authorization:'Bearer '+key}:{})},body:JSON.stringify(payload),responseType:'json',",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [
+    {
+     "host": "127.0.0.1",
+     "port": 11434,
+     "category": "localhost",
+     "provider": "This computer",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 2,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "src/panel.js",
+       "line": 217,
+       "column": 301,
+       "snippet": "model.value='deepseek-ai/DeepSeek-V4-Pro';}else if(v==='ollama'){endpoint.value='http://127.0.0.1:11434';model.value='qwen3:8b';}});body.append(field(t('模型服务'),provider));",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "src/plugin.js",
+       "line": 11,
+       "column": 50,
+       "snippet": "const defaultConfig={provider:'ollama',endpoint:'http://127.0.0.1:11434',model:'qwen3:8b',allowRemote:false};",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "api.siliconflow.cn",
+     "category": "llm-provider",
+     "provider": "SiliconFlow",
+     "flags": [
+      "china-only"
+     ],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "src/panel.js",
+       "line": 217,
+       "column": 189,
+       "snippet": "')]],config.provider,v=>{config.provider=v;if(v==='siliconflow'){endpoint.value='https://api.siliconflow.cn/v1';model.value='deepseek-ai/DeepSeek-V4-Pro';}else if(v==='ollama'){endpoint.value='http://",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "github.com",
+     "category": "code-hosting",
+     "provider": "GitHub",
+     "flags": [],
+     "usage": "link",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "src/plugin.js",
+       "line": 4,
+       "column": 19,
+       "snippet": "const repository='https://github.com/panhh0804/folio-zotero';",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "filesystem",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "d75eec1c795d",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "src/plugin.js",
+      "line": 471,
+      "column": 103,
+      "snippet": "picker.show();if(result===picker.returnOK||result===picker.returnReplace){await Zotero.File.putContentsAsync(picker.file,contents);message(s,t('已导出 ')+name);}",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/plugin.js",
+      "line": 509,
+      "column": 18,
+      "snippet": "cssText=await Zotero.File.getResourceAsync(uri+'src/style.css');",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "Zotero.File"
+     ]
+    }
+   },
+   {
+    "id": "login-manager",
+    "occurrences": 9,
+    "inVendoredCodeOnly": false,
+    "codeKey": "25f5f6bc11fe",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "src/plugin.js",
+      "line": 25,
+      "column": 25,
+      "snippet": "const logins=await Services.logins.searchLoginsAsync({origin:credentialOrigin,httpRealm:realm});",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/plugin.js",
+      "line": 35,
+      "column": 25,
+      "snippet": "const logins=await Services.logins.searchLoginsAsync({origin:credentialOrigin,httpRealm:realm});",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/plugin.js",
+      "line": 41,
+      "column": 22,
+      "snippet": "if(!old)await Services.logins.addLoginAsync(login);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/plugin.js",
+      "line": 42,
+      "column": 16,
+      "snippet": "else if(Services.logins.modifyLoginAsync)await Services.logins.modifyLoginAsync(old,login);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/plugin.js",
+      "line": 42,
+      "column": 55,
+      "snippet": "else if(Services.logins.modifyLoginAsync)await Services.logins.modifyLoginAsync(old,login);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/plugin.js",
+      "line": 43,
+      "column": 13,
+      "snippet": "else Services.logins.modifyLogin(old,login);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/plugin.js",
+      "line": 45,
+      "column": 11,
+      "snippet": "if(Services.logins.removeLoginAsync)await Services.logins.removeLoginAsync(old);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/plugin.js",
+      "line": 45,
+      "column": 50,
+      "snippet": "if(Services.logins.removeLoginAsync)await Services.logins.removeLoginAsync(old);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "src/plugin.js",
+      "line": 46,
+      "column": 13,
+      "snippet": "else Services.logins.removeLogin(old);",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "nsILoginManager"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 12,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://github.com/panhh0804/folio-zotero/releases/latest/download/updates.json\"",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://github.com/panhh0804/folio-zotero/releases/latest/download/updates.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-30T03:42:59.238Z",
+  "level": "plausible",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The release file was uploaded by the project's automated GitHub build. We haven't yet rebuilt it from the source to compare."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.2-preview",
+  "computedAt": "2026-12-30T03:42:59.238Z",
+  "appliesTo": {
+   "slug": "folio-zotero",
+   "version": "1.0.17",
+   "sha256": "9eaecbfe85b86be7921313263050b8563de6b73799b16de49560068a15f795c3"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.4",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "11.0.0",
+   "inputHash": "fbc6b865cab72c5cfb320f653722b167ed9d98314c39611b8b49477b075aaa8e"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "plausible",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers this version"
+    },
+    "partialAnalysis": null,
+    "concern": "low",
+    "label": "Readable code, uploaded by the project's automated GitHub build",
+    "drivers": [
+     "ST-PLAUSIBLE"
+    ]
+   },
+   "dataSharing": {
+    "value": "named-third-parties",
+    "hosts": [
+     {
+      "category": "llm-provider",
+      "hosts": [
+       "api.siliconflow.cn"
+      ],
+      "unconfirmed": [
+       "api.siliconflow.cn"
+      ]
+     },
+     {
+      "category": "localhost",
+      "hosts": [
+       "127.0.0.1"
+      ],
+      "unconfirmed": [
+       "127.0.0.1"
+      ]
+     }
+    ],
+    "concern": "low",
+    "label": "Its code only names services we could identify",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NAMED"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     },
+     {
+      "id": "login-manager",
+      "label": "Uses Zotero's password manager",
+      "concern": "low"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-29T10:25:35Z",
+    "lastCommitAt": "2026-12-29T10:25:04Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "11.0.0",
+     "major": 11,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "10.0.11",
+     "major": 10,
+     "status": "compatible"
+    },
+    "next": null,
+    "blockedByZotero": null,
+    "label": "Works with Zotero 11",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "low-concern",
+   "ruleId": "OV-LOW",
+   "drivers": []
+  }
+ }
+}

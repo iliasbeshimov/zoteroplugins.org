@@ -560,8 +560,8 @@
  "dataFlow": null,
  "trustCard": {
   "schemaVersion": 1,
-  "rulesVersion": "0.9.1-preview",
-  "computedAt": "2026-12-27T03:45:11.331Z",
+  "rulesVersion": "0.9.2-preview",
+  "computedAt": "2026-12-30T03:42:59.238Z",
   "appliesTo": {
    "slug": "better-zotero",
    "version": "0.8.1",
@@ -572,7 +572,7 @@
    "provenanceCheckerVersion": "lite-0.4",
    "hostsTableVersion": "2026.12.17",
    "currentZotero": "11.0.0",
-   "inputHash": "24a48b1da2d277a7a6961178b6d0757e81a957f6ea8c4c0943fe28ba2445b950"
+   "inputHash": "cee09bcff52f5584832d9cc32ce7fdcfe42232708d151b0fb717fe1f15bd4606"
   },
   "facets": {
    "sourceTransparency": {
@@ -619,15 +619,6 @@
    "capabilities": {
     "badges": [
      {
-      "id": "link-runs-code",
-      "label": "A zotero:// link (a web page can open one) can make it run code without asking you",
-      "concern": "high",
-      "libraries": [
-       "zotero-plugin-toolkit-v2"
-      ],
-      "detail": "zotero://ztoolkit-debug"
-     },
-     {
       "id": "clipboard",
       "label": "Uses the clipboard",
       "concern": "low"
@@ -641,12 +632,20 @@
       "id": "filesystem",
       "label": "Works with files on your computer",
       "concern": "low"
+     },
+     {
+      "id": "link-runs-code",
+      "label": "A zotero:// link (a web page can open one) can make it run code without asking you, in Zotero before 10.0.8",
+      "concern": "low",
+      "libraries": [
+       "zotero-plugin-toolkit-v2"
+      ],
+      "detail": "Zotero 10.0.8 and later block this link; it still works in older versions. zotero://ztoolkit-debug."
      }
     ],
-    "concern": "high",
+    "concern": "low",
     "drivers": [
-     "CAP-MINOR",
-     "CAP-LINK-CODE"
+     "CAP-MINOR"
     ]
    },
    "requirements": {
@@ -681,14 +680,9 @@
    }
   },
   "overall": {
-   "label": "high-concern",
-   "ruleId": "OV-HIGH",
-   "drivers": [
-    "capabilities"
-   ],
-   "reasons": [
-    "A zotero:// link (a web page can open one) can make it run code without asking you (from zotero-plugin-toolkit-v2)"
-   ]
+   "label": "low-concern",
+   "ruleId": "OV-LOW",
+   "drivers": []
   }
  }
 }

@@ -1990,8 +1990,8 @@
  "dataFlow": null,
  "trustCard": {
   "schemaVersion": 1,
-  "rulesVersion": "0.9.1-preview",
-  "computedAt": "2026-12-27T03:45:11.331Z",
+  "rulesVersion": "0.9.2-preview",
+  "computedAt": "2026-12-30T03:42:59.238Z",
   "appliesTo": {
    "slug": "banyan",
    "version": "0.5.0",
@@ -2002,7 +2002,7 @@
    "provenanceCheckerVersion": "lite-0.4",
    "hostsTableVersion": "2026.12.17",
    "currentZotero": "11.0.0",
-   "inputHash": "206b8b29a242a6c717d4369448557961cc8e8c85506f735d3e5b0b9f05089a14"
+   "inputHash": "3b68b8c0112e679929a49289196a0680673b8ea691a0a27003841068f1c83f2c"
   },
   "facets": {
    "sourceTransparency": {
@@ -2061,24 +2061,6 @@
       "detail": "Adds a certificate to your Mac's trusted certificates, after asking you, only while its \"httpsProxyEnabled\" setting is on (it's off by default); adds macros or add-ins that Word and WPS Office run"
      },
      {
-      "id": "link-installs-addons",
-      "label": "A zotero:// link (a web page can open one) can make it install add-ons without asking you",
-      "concern": "medium",
-      "libraries": [
-       "zotero-plugin-toolkit"
-      ],
-      "detail": "zotero://plugin. zotero-plugin-toolkit removed this link in version 6.0.0; this plugin is built with an older version"
-     },
-     {
-      "id": "link-runs-code",
-      "label": "A zotero:// link can make it run code if you approve a prompt",
-      "concern": "medium",
-      "libraries": [
-       "zotero-plugin-toolkit"
-      ],
-      "detail": "zotero://ztoolkit-debug"
-     },
-     {
       "id": "process-launch",
       "label": "Launches programs on your computer",
       "concern": "medium"
@@ -2099,6 +2081,24 @@
       "concern": "low"
      },
      {
+      "id": "link-installs-addons",
+      "label": "A zotero:// link (a web page can open one) can make it install add-ons without asking you, in Zotero before 10.0.8",
+      "concern": "low",
+      "libraries": [
+       "zotero-plugin-toolkit"
+      ],
+      "detail": "Zotero 10.0.8 and later block this link; it still works in older versions. zotero://plugin. zotero-plugin-toolkit removed this link in version 6.0.0; this plugin is built with an older version."
+     },
+     {
+      "id": "link-runs-code",
+      "label": "A zotero:// link can make it run code if you approve a prompt, in Zotero before 10.0.8",
+      "concern": "low",
+      "libraries": [
+       "zotero-plugin-toolkit"
+      ],
+      "detail": "Zotero 10.0.8 and later block this link; it still works in older versions. zotero://ztoolkit-debug."
+     },
+     {
       "id": "own-server",
       "label": "Runs its own server for programs on this computer",
       "concern": "low"
@@ -2113,8 +2113,6 @@
     "drivers": [
      "CAP-CHANGES-SETTINGS",
      "CAP-MINOR",
-     "CAP-LINK-INSTALL",
-     "CAP-LINK-CODE",
      "CAP-PROCESS"
     ]
    },
@@ -2157,8 +2155,6 @@
    ],
    "reasons": [
     "Changes settings in other programs or on your computer",
-    "A zotero:// link (a web page can open one) can make it install add-ons without asking you (from zotero-plugin-toolkit)",
-    "A zotero:// link can make it run code if you approve a prompt (from zotero-plugin-toolkit)",
     "Launches programs on your computer"
    ]
   }
