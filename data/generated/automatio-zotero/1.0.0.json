@@ -1,0 +1,430 @@
+{
+ "schemaVersion": 1,
+ "slug": "automatio-zotero",
+ "repo": "automatio-co/automatio-zotero",
+ "version": "1.0.0",
+ "tag": "v1.0.0",
+ "releaseAuthor": "github-actions[bot]",
+ "publishedAt": "2026-12-30T07:36:28Z",
+ "prerelease": false,
+ "asset": {
+  "name": "automatio.xpi",
+  "url": "https://github.com/automatio-co/automatio-zotero/releases/download/v1.0.0/automatio.xpi",
+  "size": 43032,
+  "sha256": "5435558aa9fb398ed3106d9484b28b222c8895afa948dd11a14709abe673d05b",
+  "githubAssetId": 970187506,
+  "uploader": "github-actions[bot]",
+  "uploadedAt": "2026-12-30T07:36:28Z",
+  "fetchedAt": "2026-12-31T03:38:28.367Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "zotero@automatio.ai",
+  "name": "Automatio",
+  "version": "1.0.0",
+  "description": "Ask an AI agent about the items in your library, find related work and research a question. The answer becomes a note with links to its sources.",
+  "homepageUrl": "https://github.com/automatio-co/automatio-zotero",
+  "updateUrl": "https://raw.githubusercontent.com/automatio-co/automatio-zotero/main/updates.json",
+  "strictMinVersion": "8.0",
+  "strictMaxVersion": "11.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 122754,
+   "sha256": "7e5423d59e90fff9e6e311fbfc8c470912f7a68da3eebf2017fe0f3686f23f2e"
+  },
+  {
+   "path": "icon48.png",
+   "size": 2227,
+   "sha256": "d9c9fdcfda3304e4fb481adf8857b8dade9ec43203cfa44fcc9ddaeb62ba9ef7"
+  },
+  {
+   "path": "icon96.png",
+   "size": 5669,
+   "sha256": "b66a3b18d8c0a8c764a421ee8fa2d0c386d7b327f1ec2db3780ec23e3856d6a0"
+  },
+  {
+   "path": "locale/en-US/automatio.ftl",
+   "size": 372,
+   "sha256": "fd59dc71a8c18bba45cbe92deef8bb6a06ae09c78704e89c77570649862dbed1"
+  },
+  {
+   "path": "manifest.json",
+   "size": 645,
+   "sha256": "f4c879e61597a658f11e320ca5e28e63396d851c31ed7146fc4768cffecfcb85"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.4",
+  "analyzedAt": "2026-12-31T03:38:28.367Z",
+  "input": {
+   "slug": "automatio-zotero",
+   "version": "1.0.0",
+   "sha256": "5435558aa9fb398ed3106d9484b28b222c8895afa948dd11a14709abe673d05b"
+  },
+  "coverage": {
+   "filesTotal": 5,
+   "filesAnalyzed": 1,
+   "filesSkipped": [
+    {
+     "path": "icon48.png",
+     "reason": "binary"
+    },
+    {
+     "path": "icon96.png",
+     "reason": "binary"
+    },
+    {
+     "path": "locale/en-US/automatio.ftl",
+     "reason": "not-code"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 122754,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": [
+    {
+     "name": "marked",
+     "version": "18.4.5",
+     "versionFrom": "lockfile",
+     "files": [
+      "bootstrap.js"
+     ],
+     "identifiedBy": "package-json",
+     "match": "release"
+    }
+   ]
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "fetch",
+     "occurrences": 2,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 73,
+       "column": 22,
+       "snippet": "const asked = fetch(`${this.baseUrl}${path}`, {",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [
+    {
+     "host": "automatio.ai",
+     "category": "developer-server",
+     "provider": "Plugin developer (name match)",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": false,
+     "occurrences": 2,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 31,
+       "column": 17,
+       "snippet": "var BASE_URL = \"https://automatio.ai\";",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 32,
+       "column": 17,
+       "snippet": "var KEYS_URL = `${BASE_URL}/integrations?tab=api-keys`;",
+       "inVendoredCode": false
+      }
+     ]
+    },
+    {
+     "host": "github.com",
+     "category": "code-hosting",
+     "provider": "GitHub",
+     "flags": [],
+     "usage": "unknown",
+     "inVendoredCode": true,
+     "libraries": [
+      "marked"
+     ],
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 2325,
+       "column": 79,
+       "snippet": "let r = t instanceof Error ? t : new Error(String(t)), s = r.message + `",
+       "inVendoredCode": true
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [
+    {
+     "pattern": "<expr><expr>",
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 73,
+       "column": 22,
+       "snippet": "const asked = fetch(`${this.baseUrl}${path}`, {",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "configurableEndpoints": [
+    {
+     "prefKey": "extensions.automatio.apiUrl",
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 2438,
+       "column": 11,
+       "snippet": "String(Zotero.Prefs.get(\"extensions.automatio.apiUrl\", true) || BASE_URL)",
+       "inVendoredCode": false
+      },
+      {
+       "kind": "code",
+       "file": "bootstrap.js",
+       "line": 2540,
+       "column": 51,
+       "snippet": "await new AutomatioApi(async () => key, String(Zotero.Prefs.get(\"extensions.automatio.apiUrl\", true) || BASE_URL)).testKey();",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "login-manager",
+    "occurrences": 5,
+    "inVendoredCodeOnly": false,
+    "codeKey": "8cff528524f5",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 2436,
+      "column": 23,
+      "snippet": "async () => (await Services.logins.searchLoginsAsync(KEY_PLACE))[0]?.password ?? \"\",",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 2486,
+      "column": 16,
+      "snippet": "if (!(await Services.logins.searchLoginsAsync(KEY_PLACE)).length && !await setKey()) return;",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 2541,
+      "column": 30,
+      "snippet": "for (const login of await Services.logins.searchLoginsAsync(KEY_PLACE)) Services.logins.removeLogin(login);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 2541,
+      "column": 76,
+      "snippet": "for (const login of await Services.logins.searchLoginsAsync(KEY_PLACE)) Services.logins.removeLogin(login);",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "bootstrap.js",
+      "line": 2543,
+      "column": 10,
+      "snippet": "await Services.logins.addLoginAsync(new LoginInfo(KEY_PLACE.origin, null, KEY_PLACE.httpRealm, KEY_NAME, key, \"\", \"\"));",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "apis": [
+      "nsILoginManager"
+     ]
+    }
+   },
+   {
+    "id": "self-update",
+    "occurrences": 1,
+    "inVendoredCodeOnly": false,
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "manifest.json",
+      "line": 12,
+      "column": 21,
+      "snippet": "\"update_url\": \"https://raw.githubusercontent.com/automatio-co/automatio-zotero/main/updates.json\",",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "updateUrl": "https://raw.githubusercontent.com/automatio-co/automatio-zotero/main/updates.json"
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2026-12-31T03:38:28.367Z",
+  "level": "plausible",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The release file was uploaded by the project's automated GitHub build. We haven't yet rebuilt it from the source to compare."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.2-preview",
+  "computedAt": "2026-12-31T03:38:28.367Z",
+  "appliesTo": {
+   "slug": "automatio-zotero",
+   "version": "1.0.0",
+   "sha256": "5435558aa9fb398ed3106d9484b28b222c8895afa948dd11a14709abe673d05b"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.4",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "11.0.0",
+   "inputHash": "9f389cba5f05c004feb71649a2888e275401d929d9fdae21f4d3029c89f39933"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "plausible",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "this-project",
+     "label": "Updates come from this project's GitHub repository",
+     "check": "The update address offers this version"
+    },
+    "partialAnalysis": null,
+    "concern": "low",
+    "label": "Readable code, uploaded by the project's automated GitHub build",
+    "drivers": [
+     "ST-PLAUSIBLE"
+    ]
+   },
+   "dataSharing": {
+    "value": "developer-servers",
+    "hosts": [
+     {
+      "category": "developer-server",
+      "hosts": [
+       "automatio.ai"
+      ],
+      "unconfirmed": [
+       "automatio.ai"
+      ]
+     }
+    ],
+    "concern": "medium",
+    "label": "Its code names the developer's server: automatio.ai",
+    "legalRisk": false,
+    "drivers": [
+     "DS-DEVELOPER"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "login-manager",
+      "label": "Uses Zotero's password manager",
+      "concern": "low"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2026-12-30T07:36:28Z",
+    "lastCommitAt": "2026-12-30T07:34:18Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "11.0.0",
+     "major": 11,
+     "status": "compatible"
+    },
+    "previous": {
+     "zoteroVersion": "10.0.11",
+     "major": 10,
+     "status": "compatible"
+    },
+    "next": null,
+    "blockedByZotero": null,
+    "label": "Works with Zotero 11",
+    "concern": "none"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "review-details",
+   "ruleId": "OV-REVIEW",
+   "drivers": [
+    "dataSharing"
+   ],
+   "reasons": [
+    "Its code names the developer's server: automatio.ai"
+   ]
+  }
+ }
+}
