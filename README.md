@@ -16,7 +16,7 @@ needs from you and where it sends your data, with the evidence one click away.</
 </p>
 
 <p align="center">
-  <!-- census:badge --><a href="https://zoteroplugins.org/state-of-zotero-plugins"><img src="https://img.shields.io/badge/plugins%20tracked-2%2C555-5b3fc4" alt="2,555 plugins tracked"></a><!-- /census:badge -->
+  <!-- census:badge --><a href="https://zoteroplugins.org/state-of-zotero-plugins"><img src="https://img.shields.io/badge/plugins%20tracked-2%2C560-5b3fc4" alt="2,560 plugins tracked"></a><!-- /census:badge -->
   <a href="LICENSE"><img src="https://img.shields.io/badge/code-MIT-777" alt="Code: MIT"></a>
   <a href="data/LICENSE"><img src="https://img.shields.io/badge/data-CC%20BY%204.0-2f6fdb" alt="Data: CC BY 4.0"></a>
 </p>
@@ -28,17 +28,17 @@ needs from you and where it sends your data, with the evidence one click away.</
 <!-- Between the census: markers, `pnpm atlas profile` rewrites the text every night: edit
      pipeline/src/profile/readme.ts, not the text. -->
 <!-- census:numbers -->
-Counted by the census on 31 December 2026. This section is rewritten every night.
+Counted by the census on 1 January 2027. This section is rewritten every night.
 
-- **2,555** Zotero plugins tracked on GitHub
-- **2,079** listed in the catalogue
+- **2,560** Zotero plugins tracked on GitHub
+- **2,084** listed in the catalogue
 - **515** installed in a live Zotero and watched: 491 did just what they said
 
 | Grade | Means | Plugins | Share |
 | :---: | --- | ---: | ---: |
 | [**A+**](https://zoteroplugins.org/browse?grade=A%2B) | Recommended, tested in Zotero | 1 | 0% |
-| [**A**](https://zoteroplugins.org/browse?grade=A) | Recommended | 1,230 | 59% |
-| [**B**](https://zoteroplugins.org/browse?grade=B) | Use with care | 712 | 34% |
+| [**A**](https://zoteroplugins.org/browse?grade=A) | Recommended | 1,232 | 59% |
+| [**B**](https://zoteroplugins.org/browse?grade=B) | Use with care | 715 | 34% |
 | [**C**](https://zoteroplugins.org/browse?grade=C) | Not recommended | 100 | 5% |
 | [**–**](https://zoteroplugins.org/browse?grade=%E2%80%93) | Not graded yet | 36 | 2% |
 
@@ -53,7 +53,7 @@ Some of the most downloaded Zotero plugins are graded C. Each card shows the evi
 | [Awesome GPT](https://zoteroplugins.org/p/zotero-gpt) | 631k | it runs encrypted code we can't read, and 2 more findings |
 | [Zotero IF](https://zoteroplugins.org/p/zotero-if) | 610k | its code is obfuscated: deliberately scrambled, so we couldn't check all of it |
 | [AI Paper Chat](https://zoteroplugins.org/p/paper-chat-for-zotero) | 421k | updates itself outside Zotero's updater |
-| [Doc2X AI文档翻译解析插件](https://zoteroplugins.org/p/doc2xzoteroplugin9) | 240k | its code is obfuscated: deliberately scrambled, so we couldn't check all of it |
+| [Doc2X AI文档翻译解析插件](https://zoteroplugins.org/p/doc2xzoteroplugin9) | 241k | its code is obfuscated: deliberately scrambled, so we couldn't check all of it |
 
 [All 100 plugins graded C](https://zoteroplugins.org/browse?grade=C)
 <!-- /census:numbers -->
