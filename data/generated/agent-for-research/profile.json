@@ -359,6 +359,16 @@
   "launchesPrograms": true
  },
  "integrityEvents": [],
+ "responses": [
+  {
+   "date": "2027-01-02",
+   "from": "ZakeryZhu",
+   "about": "capabilities",
+   "text": "I maintain Agent for Research. Could you manually review the runtime download flagged at `runtime-installer.js:193`? The card says the checksum comes from the same place as the download. The published XPI already contains the expected SHA-256 digest for each supported platform.\n\nDuring initial setup, the plugin downloads the local runtime over HTTPS from a versioned release in our GitHub repository. It compares the archive with the digest embedded in the installed XPI before extraction. If the check fails, the installer deletes that copy. Replacing the archive and checksum file on GitHub would therefore still leave the installed plugin expecting the original digest.\n\nPlease reassess this finding under your rule for fingerprints embedded in the plugin and update the explanation and grade accordingly. The separate notice that the plugin launches local programs is accurate and should stay visible.",
+   "url": "https://github.com/iliasbeshimov/zoteroplugins.org/issues/51",
+   "status": "open"
+  }
+ ],
  "content": null,
  "categories": null,
  "requirements": null
