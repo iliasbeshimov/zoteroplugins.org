@@ -1,0 +1,308 @@
+{
+ "schemaVersion": 1,
+ "slug": "zotero-vocab--haitaibaobaobao-sk",
+ "repo": "haitaibaobaobao-sketch/zotero-vocab",
+ "version": "1.0.0",
+ "tag": "v1.0.0",
+ "releaseAuthor": "haitaibaobaobao-sketch",
+ "publishedAt": "2027-01-01T16:23:41Z",
+ "prerelease": false,
+ "asset": {
+  "name": "zotero-vocab-1.0.0.xpi",
+  "url": "https://github.com/haitaibaobaobao-sketch/zotero-vocab/releases/download/v1.0.0/zotero-vocab-1.0.0.xpi",
+  "size": 9880,
+  "sha256": "6e20e4d6e9aaca1c9afea69a91f42ada625362eb3886e94c07750fcfe7cb4851",
+  "githubAssetId": 984677702,
+  "uploader": "haitaibaobaobao-sketch",
+  "uploadedAt": "2027-01-01T16:23:43Z",
+  "fetchedAt": "2027-01-02T03:39:05.586Z"
+ },
+ "manifest": {
+  "format": "manifest.json",
+  "legacy": false,
+  "addonId": "zotero-vocab@haitaibaobaobao-sketch.github.io",
+  "name": "Zotero 生词本",
+  "version": "1.0.0",
+  "description": "读文献时划词记生词，自动查中文释义；生词本里按记忆曲线复习背诵。",
+  "homepageUrl": "https://github.com/haitaibaobaobao-sketch/zotero-vocab",
+  "strictMinVersion": "7.0",
+  "strictMaxVersion": "11.*"
+ },
+ "files": [
+  {
+   "path": "bootstrap.js",
+   "size": 765,
+   "sha256": "cd09f174ed628a3537cc4d823c9b2ced4e62cc0db0b6bf79236a546257589d5d"
+  },
+  {
+   "path": "icon.png",
+   "size": 1597,
+   "sha256": "da692eaef61bb240946bb6b585a1e29cc1e9afcef0c95ccbb14939b4179fe87f"
+  },
+  {
+   "path": "LICENSE",
+   "size": 1096,
+   "sha256": "19c1bf43741ac4e465c195c0a96da7fac699a35bde35dd3026dbab272fc6f22d"
+  },
+  {
+   "path": "manifest.json",
+   "size": 538,
+   "sha256": "5afa28851e70510b51856bc7844a48d79cbc85757cebe94b63ef2434fb5d4dda"
+  },
+  {
+   "path": "README.md",
+   "size": 1294,
+   "sha256": "a641251baba99d3adb28cb43fd532127c78ba4d803a315c30224b462deecb73d"
+  },
+  {
+   "path": "vocab.js",
+   "size": 16654,
+   "sha256": "031774edebeca8aa827d23869e0e24d2c68d8ae69fb7d2e5c6550f5df16f881f"
+  }
+ ],
+ "analysis": {
+  "schemaVersion": 1,
+  "analyzerVersion": "0.13.4",
+  "analyzedAt": "2027-01-02T03:39:05.586Z",
+  "input": {
+   "slug": "zotero-vocab--haitaibaobaobao-sk",
+   "version": "1.0.0",
+   "sha256": "6e20e4d6e9aaca1c9afea69a91f42ada625362eb3886e94c07750fcfe7cb4851"
+  },
+  "coverage": {
+   "filesTotal": 6,
+   "filesAnalyzed": 2,
+   "filesSkipped": [
+    {
+     "path": "icon.png",
+     "reason": "binary"
+    },
+    {
+     "path": "LICENSE",
+     "reason": "not-code"
+    },
+    {
+     "path": "manifest.json",
+     "reason": "not-code"
+    },
+    {
+     "path": "README.md",
+     "reason": "not-code"
+    }
+   ],
+   "parseFailures": [],
+   "partial": false,
+   "codeBytes": 17419,
+   "failedBytes": 0
+  },
+  "transparency": {
+   "verdict": "readable",
+   "obfuscation": {
+    "detected": false,
+    "confidence": "high",
+    "signals": []
+   },
+   "minifiedFiles": [],
+   "sourceMaps": {
+    "present": false,
+    "files": []
+   },
+   "suspiciousUnicode": [],
+   "vendoredLibraries": []
+  },
+  "network": {
+   "apis": [
+    {
+     "api": "zotero-http",
+     "occurrences": 1,
+     "inVendoredCodeOnly": false,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "vocab.js",
+       "line": 101,
+       "column": 19,
+       "snippet": "let xhr = await Zotero.HTTP.request(\"GET\", url, { timeout: 6000 });",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "hosts": [
+    {
+     "host": "dict.youdao.com",
+     "category": "translation",
+     "provider": "Youdao",
+     "flags": [],
+     "usage": "request",
+     "inVendoredCode": false,
+     "occurrences": 1,
+     "evidence": [
+      {
+       "kind": "code",
+       "file": "vocab.js",
+       "line": 100,
+       "column": 13,
+       "snippet": "let url = \"https://dict.youdao.com/suggest?num=1&doctype=json&q=\" + encodeURIComponent(word);",
+       "inVendoredCode": false
+      }
+     ]
+    }
+   ],
+   "dynamicUrls": [],
+   "configurableEndpoints": [],
+   "hostsTableVersion": "2026.12.17"
+  },
+  "capabilities": [
+   {
+    "id": "filesystem",
+    "occurrences": 2,
+    "inVendoredCodeOnly": false,
+    "codeKey": "1b063b5eefd3",
+    "evidence": [
+     {
+      "kind": "code",
+      "file": "vocab.js",
+      "line": 81,
+      "column": 19,
+      "snippet": "let txt = await Zotero.File.getContentsAsync(this._path());",
+      "inVendoredCode": false
+     },
+     {
+      "kind": "code",
+      "file": "vocab.js",
+      "line": 94,
+      "column": 8,
+      "snippet": "await Zotero.File.putContentsAsync(this._path(), JSON.stringify({ words: words }, null, 1));",
+      "inVendoredCode": false
+     }
+    ],
+    "details": {
+     "fsScope": "unknown",
+     "apis": [
+      "Zotero.File"
+     ]
+    }
+   }
+  ],
+  "diff": null
+ },
+ "provenance": {
+  "schemaVersion": 1,
+  "checkerVersion": "lite-0.4",
+  "checkedAt": "2027-01-02T03:39:05.586Z",
+  "level": "not-checked",
+  "method": "none",
+  "tag": null,
+  "build": null,
+  "diff": null,
+  "attestation": {
+   "present": false,
+   "verified": false
+  },
+  "explanation": "The developer uploaded the release file from the haitaibaobaobao-sketch account. We haven't yet checked whether this file matches the public source code."
+ },
+ "dataFlow": null,
+ "trustCard": {
+  "schemaVersion": 1,
+  "rulesVersion": "0.9.2-preview",
+  "computedAt": "2027-01-02T03:39:05.586Z",
+  "appliesTo": {
+   "slug": "zotero-vocab--haitaibaobaobao-sk",
+   "version": "1.0.0",
+   "sha256": "6e20e4d6e9aaca1c9afea69a91f42ada625362eb3886e94c07750fcfe7cb4851"
+  },
+  "inputs": {
+   "analyzerVersion": "0.13.4",
+   "provenanceCheckerVersion": "lite-0.4",
+   "hostsTableVersion": "2026.12.17",
+   "currentZotero": "11.0.1",
+   "inputHash": "103f984a9e97ea7f00a1b9106a31dad2acdc5213bb233ab77604ef8925ee92f5"
+  },
+  "facets": {
+   "sourceTransparency": {
+    "provenance": "not-checked",
+    "obfuscated": false,
+    "suspiciousUnicode": false,
+    "sourceMaps": false,
+    "assetReplaced": false,
+    "updates": {
+     "kind": "none",
+     "label": "Doesn't update automatically"
+    },
+    "partialAnalysis": null,
+    "concern": "unknown",
+    "label": "Readable code; not yet checked against the published source",
+    "drivers": [
+     "ST-NOT-CHECKED"
+    ]
+   },
+   "dataSharing": {
+    "value": "named-third-parties",
+    "hosts": [
+     {
+      "category": "translation",
+      "hosts": [
+       "dict.youdao.com"
+      ]
+     }
+    ],
+    "concern": "low",
+    "label": "Only contacts services we could identify",
+    "legalRisk": false,
+    "drivers": [
+     "DS-NAMED"
+    ]
+   },
+   "capabilities": {
+    "badges": [
+     {
+      "id": "filesystem",
+      "label": "Works with files on your computer",
+      "concern": "low"
+     }
+    ],
+    "concern": "low",
+    "drivers": [
+     "CAP-MINOR"
+    ]
+   },
+   "requirements": {
+    "badges": [],
+    "reviewed": false
+   },
+   "maintenance": {
+    "status": "active",
+    "lastReleaseAt": "2027-01-01T16:23:41Z",
+    "lastCommitAt": "2027-01-01T16:23:37Z",
+    "concern": "none"
+   },
+   "compatibility": {
+    "current": {
+     "zoteroVersion": "11.0.1",
+     "major": 11,
+     "status": "incompatible"
+    },
+    "previous": {
+     "zoteroVersion": "10.0.12",
+     "major": 10,
+     "status": "incompatible"
+    },
+    "next": null,
+    "blockedByZotero": null,
+    "installProblem": "no-update-url",
+    "label": "Zotero won't install this file: its manifest has no update address, which Zotero requires",
+    "concern": "high"
+   },
+   "reviewStatus": {
+    "state": "automated-only",
+    "stale": false
+   }
+  },
+  "overall": {
+   "label": "low-concern",
+   "ruleId": "OV-LOW",
+   "drivers": []
+  }
+ }
+}
